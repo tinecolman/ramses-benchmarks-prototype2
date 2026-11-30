@@ -12,7 +12,7 @@ A setup folder contains:
 
 Below we provide more details for each of these files. For examples, look into the existing setups in this repository.
 
-After adding the new setup, test it in a variety of configurations..
+After adding the new setup, test it in a variety of configurations.
 
 ## description.md
 
