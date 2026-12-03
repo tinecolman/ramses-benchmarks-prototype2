@@ -1,6 +1,6 @@
 '''
-Execution time of every repeat as a function of the number of nodes, for one cell
-(version x cluster x setup), one figure per resolution, with one panel per MPI x OMP
+Execution time of every repeat as a function of the number of nodes, for one set of benchmark results
+(code version x cluster x setup), one figure per resolution, with one panel per MPI x OMP
 configuration (sharing the axes). Meant to look at the raw data: the spread between
 repeats, and the repeats rejected as outliers.
 
@@ -18,17 +18,17 @@ scale: linear within REL_LINEAR, logarithmic beyond, so that the far outliers fi
   numbers      : repeats kept / repeats run at every number of nodes, at the top of the
                  time part, in red if fewer than MIN_VALID_RUNS are kept
 
-This is the first figure to look at when inspecting the time data of a cell. It shows
-every configuration of the cell, colored by number of threads (MPI-only in black): a
-cell with only MPI-only runs gives a single panel. By default, one figure is made for
-every resolution of the cell. Only the runs filling the whole node are used.
+This is the first figure to look at when inspecting the time data of the benchmark results. It shows
+every configuration of the benchmark results, colored by number of threads (MPI-only in black):
+benchmark results with only MPI-only runs give a single panel. By default, one figure is made for
+every resolution of the benchmark results. Only the runs filling the whole node are used.
 
-The cell is given by its folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
-wherever it is. From a report script: inspect_runs.plot(cell_dir, ...).
+The benchmark results are given by their folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
+wherever it is. From a report script: inspect_runs.plot(results_dir, ...).
 
 Examples (from any folder):
     python openmp/inspect_runs.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/inspect_runs.py <cell folder> -r 512 1024 -o figures
+    python openmp/inspect_runs.py <results folder> -r 512 1024 -o figures
 '''
 
 import os
@@ -40,8 +40,8 @@ import matplotlib.lines as mlines
 
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
-from cell import (load_cell, resolutions, choose_resolutions, cell_title, figure_name,  # noqa: E402
-                  add_cell_arguments)
+from results import (load_results, resolutions, choose_resolutions, results_title, figure_name,  # noqa: E402
+                  add_results_arguments)
 from timings import config_repeats, remove_outliers, is_mpi_only, OUTLIER_FACTOR, MIN_VALID_RUNS  # noqa: E402
 from style import config_colors, config_label, save_figure, set_nodes_axis, MPI_COLOR  # noqa: E402
 
@@ -77,9 +77,9 @@ def symlog_minor_ticks(low, high):
     return sorted(tick for tick in ticks if low<=tick<=high)
 
 
-''' Repeats of every configuration per resolution of a cell: {reso: config_repeats} '''
-def load(cell_dir, timer='total', runs=None):
-    data = runs if runs is not None else load_cell(cell_dir)
+''' Repeats of every configuration per resolution of the benchmark results: {reso: config_repeats} '''
+def load(results_dir, timer='total', runs=None):
+    data = runs if runs is not None else load_results(results_dir)
     repeats = {reso: config_repeats(data, reso, timer) for reso in resolutions(data)}
     return {reso: values for reso, values in repeats.items() if len(values)>0}
 
@@ -133,17 +133,17 @@ def style_handles():
             mlines.Line2D([], [], color='grey', lw=0.8, ls=':', label=f'±{REL_REFERENCE}% around mean')]
 
 
-''' Execution time figures of a cell, one per resolution, written to outdir.
-    cell_dir: name of the benchmark directory <path>/benchmark_<...>/
-    resos: 'all' for all resolutions of the cell, or a list, e.g. ['512', '1024'].
-    runs: the runs of the cell (cell.load_cell) if already loaded, otherwise the logs are read.
+''' Execution time figures of the benchmark results, one per resolution, written to outdir.
+    results_dir: name of the benchmark directory <path>/benchmark_<...>/
+    resos: 'all' for all resolutions of the benchmark results, or a list, e.g. ['512', '1024'].
+    runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read.
     Returns the file names. '''
-def plot(cell_dir, resos='all', outdir='.', timer='total', runs=None):
-    results = load(cell_dir, timer, runs)
+def plot(results_dir, resos='all', outdir='.', timer='total', runs=None):
+    results = load(results_dir, timer, runs)
     if len(results)==0:
-        print('[inspect runs] no data in', cell_dir)
+        print('[inspect runs] no data in', results_dir)
         return []
-    # the same color for a configuration in all figures of the cell
+    # the same color for a configuration in all figures of the benchmark results
     colors = config_colors([list(repeats) for repeats in results.values()])
 
     fig_names = []
@@ -211,7 +211,7 @@ def plot(cell_dir, resos='all', outdir='.', timer='total', runs=None):
         top = max(ax.get_position().y1 for ax, _, _ in panels)
         bottom = min(ax.get_position().y0 for _, ax, _ in panels)
         height = fig.get_figheight()
-        labels = [fig.suptitle(cell_title(cell_dir, reso, timer), y=top+0.45/height, va='bottom')]
+        labels = [fig.suptitle(results_title(results_dir, reso, timer), y=top+0.45/height, va='bottom')]
         fig.align_ylabels()
         if len(config_list)==1:
             # a single panel (MPI-only): legend on its right
@@ -226,7 +226,7 @@ def plot(cell_dir, resos='all', outdir='.', timer='total', runs=None):
         else:
             legend = fig.legend(handles=style_handles(), loc='upper center', ncol=3, frameon=False, fontsize=8,
                                 bbox_to_anchor=(0.5, bottom-0.55/height))
-        fig_name = figure_name(cell_dir, 'inspect_runs', reso, timer, outdir)
+        fig_name = figure_name(results_dir, 'inspect_runs', reso, timer, outdir)
         save_figure(fig, fig_name, [legend]+labels)
         fig_names.append(fig_name)
     return fig_names
@@ -237,8 +237,8 @@ if __name__ == '__main__':
     # the docstring at the top of this file is the description in --help,
     # keeping its line breaks (RawDescriptionHelpFormatter)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    # cell_dir, -r/--resolutions, -o/--outdir and -t/--timer, shared by the figures of a cell
-    add_cell_arguments(parser, default_resolutions='all')
+    # results_dir, -r/--resolutions, -o/--outdir and -t/--timer, shared by the figures of the benchmark results
+    add_results_arguments(parser, default_resolutions='all')
     args = parser.parse_args()
-    fig_names = plot(args.cell_dir, args.resolutions or 'all', args.outdir, args.timer)
+    fig_names = plot(args.results_dir, args.resolutions or 'all', args.outdir, args.timer)
     sys.exit(0 if fig_names else 1)

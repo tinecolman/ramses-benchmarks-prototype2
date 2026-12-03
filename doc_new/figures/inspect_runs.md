@@ -1,17 +1,16 @@
-# Analysis: inspecting benchmark runs
+# Analysis `inspect_runs`: checking benchmark run times and repeats
 
-This figure shows the raw data of a cell: the execution time of every repeat, which repeats are kept and which are rejected as outliers, and how many repeats are left for every point. This is the first figure to look at after a campaign, before trusting the averages in the other figures. It also
+This figure shows the raw data of the benchmark results: the execution time of every repeat, which repeats are kept and which are rejected as outliers, and how many repeats are left for every point. This is the first figure to look at after a campaign, before trusting the averages in the other figures. It also
 tells you which runs to redo.
 
 ## How to make it
 
 ```bash
-python openmp/inspect_runs.py <cell folder>
+python openmp/inspect_runs.py <results folder>
 ```
 
-This writes one figure per resolution of the cell, `inspect_runs_<setup>_<resolution>_<cluster>_<commit>.png`,
-in the current folder. It shows every configuration of the cell: a cell with only MPI-only runs
-gives a single panel.
+This writes one figure per resolution of the benchmark results, `inspect_runs_<setup>_<resolution>_<cluster>_<commit>.png`,
+in the current folder. It shows every configuration of the benchmark results: benchmark results with only MPI-only runs give a single panel.
 
 Options:
 
@@ -21,13 +20,13 @@ Options:
 | `-o`   | current folder | Folder for the figures, e.g. `-o figures` |
 | `-t`   | total time     | Allows to choose a different timer of the RAMSES timer table instead of the total time, e.g. `-t 'hydro - godunov'`. |
 
-Example, all resolutions of a cell copied from the cluster:
+Example, all resolutions of the benchmark results copied from the cluster:
 
 ```bash
 python openmp/inspect_runs.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_leonardo_sedov -o figures
 ```
 
-From a Python script, for example to make the figures of several cells:
+From a Python script, for example to make the figures of several benchmark results folders:
 
 ```python
 import sys
@@ -36,10 +35,10 @@ sys.path.insert(0, '/my_codes/ramses-benchmarks-prototype2/openmp')
 import inspect_runs
 
 archive = '/my_documents/ZENODO_ARCHIVE/RAMSES_bench_SPACE-v1.0'
-for cell in ['benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov',
+for name in ['benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov',
              'benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo']:
-    inspect_runs.plot(f'{archive}/{cell}',
-                      resos='all',        # all resolutions of the cell, or a list, e.g. ['512', '1024']
+    inspect_runs.plot(f'{archive}/{name}',
+                      resos='all',        # all resolutions of the benchmark results, or a list, e.g. ['512', '1024']
                       outdir='figures',   # folder for the figures
                       timer='total')      # total time, or a timer, e.g. 'hydro - godunov'
 ```
@@ -53,8 +52,7 @@ The `plot` function returns the names of the figures it wrote.
 ## What it shows
 
 There is **one panel per MPI×OMP configuration**: MPI-only first, then the hybrid configurations
-by increasing number of OpenMP threads, each in its own color. A cell with only MPI-only runs
-gives a single panel. All panels share their axes. Only the configurations that use all cores of
+by increasing number of OpenMP threads, each in its own color. Benchmark results with only MPI-only runs give a single panel. All panels share their axes. Only the configurations that use all cores of
 the node are shown.
 
 Every panel has two parts, sharing the number of nodes on the horizontal axis:

@@ -1,5 +1,5 @@
 '''
-Strong scaling of one cell (version × cluster × setup), one figure per resolution.
+Strong scaling of one set of benchmark results (code version × cluster × setup), one figure per resolution.
 
 The speedup on n nodes is S(n) = n0 t_ref / t(n), so that ideal scaling is S = n.
 
@@ -17,12 +17,12 @@ The speedup on n nodes is S(n) = n0 t_ref / t(n), so that ideal scaling is S = n
 Only the runs filling the whole node are used. Repeats more than 15% slower than
 the fastest one are left out (gather/timings.py, remove_outliers).
 
-The cell is given by its folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
-wherever it is. From a report script: strong_scaling.plot(cell_dir, configs='all', ...).
+The benchmark results are given by their folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
+wherever it is. From a report script: strong_scaling.plot(results_dir, configs='all', ...).
 
 Examples (from any folder):
     python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/strong_scaling.py <cell folder> -r 1024 --configs all -o figures
+    python openmp/strong_scaling.py <results folder> -r 1024 --configs all -o figures
 '''
 
 import os
@@ -34,10 +34,10 @@ import matplotlib.ticker as mticker
 
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
-from cell import (load_cell, resolutions, choose_resolutions, cell_title, figure_name,  # noqa: E402
-                  add_cell_arguments)
+from results import (load_results, resolutions, choose_resolutions, results_title, figure_name,  # noqa: E402
+                  add_results_arguments)
 from timings import config_times, best_time, is_mpi_only  # noqa: E402
-from style import (cell_styles, add_config_legend, side_legend, save_figure, set_nodes_axis,  # noqa: E402
+from style import (results_styles, add_config_legend, side_legend, save_figure, set_nodes_axis,  # noqa: E402
                    draw_mpi_curve, draw_best_curve, draw_all_curves, mpi_best_handles,
                    annotate_point, MPI_COLOR, BEST_COLOR)
 
@@ -75,9 +75,9 @@ def mpi_best_curves(times):
     return own_scaling(mpi) if mpi else {}, {n: (best_speedups[n], best[n][1]) for n in best}
 
 
-''' Times of every configuration per resolution of a cell: {reso: config_times} '''
-def load(cell_dir, timer='total', runs=None):
-    data = runs if runs is not None else load_cell(cell_dir)
+''' Times of every configuration per resolution of the benchmark results: {reso: config_times} '''
+def load(results_dir, timer='total', runs=None):
+    data = runs if runs is not None else load_results(results_dir)
     times = {reso: config_times(data, reso, timer) for reso in resolutions(data)}
     return {reso: values for reso, values in times.items() if len(values)>0}
 
@@ -138,15 +138,15 @@ def finish_axes(ax, nodes, values):
     ax.grid(axis='y', which='major', alpha=0.3)
 
 
-''' Strong scaling figures of a cell, one per resolution (resos: list, ['all'] for all
-    of the cell, None for the default one, see cell.choose_resolutions), written to outdir. configs: 'mpi', 'best' or 'all'. Returns the file names.
-    runs: the runs of the cell (cell.load_cell) if already loaded, otherwise the logs are read. '''
-def plot(cell_dir, configs='best', resos=None, outdir='.', timer='total', runs=None):
-    results = load(cell_dir, timer, runs)
+''' Strong scaling figures of the benchmark results, one per resolution (resos: list, ['all'] for all
+    of the benchmark results, None for the default one, see results.choose_resolutions), written to outdir. configs: 'mpi', 'best' or 'all'. Returns the file names.
+    runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
+def plot(results_dir, configs='best', resos=None, outdir='.', timer='total', runs=None):
+    results = load(results_dir, timer, runs)
     if len(results)==0:
-        print('[strong scaling] no data in', cell_dir)
+        print('[strong scaling] no data in', results_dir)
         return []
-    markers, core_configs, colors = cell_styles([list(times) for times in results.values()])
+    markers, core_configs, colors = results_styles([list(times) for times in results.values()])
     if markers is None:
         return []
 
@@ -162,8 +162,8 @@ def plot(cell_dir, configs='best', resos=None, outdir='.', timer='total', runs=N
         fig, ax = plt.subplots(figsize=(4.5, 4.5))
         nodes, values, legends = draw(ax, times, configs, markers, colors, core_configs)
         finish_axes(ax, nodes, values)
-        ax.set_title(cell_title(cell_dir, reso, timer))
-        fig_name = figure_name(cell_dir, f'strong_{configs}', reso, timer, outdir)
+        ax.set_title(results_title(results_dir, reso, timer))
+        fig_name = figure_name(results_dir, f'strong_{configs}', reso, timer, outdir)
         save_figure(fig, fig_name, legends)
         fig_names.append(fig_name)
     return fig_names
@@ -174,11 +174,11 @@ if __name__ == '__main__':
     # the docstring at the top of this file is the description in --help,
     # keeping its line breaks (RawDescriptionHelpFormatter)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    # cell_dir, -r/--resolutions, -o/--outdir and -t/--timer, shared by the figures of a cell
-    add_cell_arguments(parser)
+    # results_dir, -r/--resolutions, -o/--outdir and -t/--timer, shared by the figures of the benchmark results
+    add_results_arguments(parser)
     parser.add_argument('--configs', choices=['mpi', 'best', 'all'], default='best',
                         help='mpi: MPI-only; best: MPI-only and the fastest configuration; '
                              'all: every configuration')
     args = parser.parse_args()
-    fig_names = plot(args.cell_dir, args.configs, args.resolutions, args.outdir, args.timer)
+    fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, args.timer)
     sys.exit(0 if fig_names else 1)

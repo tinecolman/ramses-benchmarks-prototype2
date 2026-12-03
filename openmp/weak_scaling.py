@@ -1,5 +1,5 @@
 '''
-Weak scaling of one cell (version × cluster × setup), standard series.
+Weak scaling of one set of benchmark results (code version × cluster × setup), standard series.
 
 The standard series starts on 1 node at the smallest resolution, and keeps the
 work per node constant: doubling the resolution (8 times more cells in 3D) goes
@@ -22,12 +22,12 @@ The efficiency is E = t_ref / t, so that ideal weak scaling is E = 100%.
 Only the runs filling the whole node are used. Repeats more than 15% slower than
 the fastest one are left out (gather/timings.py, remove_outliers).
 
-The cell is given by its folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
-wherever it is. From a report script: weak_scaling.plot(cell_dir, configs='all', ...).
+The benchmark results are given by their folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
+wherever it is. From a report script: weak_scaling.plot(results_dir, configs='all', ...).
 
 Examples (from any folder):
     python openmp/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/weak_scaling.py <cell folder> --configs all -o figures
+    python openmp/weak_scaling.py <results folder> --configs all -o figures
 '''
 
 import os
@@ -38,9 +38,9 @@ import matplotlib.lines as mlines
 
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
-from cell import load_cell, resolutions, cell_title, figure_name, add_cell_arguments  # noqa: E402
+from results import load_results, resolutions, results_title, figure_name, add_results_arguments  # noqa: E402
 from timings import config_times, best_time, is_mpi_only  # noqa: E402
-from style import (cell_styles, add_config_legend, side_legend, save_figure, set_nodes_axis,  # noqa: E402
+from style import (results_styles, add_config_legend, side_legend, save_figure, set_nodes_axis,  # noqa: E402
                    draw_mpi_curve, draw_best_curve, draw_all_curves, mpi_best_handles,
                    annotate_point, MPI_COLOR, BEST_COLOR)
 
@@ -111,9 +111,9 @@ def mpi_best_curves(values):
     return own_efficiency(mpi) if mpi else {}, {n: (best_effs[n], best[n][1]) for n in best}
 
 
-''' Times per resolution of a cell, and its standard weak scaling series '''
-def load(cell_dir, timer='total', runs=None):
-    data = runs if runs is not None else load_cell(cell_dir)
+''' Times per resolution of the benchmark results, and its standard weak scaling series '''
+def load(results_dir, timer='total', runs=None):
+    data = runs if runs is not None else load_results(results_dir)
     times = {reso: config_times(data, reso, timer) for reso in resolutions(data)}
     return times, standard_series(times)
 
@@ -165,16 +165,16 @@ def finish_axes(ax, series, effs):
     ax.grid(axis='y', which='major', alpha=0.3)
 
 
-''' Weak scaling figure of a cell (standard series), written to outdir.
+''' Weak scaling figure of the benchmark results (standard series), written to outdir.
     configs: 'mpi', 'best' or 'all'. Returns the file names (none or one).
-    runs: the runs of the cell (cell.load_cell) if already loaded, otherwise the logs are read. '''
-def plot(cell_dir, configs='best', outdir='.', timer='total', runs=None):
-    times, series = load(cell_dir, timer, runs)
+    runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
+def plot(results_dir, configs='best', outdir='.', timer='total', runs=None):
+    times, series = load(results_dir, timer, runs)
     if len(series)<2:
         print('[weak scaling] no standard weak scaling series (smallest resolution on 1 node, '
-              'then 2x resolution on 8x nodes) in', cell_dir)
+              'then 2x resolution on 8x nodes) in', results_dir)
         return []
-    markers, core_configs, colors = cell_styles([list(configs_times) for configs_times in times.values()])
+    markers, core_configs, colors = results_styles([list(configs_times) for configs_times in times.values()])
     if markers is None:
         return []
     values = series_times(times, series)
@@ -186,8 +186,8 @@ def plot(cell_dir, configs='best', outdir='.', timer='total', runs=None):
     fig, ax = plt.subplots(figsize=(3.4, 4))
     nodes, effs, legends = draw(ax, values, configs, markers, colors, core_configs)
     finish_axes(ax, series, effs)
-    ax.set_title(cell_title(cell_dir, timer=timer, extra='weak scaling'))
-    fig_name = figure_name(cell_dir, f'weak_{configs}', timer=timer, outdir=outdir)
+    ax.set_title(results_title(results_dir, timer=timer, extra='weak scaling'))
+    fig_name = figure_name(results_dir, f'weak_{configs}', timer=timer, outdir=outdir)
     save_figure(fig, fig_name, legends)
     return [fig_name]
 
@@ -197,11 +197,11 @@ if __name__ == '__main__':
     # the docstring at the top of this file is the description in --help,
     # keeping its line breaks (RawDescriptionHelpFormatter)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    # cell_dir, -o/--outdir and -t/--timer, shared by the figures of a cell
-    add_cell_arguments(parser, resolutions=False)
+    # results_dir, -o/--outdir and -t/--timer, shared by the figures of the benchmark results
+    add_results_arguments(parser, resolutions=False)
     parser.add_argument('--configs', choices=['mpi', 'best', 'all'], default='best',
                         help='mpi: MPI-only; best: MPI-only and the fastest configuration; '
                              'all: every configuration')
     args = parser.parse_args()
-    fig_names = plot(args.cell_dir, args.configs, args.outdir, args.timer)
+    fig_names = plot(args.results_dir, args.configs, args.outdir, args.timer)
     sys.exit(0 if fig_names else 1)

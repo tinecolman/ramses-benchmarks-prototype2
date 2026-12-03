@@ -1,6 +1,6 @@
 # Results data layout
 
-The results of a benchmark run can be found on the scratch of the cluster (`$CLUSTER_SCRATCH`, as set in `HPCclusters/<cluster>/cluster_info.sh`), in a folder specific to the version, cluster and setup (called a **cell**):
+The results of a benchmark run can be found on the scratch of the cluster (`$CLUSTER_SCRATCH`, as set in `HPCclusters/<cluster>/cluster_info.sh`), in a folder specific to the version, cluster and setup (called the **benchmark results**):
 
 ```
 benchmark_<branch>_<commit date>_<commit_hash>_<cluster>_<setup>/
@@ -14,7 +14,7 @@ The `builds/` folder contains
 * compiler and modules versions `<exe>.env`
 * the build log `<exe>.make.log`.
 
-The `launches.txt` file records the launch commands (`./launch_benchmark_suite.sh ...`) used for this cell. A new line is added each time the script is launched. It contains:
+The `launches.txt` file records the launch commands (`./launch_benchmark_suite.sh ...`) used for these benchmark results. A new line is added each time the script is launched. It contains:
 the date, the commit hash of the benchmark script repository (with `+` if it has uncommitted changes), and the launch command.
 New runs are automatically added to the existing folder structure.
 

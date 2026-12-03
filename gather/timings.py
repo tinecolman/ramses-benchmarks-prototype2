@@ -1,6 +1,6 @@
 '''
-Reducing the times of the repeats of a configuration, from the runs of a cell
-(see cell.load_cell).
+Reducing the times of the repeats of a configuration, from the runs of the benchmark results
+(see results.load_results).
 
 Moved from visu/io_timings.py (outlier filter, process_times, labels) and
 visu/openmp_nthreads_execution_time.py (select_full_node_runs).
@@ -10,7 +10,7 @@ from collections import defaultdict
 
 import numpy as np
 
-from cell import select_runs
+from results import select_runs
 
 # Runs slower than OUTLIER_FACTOR times the fastest run of the same configuration
 # are discarded as outliers (slow node, system hiccup), and a warning is printed

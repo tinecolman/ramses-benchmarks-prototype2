@@ -6,7 +6,6 @@ the launcher (key: value lines between two lines of #), followed by the header o
 RAMSES (compile command, last commit, ...), and ends with the timers.
 '''
 
-
 ''' Value of a "Used memory" line in MB, from its unit. '''
 def memory_in_mb(value, unit):
     value = float(value)
@@ -31,12 +30,22 @@ def memory_in_mb(value, unit):
               The name has a fixed position because the columns before it can run
               together (rank numbers of 4 digits or more).
       memory: the largest "Used memory" in the log, in MB (the largest value over
-              the ranks at every step), None if not found '''
+              the ranks at every step), None if not found
+      fill:   (grids %, particles %): the highest fill levels of the preallocated
+              grid and particle arrays over the run, from the 'mem= 75.0% 77.0%' of the
+              'Fine step' lines (each the fullest process), None if not found;
+              particles % is None for a run without particles (only one value)
+      mesh_grids: number of grids of the mesh, summed over the levels of the last
+              'Mesh structure' block, None if not found '''
 def read_log(logfile):
     meta = {}
     totals = []
     timers = {}
     memory = None
+    fill_grids = None
+    fill_particles = None
+    # lines of the last 'Mesh structure' block, None before the first one
+    mesh_lines = None
 
     # header: before / inside the launcher block, then the RAMSES header
     start_meta = False
@@ -75,6 +84,25 @@ def read_log(logfile):
                 mem = memory_in_mb(value, unit)
                 memory = mem if memory is None else max(memory, mem)
 
+            # 'Fine step=... mem=75.0% 77.0%': grids and particles (the latter absent
+            # without particles, e.g. sedov)
+            # (plain comparisons rather than a regex: there are many such lines in a long run)
+            if 'mem=' in line:
+                levels = line.split('mem=')[1].split('%')
+                grids = float(levels[0])
+                if fill_grids is None or grids>fill_grids:
+                    fill_grids = grids
+                if len(levels)>2:
+                    particles = float(levels[1])
+                    if fill_particles is None or particles>fill_particles:
+                        fill_particles = particles
+            # a new block starts the list again, so that the last block is kept; the
+            # lines are only parsed at the end, there are many blocks in a long run
+            if 'Mesh structure' in line:
+                mesh_lines = []
+            elif ' grids (' in line and mesh_lines is not None:
+                mesh_lines.append(line)
+
             # every line containing TOTAL (as grep TOTAL)
             if 'TOTAL' in line:
                 totals.append(float(line.split()[0]))
@@ -87,7 +115,11 @@ def read_log(logfile):
             if in_timers:
                 timers[line[90:].strip()] = float(line.split()[1])
 
+    # 'Level 10 has  134217728 grids (...)'
+    mesh_grids = None if mesh_lines is None else sum(int(line.split()[3]) for line in mesh_lines)
+
     # a finished run prints a single TOTAL line
     if len(totals)>1:
         print(f'WARNING: {len(totals)} TOTAL lines in {logfile}, the last one is used')
-    return {'meta': meta, 'total': totals[-1] if totals else None, 'timers': timers, 'memory': memory}
+    return {'meta': meta, 'total': totals[-1] if totals else None, 'timers': timers, 'memory': memory,
+            'fill': None if fill_grids is None else (fill_grids, fill_particles), 'mesh_grids': mesh_grids}

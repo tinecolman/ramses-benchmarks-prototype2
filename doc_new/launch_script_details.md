@@ -68,7 +68,7 @@ The launcher then retrieved the information about the RAMSES repository: branch,
 If no account is given with `-a`, your project accounts are looked up with `sacctmgr`. A single account is used directly; if there are several, you are asked to choose.
 
 ### 2. Create results folder
-The results folder of the cell is created in `$CLUSTER_SCRATCH`, if it does not exist yet:
+The benchmark results folder is created in `$CLUSTER_SCRATCH`, if it does not exist yet:
 `benchmark_<branch>_<commit date>_<commit>_<cluster>_<setup>/` (see
 [Results data layout](result_data_layout.md)). With `-v` (mini-ramses), the name starts with
 `mini-benchmark_`.

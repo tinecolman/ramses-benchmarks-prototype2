@@ -1,6 +1,6 @@
 '''
 Heatmap of the speedup of every hybrid MPI×OMP configuration (rows) and number of
-nodes (columns), for one cell (version × cluster × setup), one figure per resolution.
+nodes (columns), for one set of benchmark results (code version × cluster × setup), one figure per resolution.
 The same information as speedup.py --configs all, shown as a grid, as in the paper.
 
 The color is the speedup t_MPI/t_hybrid with respect to MPI-only on the same number
@@ -12,12 +12,12 @@ Missing runs are hatched.
 Only the runs filling the whole node are used. Repeats more than 15% slower than
 the fastest one are left out (gather/timings.py, remove_outliers).
 
-The cell is given by its folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
-wherever it is. From a report script: speedup_heatmap.plot(cell_dir, ...).
+The benchmark results are given by their folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
+wherever it is. From a report script: speedup_heatmap.plot(results_dir, ...).
 
 Examples (from any folder):
     python openmp/speedup_heatmap.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/speedup_heatmap.py <cell folder> -r all -o figures
+    python openmp/speedup_heatmap.py <results folder> -r all -o figures
 
 Ported from visu/omp_total_ratio_grid.py --plain (color scale from visu/omp_module_gain_heatmap.py).
 '''
@@ -32,8 +32,8 @@ import matplotlib.patches as mpatches
 
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
-from cell import (load_cell, resolutions, choose_resolutions, cell_title, figure_name,  # noqa: E402
-                  add_cell_arguments)
+from results import (load_results, resolutions, choose_resolutions, results_title, figure_name,  # noqa: E402
+                  add_results_arguments)
 from timings import config_times, is_mpi_only  # noqa: E402
 from style import config_label, save_figure  # noqa: E402
 
@@ -100,16 +100,16 @@ def time_grid(times):
     return nodes, configs, grid
 
 
-''' Times of every configuration per resolution of a cell: {reso: config_times} '''
-def load(cell_dir, timer='total', runs=None):
-    data = runs if runs is not None else load_cell(cell_dir)
+''' Times of every configuration per resolution of the benchmark results: {reso: config_times} '''
+def load(results_dir, timer='total', runs=None):
+    data = runs if runs is not None else load_results(results_dir)
     times = {reso: config_times(data, reso, timer) for reso in resolutions(data)}
     return {reso: values for reso, values in times.items() if len(values)>0}
 
 
-''' Times of every configuration per resolution of a cell: {reso: config_times} '''
-def load(cell_dir, timer='total', runs=None):
-    data = runs if runs is not None else load_cell(cell_dir)
+''' Times of every configuration per resolution of the benchmark results: {reso: config_times} '''
+def load(results_dir, timer='total', runs=None):
+    data = runs if runs is not None else load_results(results_dir)
     times = {reso: config_times(data, reso, timer) for reso in resolutions(data)}
     return {reso: values for reso, values in times.items() if len(values)>0}
 
@@ -155,14 +155,14 @@ def draw(ax, times):
     return image, ticks, labels
 
 
-''' Heatmaps of a cell, one per resolution (resos: list, ['all'] for all of the cell,
-    None for the default one, see cell.choose_resolutions), written to outdir.
+''' Heatmaps of the benchmark results, one per resolution (resos: list, ['all'] for all of the benchmark results,
+    None for the default one, see results.choose_resolutions), written to outdir.
     Returns the file names.
-    runs: the runs of the cell (cell.load_cell) if already loaded, otherwise the logs are read. '''
-def plot(cell_dir, resos=None, outdir='.', timer='total', runs=None):
-    results = load(cell_dir, timer, runs)
+    runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
+def plot(results_dir, resos=None, outdir='.', timer='total', runs=None):
+    results = load(results_dir, timer, runs)
     if len(results)==0:
-        print('[speedup heatmap] no data in', cell_dir)
+        print('[speedup heatmap] no data in', results_dir)
         return []
 
     fig_names = []
@@ -182,8 +182,8 @@ def plot(cell_dir, resos=None, outdir='.', timer='total', runs=None):
         cbar.set_ticks(ticks, labels=labels)
         cbar.ax.minorticks_off()
         cbar.set_label('slower  |  faster than MPI-only')
-        ax.set_title(cell_title(cell_dir, reso, timer))
-        fig_name = figure_name(cell_dir, 'heatmap', reso, timer, outdir)
+        ax.set_title(results_title(results_dir, reso, timer))
+        fig_name = figure_name(results_dir, 'heatmap', reso, timer, outdir)
         save_figure(fig, fig_name)
         fig_names.append(fig_name)
     return fig_names
@@ -194,8 +194,8 @@ if __name__ == '__main__':
     # the docstring at the top of this file is the description in --help,
     # keeping its line breaks (RawDescriptionHelpFormatter)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    # cell_dir, -r/--resolutions, -o/--outdir and -t/--timer, shared by the figures of a cell
-    add_cell_arguments(parser)
+    # results_dir, -r/--resolutions, -o/--outdir and -t/--timer, shared by the figures of the benchmark results
+    add_results_arguments(parser)
     args = parser.parse_args()
-    fig_names = plot(args.cell_dir, args.resolutions, args.outdir, args.timer)
+    fig_names = plot(args.results_dir, args.resolutions, args.outdir, args.timer)
     sys.exit(0 if fig_names else 1)

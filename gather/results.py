@@ -1,7 +1,7 @@
 '''
-Identifying and loading one cell (code version x cluster x setup).
+Identifying and loading one set of benchmark results (code version x cluster x setup).
 
-A cell is identified by its folder name:
+Benchmark results are identified by their folder name:
     benchmark_<branch>_<date>_<commit>_<cluster>_<setup>/
 It contains the executables and additional info about the benchmarking campaign:
         builds/  launches.txt
@@ -21,15 +21,15 @@ CLUSTER_LABELS = {'marenostrum': 'MareNostrum 5', 'lumi': 'LUMI', 'leonardo': 'L
                   'meluxina': 'MeluXina', 'discoverer': 'Discoverer'}
 
 
-''' Fields of a cell folder name, as a dict with branch, date, commit, cluster
-    and setup. Raises ValueError if the name is not that of a cell. '''
-def parse_cell_dir(cell_dir):
-    name = os.path.basename(os.path.normpath(cell_dir))
+''' Fields of a benchmark results folder name, as a dict with branch, date, commit, cluster
+    and setup. Raises ValueError if the name is not that of benchmark results. '''
+def parse_results_dir(results_dir):
+    name = os.path.basename(os.path.normpath(results_dir))
     fields = name.split('_')
     # the fourth field from the end must be a date, YYYY-MM-DD
     is_date = re.fullmatch(r'\d{4}-\d{2}-\d{2}', fields[-4]) is not None if len(fields)>=4 else False
     if len(fields)<6 or not fields[0].endswith('benchmark') or not is_date:
-        raise ValueError(f'{name} is not a cell folder: '
+        raise ValueError(f'{name} is not a benchmark results folder: '
                          'benchmark_<branch>_<date>_<commit>_<cluster>_<setup>')
     return {'branch': '_'.join(fields[1:-4]), 'date': fields[-4], 'commit': fields[-3],
             'cluster': fields[-2], 'setup': fields[-1]}
@@ -58,19 +58,19 @@ def check_header(run, logfile):
                   f'but {run[field]} in the name of its run directory')
 
 
-''' Runs of a cell: one dict per finished run (log with a TOTAL line), with
+''' Runs of the benchmark results: one dict per finished run (log with a TOTAL line), with
      - the configuration of its run directory, i.e. nodes, openmp, etc (see parse_run_dir)
      - setup: the name of the benchmark setup, e.g. sedov (the cluster, branch, commit
-       are the same for all runs of a cell, see parse_cell_dir)
-     - log: path of the log, relative to the cell folder
+       are the same for all runs of the benchmark results, see parse_results_dir)
+     - log: path of the log, relative to the benchmark results folder
      - info extracted from the log, i.e. timers, memory, meta (see logs.read_log)
-    To make several figures of a cell, load it once and pass the runs to the
-    plot functions (see openmp/cell_figures.py). '''
-def load_cell(cell_dir):
-    setup = parse_cell_dir(cell_dir)['setup']
+    To make several figures of the benchmark results, load it once and pass the runs to the
+    plot functions (see openmp/all_figures.py). '''
+def load_results(results_dir):
+    setup = parse_results_dir(results_dir)['setup']
     runs = []
-    for item in sorted(os.listdir(cell_dir)):
-        run_dir = os.path.join(cell_dir, item)
+    for item in sorted(os.listdir(results_dir)):
+        run_dir = os.path.join(results_dir, item)
         if not (item.startswith('reso') and os.path.isdir(run_dir)):
             continue
         config = parse_run_dir(item)
@@ -87,14 +87,14 @@ def load_cell(cell_dir):
                 continue
             check_header(run, run['log'])
             runs.append(run)
-    print(f'Read {len(runs)} runs from', cell_dir)
+    print(f'Read {len(runs)} runs from', results_dir)
     return runs
 
 
 ''' Runs matching all given fields, e.g.
         select_runs(runs, resolution='1024', nodes=128, mpi_procs_per_node=16, omp_threads=8)
     gives the repeats of one configuration (one point in a figure). Any field of a run
-    can be used (see load_cell); the fields not given can have any value.
+    can be used (see load_results); the fields not given can have any value.
     **fields collects the keyword arguments into a dict, e.g.
     {'resolution': '1024', 'nodes': 128, 'mpi_procs_per_node': 16, 'omp_threads': 8}. '''
 def select_runs(runs, **fields):
@@ -114,7 +114,7 @@ DEFAULT_RESOLUTION = '1024'
 
 ''' Resolutions to plot among the available ones (ordered as by resolutions):
     requested (list) if given, all of them if requested is ['all'], otherwise
-    DEFAULT_RESOLUTION, or the largest one if the cell does not have it '''
+    DEFAULT_RESOLUTION, or the largest one if the benchmark results do not have it '''
 def choose_resolutions(available, requested=None):
     if requested==['all']:
         return list(available)
@@ -123,11 +123,11 @@ def choose_resolutions(available, requested=None):
     return [DEFAULT_RESOLUTION] if DEFAULT_RESOLUTION in available else list(available)[-1:]
 
 
-''' Title of a figure of a cell, e.g. "sedov 1024 – LUMI (f5b7b39b)": the resolution
+''' Title of a figure of the benchmark results, e.g. "sedov 1024 – LUMI (f5b7b39b)": the resolution
     if given (reso), the extra text if given (e.g. "weak scaling"), and the timer if
     not the total time '''
-def cell_title(cell_dir, reso=None, timer='total', extra=None):
-    info = parse_cell_dir(cell_dir)
+def results_title(results_dir, reso=None, timer='total', extra=None):
+    info = parse_results_dir(results_dir)
     cluster = CLUSTER_LABELS.get(info['cluster'], info['cluster'])
     title = f'{info["setup"]}{"" if reso is None else " "+reso} – {cluster} ({info["commit"]})'
     for text in [extra, None if timer=='total' else timer]:
@@ -136,11 +136,11 @@ def cell_title(cell_dir, reso=None, timer='total', extra=None):
     return title
 
 
-''' File name of a figure of a cell:
+''' File name of a figure of the benchmark results:
     <kind>[_<timer>]_<setup>[_<reso>]_<cluster>_<commit>.png, in outdir
     (kind e.g. "speedup_best"; the timer if not the total time, without spaces) '''
-def figure_name(cell_dir, kind, reso=None, timer='total', outdir='.'):
-    info = parse_cell_dir(cell_dir)
+def figure_name(results_dir, kind, reso=None, timer='total', outdir='.'):
+    info = parse_results_dir(results_dir)
     fields = [kind]
     if timer!='total':
         fields.append(timer.replace(' - ', '-').replace(' ', '-'))
@@ -151,16 +151,16 @@ def figure_name(cell_dir, kind, reso=None, timer='total', outdir='.'):
     return os.path.join(outdir, '_'.join(fields)+'.png')
 
 
-''' Command line arguments shared by the scripts making the figures of a cell
+''' Command line arguments shared by the scripts making the figures of the benchmark results
     (-r only if resolutions is set; default_resolutions='all' for a script plotting all
     resolutions by default, only changes the help text) '''
-def add_cell_arguments(parser, resolutions=True, default_resolutions=None):
-    parser.add_argument('cell_dir', help='cell folder: benchmark_<branch>_<date>_<commit>_<cluster>_<setup>')
+def add_results_arguments(parser, resolutions=True, default_resolutions=None):
+    parser.add_argument('results_dir', help='benchmark results folder: benchmark_<branch>_<date>_<commit>_<cluster>_<setup>')
     if resolutions:
-        default = ('all of the cell' if default_resolutions=='all'
+        default = ('all of the benchmark results' if default_resolutions=='all'
                    else f'{DEFAULT_RESOLUTION}, or the largest one if absent')
         parser.add_argument('-r', '--resolutions', nargs='+', default=None,
-                            help=f"resolutions to plot, 'all' for all of the cell (default: {default})")
+                            help=f"resolutions to plot, 'all' for all of the benchmark results (default: {default})")
     parser.add_argument('-o', '--outdir', default='.', help='folder for the figures (default: current folder)')
     parser.add_argument('-t', '--timer', default='total',
                         help="timer to analyse, e.g. 'poisson - phi multigrid' (default: total time)")

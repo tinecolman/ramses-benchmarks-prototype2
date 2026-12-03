@@ -77,7 +77,7 @@ builds are reused. For example, two more repeats of 16×8 on 64 and 128 nodes:
 ./launch_benchmark_suite.sh -c lumi -b sedov -r 1024 -n "64 128" -m 8 -i 2
 ```
 
-Then retrieve the cell again and make the figure again, until every point has at least 2 kept
+Then retrieve the benchmark results again and make the figure again, until every point has at least 2 kept
 repeats.
 
 

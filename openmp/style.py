@@ -1,5 +1,5 @@
 '''
-Plot helpers shared by the figures of a cell: markers of the MPI×OMP
+Plot helpers shared by the figures of the benchmark results: markers of the MPI×OMP
 configurations, their legend, and the axes (number of nodes, speedup).
 
 Moved from visu/openmp_best_speedup.py and visu/openmp_nthreads_execution_time.py (pad_limits).
@@ -66,11 +66,11 @@ def config_colors(arr_configs):
     return {config: cmap(position[config[1]]) for config in configs}
 
 
-''' Markers and colors of the hybrid configurations of a cell, so that a configuration
+''' Markers and colors of the hybrid configurations of the benchmark results, so that a configuration
     looks the same in all its figures. arr_configs: lists of configurations (e.g. one per
     resolution), MPI-only (omp_threads=0) included. Returns the markers, the configurations
     grouped by number of cores per node (see assign_config_markers) and the colors. '''
-def cell_styles(arr_configs):
+def results_styles(arr_configs):
     hybrid = [[config for config in configs if config[1]>0] for configs in arr_configs]
     markers, core_configs = assign_config_markers(hybrid)
     if markers is None:
@@ -233,7 +233,7 @@ def draw_best_curve(ax, best, markers, color=BEST_COLOR):
 
 
 ''' One curve per configuration (MPI-only in black), with the colors and markers of
-    the cell. Returns the plotted nodes and values, and the legend handles. '''
+    the benchmark results. Returns the plotted nodes and values, and the legend handles. '''
 def draw_all_curves(ax, curves, markers, colors):
     configs = sorted(curves, key=lambda config: (config[1], config[0]))
     all_nodes, all_values = [], []

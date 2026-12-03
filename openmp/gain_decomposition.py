@@ -1,0 +1,199 @@
+'''
+Contribution of every module of the code to the gain of the fastest hybrid MPI×OMP
+configuration with respect to MPI-only, as a function of the number of nodes, for one
+set of benchmark results (code version × cluster × setup), one figure per resolution.
+
+The contribution of a module is the time it saves, t_MPI,m - t_hybrid,m, in percent of
+the MPI-only total time, so that the contributions add up to the net gain
+1 - t_hybrid/t_MPI (black marker, its shape showing the configuration). The gains are
+stacked upwards and the losses downwards from zero. The axis on the right gives the
+speedup S = t_MPI/t_hybrid corresponding to a net gain.
+
+The modules, their timer groups, labels and colors are those of timer_breakdown.py.
+Only the runs filling the whole node are used. Repeats more than 15% slower than the
+fastest one are left out (gather/timings.py, remove_outliers), see timer_breakdown.py.
+
+The benchmark results are given by their folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
+wherever it is. From a report script: gain_decomposition.plot(results_dir, ...).
+
+Examples (from any folder):
+    python openmp/gain_decomposition.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
+    python openmp/gain_decomposition.py <results folder> -r all --exclude-threads 64 128 -o figures
+
+Ported from visu/omp_gain_decomposition.py (one panel of it).
+'''
+
+import os
+import sys
+
+import numpy as np
+from matplotlib import pyplot as plt
+import matplotlib.patches as mpatches
+import matplotlib.ticker as mticker
+
+# the general data reading is in ../gather
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
+from results import (parse_results_dir, choose_resolutions, results_title, figure_name,  # noqa: E402
+                  add_results_arguments)
+from style import assign_config_markers, add_config_legend, marker_size, save_figure  # noqa: E402
+import timer_breakdown  # noqa: E402
+from timer_breakdown import setup_modules, module_names, best_hybrid_configs, STYLE  # noqa: E402
+
+# speedups marked on the axis on the right, a loss written as ÷ and a gain as ×
+SPEEDUP_TICKS = [1/2., 1/1.5, 1/1.2, 1., 1.2, 1.5, 2., 3., 5.]
+
+
+''' Fastest hybrid configuration on every number of nodes with an MPI-only run (out
+    of those with a number of threads not in excluded_threads), and the contribution of
+    every module to its gain, in percent of the MPI-only total time, from
+    timer_breakdown.config_module_times. Returns the numbers of nodes, the
+    configurations, the net gains and {name: list of contributions}. '''
+def decompose(times, excluded_threads=()):
+    mpi = next((values for config, values in times.items() if config[1]==0), {})
+    best = best_hybrid_configs(times, excluded_threads)
+    names = module_names(times)
+    nodes = [n for n in sorted(mpi) if n in best]
+    configs = [best[n] for n in nodes]
+    net = [100.*(mpi[n]['total']-times[best[n]][n]['total'])/mpi[n]['total'] for n in nodes]
+    gains = {name: [100.*(mpi[n][name]-times[best[n]][n][name])/mpi[n]['total'] for n in nodes]
+             for name in names}
+    return nodes, configs, net, gains
+
+
+''' Gain decomposition of all resolutions of the benchmark results: {reso: decompose(...)}
+    (resolutions without MPI-only and hybrid runs on the same number of nodes are left out).
+    runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
+def load(results_dir, runs=None, excluded_threads=()):
+    results = {}
+    for reso, times in timer_breakdown.load(results_dir, runs).items():
+        result = decompose(times, excluded_threads)
+        if len(result[0])>0:
+            results[reso] = result
+        else:
+            print(f'[gain decomposition] no MPI-only and hybrid runs to compare at resolution {reso}')
+    return results
+
+
+''' Draw the contributions of the modules as stacked bars in ax, at log2 of the number
+    of nodes (so that panels of several benchmark results can share the x-axis), and the net gain
+    with the marker of its configuration (markers from style.assign_config_markers).
+    The x-axis spans all_nodes if given, otherwise the numbers of nodes of the data.
+    Returns the lowest and highest end of the bars. '''
+def draw(ax, nodes, configs, net, gains, colors, markers, all_nodes=None, tick_size=7.5):
+    ax.axhline(0., color='#333333', lw=0.8, zorder=1)
+    xpos = np.log2(nodes)
+    up = np.zeros(len(nodes))
+    down = np.zeros(len(nodes))
+    for name, values in gains.items():
+        gain = np.array(values)
+        pos = np.where(gain>0., gain, 0.)
+        neg = np.where(gain<0., gain, 0.)
+        ax.bar(xpos, pos, bottom=up, color=colors[name], width=0.7, edgecolor='white', lw=0.5, zorder=2)
+        ax.bar(xpos, neg, bottom=down, color=colors[name], width=0.7, edgecolor='white', lw=0.5, zorder=2)
+        up += pos
+        down += neg
+    # white edge, to be visible on the dark bars
+    for x, value, config in zip(xpos, net, configs):
+        ax.plot(x, value, marker=markers[config], color='black', mec='white', mew=0.6,
+                ms=marker_size(markers[config], 0.9), zorder=4)
+    finish_axes(ax, all_nodes if all_nodes is not None else nodes, tick_size)
+    return down.min(), up.max()
+
+
+''' Grid and x-axis of a panel, also for a panel without data '''
+def finish_axes(ax, all_nodes, tick_size=7.5):
+    ax.grid(False)
+    ax.grid(axis='y', which='major', color='#e6e6e6', lw=0.6, zorder=0)
+    ax.set_xticks(np.log2(all_nodes), labels=[str(n) for n in all_nodes], fontsize=tick_size)
+    ax.tick_params(axis='y', labelsize=tick_size)
+    ax.set_xlim(np.log2(all_nodes[0])-0.6, np.log2(all_nodes[-1])+0.6)
+
+
+''' Loss as ÷1.5 and gain as ×1.5 '''
+def ratio_label(value, pos=None):
+    if np.isclose(value, 1.):
+        return '1'
+    return f'×{value:g}' if value>1. else f'÷{1./value:.3g}'
+
+
+''' Range of the gain axis ax from the lowest and highest end of the bars, labelled in
+    %, and the speedup axis on the right of right_ax (ax itself by default), with the
+    same range. Returns the speedup axis. '''
+def set_gain_axes(ax, low, high, right_ax=None, tick_size=7.5):
+    span = high-low
+    ax.set_ylim(low-0.05*span, high+0.08*span)
+    ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda value, pos: f'{value:g}%'))
+    # speedup S corresponding to a net gain g = 1-1/S
+    gain_low, gain_high = ax.get_ylim()
+    right = (ax if right_ax is None else right_ax).twinx()
+    right.set_ylim(gain_low, gain_high)
+    ticks = [speedup for speedup in SPEEDUP_TICKS if gain_low<=100.*(1.-1./speedup)<=gain_high]
+    right.set_yticks([100.*(1.-1./speedup) for speedup in ticks],
+                     labels=[ratio_label(speedup) for speedup in ticks], fontsize=tick_size)
+    right.tick_params(axis='y', colors='#555555')
+    right.grid(False)
+    right.spines['right'].set_visible(True)
+    right.spines['top'].set_visible(False)
+    return right
+
+
+''' Gain decomposition figures of the benchmark results, one per resolution (resos: list, ['all'] for
+    all of the benchmark results, None for the default one, see results.choose_resolutions), written to
+    outdir. The configurations with a number of threads in excluded_threads are left
+    out. Returns the file names.
+    runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
+def plot(results_dir, resos=None, outdir='.', runs=None, excluded_threads=()):
+    results = load(results_dir, runs, excluded_threads)
+    if len(results)==0:
+        print('[gain decomposition] no data in', results_dir)
+        return []
+    labels, colors = timer_breakdown.module_labels_colors(setup_modules(parse_results_dir(results_dir)['setup']))
+    # the same marker for a configuration in the figures of all resolutions
+    markers, core_configs = assign_config_markers([result[1] for result in results.values()])
+    if markers is None:
+        return []
+
+    fig_names = []
+    for reso in choose_resolutions(list(results), resos):
+        if reso not in results:
+            print(f'[gain decomposition] no data for resolution {reso}, available: {" ".join(results)}')
+            continue
+        nodes, configs, net, gains = results[reso]
+        with plt.rc_context(STYLE):
+            fig, ax = plt.subplots(figsize=(5., 3.5))
+            low, high = draw(ax, nodes, configs, net, gains, colors, markers)
+            right = set_gain_axes(ax, low, high)
+            right.set_ylabel('total speedup', color='#555555')
+            ax.set_xlabel('number of nodes')
+            ax.set_ylabel('gain w.r.t. MPI-only\n[% of MPI-only time]')
+            ax.set_title(results_title(results_dir, reso))
+            # legends right of the axes: the modules (top of the stack first), and the
+            # configurations of the markers shown under it
+            handles = [mpatches.Patch(color=colors[name], label=labels[name]) for name in list(gains)[::-1]]
+            legends = [fig.legend(handles=handles, frameon=False, fontsize=8, loc='upper left',
+                                  bbox_to_anchor=(1.02, 0.9))]
+            shown = set(configs)
+            legends.append(add_config_legend(fig, {cores: [c for c in group if c in shown]
+                                                   for cores, group in core_configs.items()
+                                                   if any(c in shown for c in group)},
+                                             markers, loc='lower left', frameon=False,
+                                             bbox_to_anchor=(1.02, 0.1)))
+            fig_name = figure_name(results_dir, 'gain_decomposition', reso, outdir=outdir)
+            save_figure(fig, fig_name, legends)
+        fig_names.append(fig_name)
+    return fig_names
+
+
+if __name__ == '__main__':
+    import argparse
+    # the docstring at the top of this file is the description in --help,
+    # keeping its line breaks (RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    # results_dir, -r/--resolutions and -o/--outdir, shared by the figures of the benchmark results
+    # (-t/--timer is also added, but has no meaning here: all modules are shown)
+    add_results_arguments(parser)
+    parser.add_argument('--exclude-threads', nargs='+', type=int, default=[],
+                        help='numbers of OpenMP threads to leave out, e.g. 64 128')
+    args = parser.parse_args()
+    fig_names = plot(args.results_dir, args.resolutions, args.outdir, excluded_threads=args.exclude_threads)
+    sys.exit(0 if fig_names else 1)

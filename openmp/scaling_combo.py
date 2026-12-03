@@ -1,5 +1,5 @@
 '''
-Combined strong and weak scaling of one cell (version × cluster × setup), all
+Combined strong and weak scaling of one set of benchmark results (code version × cluster × setup), all
 resolutions in one figure.
 
 The performance 1/t is plotted as a function of the number of nodes:
@@ -17,12 +17,12 @@ The performance 1/t is plotted as a function of the number of nodes:
 Only the runs filling the whole node are used. Repeats more than 15% slower than
 the fastest one are left out (gather/timings.py, remove_outliers).
 
-The cell is given by its folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
-wherever it is. From a report script: scaling_combo.plot(cell_dir, configs='best', ...).
+The benchmark results are given by their folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
+wherever it is. From a report script: scaling_combo.plot(results_dir, configs='best', ...).
 
 Examples (from any folder):
     python openmp/scaling_combo.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/scaling_combo.py <cell folder> --configs both -o figures
+    python openmp/scaling_combo.py <results folder> --configs both -o figures
 '''
 
 import os
@@ -33,9 +33,9 @@ import matplotlib.lines as mlines
 
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
-from cell import load_cell, resolutions, cell_title, figure_name, add_cell_arguments  # noqa: E402
+from results import load_results, resolutions, results_title, figure_name, add_results_arguments  # noqa: E402
 from timings import config_times, best_time, is_mpi_only  # noqa: E402
-from style import (cell_styles, add_config_legend, save_figure, set_nodes_axis,  # noqa: E402
+from style import (results_styles, add_config_legend, save_figure, set_nodes_axis,  # noqa: E402
                    plot_config_markers)
 from weak_scaling import series_from, RESO_FACTOR, NODES_FACTOR  # noqa: E402
 
@@ -73,15 +73,15 @@ def weak_series(reso_curves):
     return series
 
 
-''' Times per resolution of a cell: {reso: config_times} '''
-def load(cell_dir, timer='total', runs=None):
-    data = runs if runs is not None else load_cell(cell_dir)
+''' Times per resolution of the benchmark results: {reso: config_times} '''
+def load(results_dir, timer='total', runs=None):
+    data = runs if runs is not None else load_results(results_dir)
     times = {reso: config_times(data, reso, timer) for reso in resolutions(data)}
     return {reso: values for reso, values in times.items() if len(values)>0}
 
 
 ''' Draw the strong scaling curves of all resolutions and the weak scaling series in
-    ax, from the curves (see curves). markers: marker per configuration (cell_styles).
+    ax, from the curves (see curves). markers: marker per configuration (results_styles).
     Returns the plotted nodes and performances, and the colors of the resolutions. '''
 def draw(ax, reso_curves, markers):
     cmap = plt.get_cmap(CMAP)
@@ -123,25 +123,25 @@ def add_legend(ax, colors):
                      fontsize=8, title_fontsize=8)
 
 
-''' Combined strong and weak scaling figure of a cell, written to outdir.
+''' Combined strong and weak scaling figure of the benchmark results, written to outdir.
     configs: 'mpi', 'best' or 'both'. Returns the file names (none or one).
-    runs: the runs of the cell (cell.load_cell) if already loaded, otherwise the logs are read. '''
-def plot(cell_dir, configs='best', outdir='.', timer='total', runs=None):
-    times = load(cell_dir, timer, runs)
+    runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
+def plot(results_dir, configs='best', outdir='.', timer='total', runs=None):
+    times = load(results_dir, timer, runs)
     if len(times)==0:
-        print('[scaling combo] no data in', cell_dir)
+        print('[scaling combo] no data in', results_dir)
         return []
-    markers, core_configs, _ = cell_styles([list(values) for values in times.values()])
+    markers, core_configs, _ = results_styles([list(values) for values in times.values()])
     if markers is None:
         return []
 
     panels = ['mpi', 'best'] if configs=='both' else [configs]
     panel_curves = {panel: curves(times, panel) for panel in panels}
     if any(len(c)==0 for c in panel_curves.values()):
-        print('[scaling combo] no MPI-only runs in', cell_dir)
+        print('[scaling combo] no MPI-only runs in', results_dir)
         return []
     if not any(weak_series(c) for c in panel_curves.values()):
-        print('[scaling combo] no weak scaling series in', cell_dir)
+        print('[scaling combo] no weak scaling series in', results_dir)
         return []
 
     fig, axes = plt.subplots(ncols=len(panels), figsize=(6*len(panels)-0.5*(len(panels)-1), 4.5),
@@ -167,13 +167,13 @@ def plot(cell_dir, configs='best', outdir='.', timer='total', runs=None):
                                                     if any(c in shown for c in group)},
                                          markers, loc='lower left', bbox_to_anchor=(1.02, 0.)))
         axes[-1].add_artist(legends[0])
-    title = cell_title(cell_dir, timer=timer, extra='strong and weak scaling')
+    title = results_title(results_dir, timer=timer, extra='strong and weak scaling')
     if len(panels)>1:
         # above the titles of the panels, kept in the saved figure
         legends.append(fig.suptitle(title, y=1.02))
     else:
         axes[0].set_title(title)
-    fig_name = figure_name(cell_dir, f'combo_{configs}', timer=timer, outdir=outdir)
+    fig_name = figure_name(results_dir, f'combo_{configs}', timer=timer, outdir=outdir)
     save_figure(fig, fig_name, legends)
     return [fig_name]
 
@@ -183,10 +183,10 @@ if __name__ == '__main__':
     # the docstring at the top of this file is the description in --help,
     # keeping its line breaks (RawDescriptionHelpFormatter)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    # cell_dir, -o/--outdir and -t/--timer, shared by the figures of a cell
-    add_cell_arguments(parser, resolutions=False)
+    # results_dir, -o/--outdir and -t/--timer, shared by the figures of the benchmark results
+    add_results_arguments(parser, resolutions=False)
     parser.add_argument('--configs', choices=['mpi', 'best', 'both'], default='best',
                         help='mpi: MPI-only; best: fastest configuration; both: side by side')
     args = parser.parse_args()
-    fig_names = plot(args.cell_dir, args.configs, args.outdir, args.timer)
+    fig_names = plot(args.results_dir, args.configs, args.outdir, args.timer)
     sys.exit(0 if fig_names else 1)
