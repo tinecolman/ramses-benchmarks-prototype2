@@ -2,73 +2,236 @@
 
 This figure answers the question: *how much faster does a run of fixed size get when more nodes are
 used?* It shows, for one resolution, the speedup as a function of the number of nodes, compared
-with ideal scaling.
+with ideal scaling, and below it the parallel efficiency.
 
 The speedup on n nodes is S(n) = n<sub>0</sub> · t<sub>ref</sub> / t(n), where t<sub>ref</sub> is
 the time on the smallest number of nodes n<sub>0</sub>. With this definition, ideal scaling is
-S = n, and the curves start on the ideal line. The parallel efficiency is S/n: 100% is ideal.
+S = n. The parallel efficiency is S/n, always relative to the curve's own smallest number of nodes: 100% is ideal.
 
-There are three versions:
-- `--configs best` (default): MPI-only, and the fastest configuration on every number of nodes,
-  each curve with respect to its own smallest number of nodes. This is the version of the paper.
-- `--configs mpi`: MPI-only. This is the version made for benchmark results without OpenMP runs.
-- `--configs all`: every MPI×OMP configuration.
+
+The script has three main uses, illustrated in the examples below:
+- **best scaling** of one benchmark results folder (default): how far the code scales, MPI-only or
+  hybrid MPI+OpenMP;
+- **all configurations** of one benchmark results folder: which MPI×OMP configuration scales best;
+- **comparison** of several benchmark results folders: two commits (before and after a code
+  change), or several clusters. Any folders can be compared; it is up to you to make sure the comparison makes sense.
+
+
+## Contents
+
+- [How to make it](#how-to-make-it)
+- [Example 1: best scaling for MPI+OpenMP versus MPI-only](#example-1-best-scaling-for-mpiopenmp-versus-mpi-only)
+- [Example 2: all MPI+OMP configurations, with common reference](#example-2-all-mpiomp-configurations-with-common-reference)
+- [Example 3: all configurations, each relative to itself](#example-3-all-configurations-each-relative-to-itself)
+- [Example 4: comparison of two commits](#example-4-comparison-of-two-commits)
+- [Example 5: comparison of clusters](#example-5-comparison-of-clusters)
+- [Example 6: one timer instead of the total time](#example-6-one-timer-instead-of-the-total-time)
+- [How to interpret strong scaling figures](#how-to-interpret-strong-scaling-figures)
+
 
 ## How to make it
 
+From the command line, for analysing one folder use
+
 ```bash
-python openmp/strong_scaling.py <results folder>
-python openmp/strong_scaling.py <results folder> --configs all
+python openmp/strong_scaling.py <results folder> [options]
 ```
 
-This writes one figure per resolution, `strong_<mpi|best|all>_<setup>_<resolution>_<cluster>_<commit>.png`,
-in the current folder.
+or for comparing multiple result folders, use
+```bash
+python openmp/strong_scaling.py <results folder 1> <results folder 2> [...] [options]
+```
+with as many folders as you want.
 
-Options:
+The figure output names are automatically generated from the chosen options.
+All options can be combined, also with several folders, even when the combination makes little
+sense (e.g. `--configs all` with several folders). The examples below demonstrate the combinations
+that are useful.
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `--configs` | `best` | `mpi`, `best` or `all`, see above. |
+| `--configs` | `best` | The curves of every folder: `best` (the fastest configuration on every number of nodes, MPI-only included), `all` (every configuration, one line each), `mpi` (MPI-only) or one configuration, e.g. `16x7`. |
+| `--no-mpi` | MPI-only drawn | With `best` and `all`: leave out the MPI-only comparison curve. Without OpenMP runs, `best` still draws MPI-only, as it is the fastest. |
+| `--reference` | `own` | `own`: every curve relative to its own smallest number of nodes so that it starts at 1, which shows pure scaling; `common`: all curves relative to the same reference time so that the figure also encodes speedup. |
+| `--no-efficiency` | panel drawn | Leave out the efficiency panel. The efficiency is always relative to each curve's own smallest number of nodes, whatever `--reference`. |
+| `--annotate` | no | Write the efficiency at the largest number of nodes next to every curve. |
+| `--markers` | `config` | `config`: the marker of every point shows its MPI×OMP configuration (a cross for MPI-only); `circle`: simple circles. |
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
 | `-o` | current folder | Folder for the figures. |
 | `-t` | total time | A timer of the RAMSES timer table instead of the total time, e.g. `-t 'poisson - phi multigrid'`. |
 
-From a Python script:
+From a Python script, with the same options (one folder, or a list of folders):
 
 ```python
 import strong_scaling
-strong_scaling.plot(results_dir, configs='best', resos='all', outdir='figures', timer='total')
+strong_scaling.plot(results_dirs, configs='best', resos=None, 
+                    outdir='.', timer='total',
+                    show_mpi=True, reference='own', 
+                    efficiency=True, annotate=False,
+                    markers='config')
 ```
 
-## Example
+`resos` is a list of resolutions, `['all']`, or `None` for the default one. The function returns the
+names of the figures.
 
-![Strong scaling, MPI-only and best configuration, sedov 1024 on Leonardo](images/strong_best_sedov_1024_leonardo_f5b7b39b.png)
-![Strong scaling, all configurations, sedov 1024 on Leonardo](images/strong_all_sedov_1024_leonardo_f5b7b39b.png)
 
-## What it shows
 
-- **Horizontal axis:** number of nodes. **Vertical axis:** strong scaling speedup. Both axes are
-  logarithmic in base 2, with the same factor along both, so that ideal scaling is the diagonal.
+## Example 1: best scaling for MPI+OpenMP versus MPI-only
+```bash
+$ python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+    --no-efficiency --annotate
+```
+
+```python
+import strong_scaling
+strong_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
+                    efficiency=False, annotate=True)
+```
+
+
+![Strong scaling, MPI-only and best configuration, cosmo 1024 on LUMI](images/strong_best_cosmo_1024_lumi_f5b7b39b.png)
+
+Elements in the figure:
+- **Blue line:** the fastest configuration on every number of nodes, MPI-only included. The marker shape shows which configuration it is.
+- **Dashed black line, small crosses:** MPI-only, for comparison. Can be removed with `--no-mpi` or `show_mpi=False`. For benchmark results without OpenMP runs, it is the only curve, detected
+  automatically.
 - **Grey line:** ideal scaling, S = n.
-- **`best` and `mpi`:**
-  - **Black line, crosses:** MPI-only.
-  - **Blue line:** the fastest configuration on every number of nodes, MPI-only included. The
-    marker shape shows which configuration it is (legend on the right).
-  - **Percentages:** the parallel efficiency S/n at the largest number of nodes.
-  - Each curve is relative to its own time on the smallest number of nodes. So the blue curve shows
-    how well the best configuration *scales*, not how much faster it is than MPI-only. For that,
-    see the [speedup figure](speedup.md).
-- **`all`:** one line per configuration, colors and markers as in the
-  [speedup figure](speedup.md). All curves are relative to the same reference, the MPI-only time
-  on its smallest number of nodes (or the fastest configuration if there is no MPI-only run). So
-  here a curve above another one is also faster.
+- **Markers:** every point has a marker whose shape shows the
+  MPI×OMP configuration of the point, a cross for MPI-only (legend at the lower right). With `--markers circle`, all points would be plain circles.
+- **Percentages:** the parallel efficiency of every curve at its largest number of nodes
+  (`--annotate`). This is the style of the paper Colman et al 2026, without the efficiency panel
+  (`--no-efficiency`). Without these two options, the efficiency on every number of nodes is
+  shown in a panel below (see some of the other examples).
 
-## How to read it
+
+Note that each curve is relative to its own time on the smallest number of nodes. So the blue curve shows
+how well the best configuration *scales*, not how much faster it is than MPI-only; for that,
+see the [speedup figure](speedup.md).
+
+## Example 2: all MPI+OMP configurations, with common reference
+
+```bash
+python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+    --configs all --reference common --no-efficiency --markers circle
+```
+
+```python
+strong_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
+                    configs='all', reference='common',
+                    efficiency=False, markers='circle')
+```
+
+![Strong scaling, all configurations, cosmo 1024 on LUMI](images/strong_all_common_cosmo_1024_lumi_f5b7b39b.png)
+
+This figure uses the same data as example 1 but now shows the behaviour of each MPI x OMP configuration seperatly, instead of picking those that perform best. 
+It shows one line per configuration, colors as in the [speedup figure](speedup.md), with simple circles as markers. With the default `--markers config`, each gets its own marker shape.
+
+Note that contrary to example 1, here all curves are relative to the time of MPI-only on its smallest number of nodes (using `--reference common). A curve above another one means it is faster: in the example, MPI-only is the
+fastest on 1 node, and 4×32 runs at half its speed. On 128 nodes however, MPI-only and 128×1 are the slowest.
+
+## Example 3: all configurations, each relative to itself
+
+```bash
+python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+    --configs all --markers circle
+```
+
+```python
+strong_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
+                    configs='all', markers='circle')
+```
+
+![Strong scaling, all configurations, each relative to itself, cosmo 1024 on LUMI](images/strong_all_cosmo_1024_lumi_f5b7b39b.png)
+
+This example is the same as example 2, except that ow each configuration starts at 1 on 1 node, and we add the efficiency panel. This shows how well each
+configuration scales, not how fast it is: in the example, 4×32 keeps about 100% efficiency up to 128 nodes, although example 2 shows it is one of the slowest OpenMP configurations.
+
+## Example 4: comparison of two commits
+
+```bash
+python openmp/strong_scaling.py \
+    $ARCHIVE_DEV2024/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov \
+    $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov \
+    --no-mpi
+```
+
+```python
+strong_scaling.plot([f'{ARCHIVE_DEV2024}/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov',
+                     f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov'],
+                    show_mpi=False)
+```
+
+![Strong scaling, comparison of two commits, best configuration, sedov 1024 on MareNostrum 5](images/strong_compare_best_nompi_sedov_1024_marenostrum_7308417b-f5b7b39b.png)
+
+This example, compares two commits using the MPI x OMP configuration with the best performance for each data point. Since the code did not have OpenMP in 2024, the best (and only) config for this line is MPI-only.
+
+Elements in the figure:
+* One color per folder, in the order given on the command line (dark to light). The legend shows
+  the parts of the folder names that differ (here branch, date and commit); the title shows those that are the same (here the setup, sedov 1024, and cluster, MareNostrum).
+* With `--no-mpi`, the MPI-only comparison curve of the 2026 version is not shown.
+* With the default `--reference own`, each curve starts at 1 on its own smallest number of
+  nodes: the figure compares how well the two commits scale but says nothing about a possible speedup. To see which version is faster, and not only which scales better, use `--reference common`.
+* In this example, both curves are close to ideal and almost overlap in the speedup panel. The
+efficiency panel makes the difference apparent.
+
+
+## Example 5: comparison of clusters
+
+```bash
+python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi
+```
+
+```python
+import glob
+strong_scaling.plot(sorted(glob.glob(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo')),
+                    show_mpi=False)
+```
+
+![Strong scaling, comparison of clusters, best configuration, cosmo 1024](images/strong_compare_best_nompi_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.png)
+
+This example compares the same commit on three clusters (the best configuration of each, relative to itself). The legend
+shows the cluster, the only part of the folder names that differs.
+
+With many folders the configuration markers become hard to read: use `--markers circle`. If
+there are more configurations than marker shapes, only the configurations on the curves get a
+shape; if there are still too many, circles are drawn.
+
+## Example 6: one timer instead of the total time
+
+```bash
+python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+    -t 'poisson - phi multigrid'
+```
+
+```python
+strong_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
+                    timer='poisson - phi multigrid')
+```
+
+![Strong scaling of the multigrid Poisson solver, MPI-only and best configuration, cosmo 1024 on LUMI](images/strong_best_poisson-phi-multigrid_cosmo_1024_lumi_f5b7b39b.png)
+
+This example is similar to example 1, but instead of using the total simulations time we now use a one of the module timers. The timer is given by its name as written in the timer table at the end of the RAMSES
+log (e.g. `poisson - phi multigrid`, `hydro - godunov`, `particles - move`). The title and the file name show the timer.
+Note that the `-t` option works with all other options.
+
+The best configuration is the fastest one *for this timer*, on every number of nodes; it can differ from the best configuration for the total time (here 8×16 on 128 nodes, against 16×8 for the total).
+
+In the example, the multigrid solver takes about 90% of the time of cosmo 1024 on LUMI, and its scaling determines that of the total time. The [time per module](timer_breakdown.md) figure
+shows the share of every timer.
+
+
+## How to interpret strong scaling figures
 
 - Curves close to the diagonal scale well. The point where a curve bends away from it is where
   communication and load imbalance start to dominate; in practice, use the code up to the number
   of nodes where the efficiency is still about 50–70%.
+- A speedup curve that goes *down* means that the run is slower than with fewer nodes: more nodes
+  cost more time than they save (MPI-only in example 1, from 64 to 128 nodes). Before that point, the speedup curve is usually
+  almost flat: more nodes bring little (MPI-only from 32 to 64 nodes in example 1).
 - When the best configuration has a higher efficiency than MPI-only at the largest number of nodes,
   OpenMP extends the useful range of nodes.
 - An efficiency above 100% (a curve above the diagonal) usually comes from cache effects: the data
-  per node becomes small enough to fit in the cache.
+  per node becomes small enough to fit in the cache (LUMI in examples 3, 5 and 6, from 16 nodes on).
+- In a comparison with a common reference, a curve that starts below 1 is slower already on the
+  smallest number of nodes; a curve that starts at the same height but bends away earlier scales
+  worse.

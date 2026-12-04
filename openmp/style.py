@@ -101,10 +101,11 @@ def marker_style(marker, scale=1.):
     return {'marker': marker, 'markersize': marker_size(marker, scale), 'markeredgewidth': 0}
 
 
-''' Plot the points with the marker shape of their configuration '''
-def plot_config_markers(ax, nodes, values, configs, markers, color):
+''' Plot the points with the marker shape of their configuration (scale: size relative to
+    the default) '''
+def plot_config_markers(ax, nodes, values, configs, markers, color, scale=1.):
     for nnodes, value, config in zip(nodes, values, configs):
-        ax.plot(nnodes, value, alpha=0.8, color=color, **marker_style(markers[config]))
+        ax.plot(nnodes, value, alpha=0.8, color=color, **marker_style(markers[config], scale))
 
 
 ''' Invisible legend entry, to fill up or head a column '''
@@ -185,13 +186,14 @@ def pad_limits(axis, vmin, vmax, margin=0.06):
     return transform.inverted().transform([low-pad, high+pad])
 
 
-''' Legend entries (line and marker) of the given configurations, MPI-only included '''
-def config_handles(configs, markers, colors):
+''' Legend entries (line and marker) of the given configurations, MPI-only included.
+    with_markers=False: lines only. '''
+def config_handles(configs, markers, colors, with_markers=True):
     handles = []
     for config in configs:
         color = MPI_COLOR if config[1]==0 else colors[config]
-        handles.append(mlines.Line2D([], [], color=color, label=config_label(config),
-                                     **marker_style(markers.get(config, MPI_MARKER), 0.85)))
+        style = marker_style(markers.get(config, MPI_MARKER), 0.85) if with_markers else {}
+        handles.append(mlines.Line2D([], [], color=color, label=config_label(config), **style))
     return handles
 
 
@@ -213,12 +215,14 @@ def save_figure(fig, fig_name, extra_artists=(), dpi=200):
 # curves: {config: {nodes: value}}, MPI-only included (omp_threads=0)
 # best:   {nodes: (value, config)} of the best configuration (MPI-only included)
 
-''' MPI-only curve (thin black line). Returns the plotted nodes and values. '''
+''' MPI-only curve (thin black line, with crosses unless with_marker=False).
+    Returns the plotted nodes and values. '''
 # **kwargs collects the other keyword arguments into a dict, passed on to ax.plot (e.g. zorder)
-def draw_mpi_curve(ax, curve, **kwargs):
+def draw_mpi_curve(ax, curve, with_marker=True, **kwargs):
     nodes = sorted(curve)
     values = [curve[n] for n in nodes]
-    ax.plot(nodes, values, color=MPI_COLOR, lw=1, **marker_style(MPI_MARKER, 0.8), **kwargs)
+    style = marker_style(MPI_MARKER, 0.8) if with_marker else {}
+    ax.plot(nodes, values, color=MPI_COLOR, lw=1, **style, **kwargs)
     return nodes, values
 
 
@@ -233,27 +237,33 @@ def draw_best_curve(ax, best, markers, color=BEST_COLOR):
 
 
 ''' One curve per configuration (MPI-only in black), with the colors and markers of
-    the benchmark results. Returns the plotted nodes and values, and the legend handles. '''
-def draw_all_curves(ax, curves, markers, colors):
+    the benchmark results (with_markers=False: lines only, more readable with many
+    configurations). Returns the plotted nodes and values, and the legend handles. '''
+def draw_all_curves(ax, curves, markers, colors, with_markers=True):
     configs = sorted(curves, key=lambda config: (config[1], config[0]))
     all_nodes, all_values = [], []
     # MPI-only drawn last, on top of the other curves (first in the legend)
     for config in configs[1:]+configs[:1] if configs and configs[0][1]==0 else configs:
         if config[1]==0:
-            nodes, values = draw_mpi_curve(ax, curves[config], zorder=3)
+            nodes, values = draw_mpi_curve(ax, curves[config], with_marker=with_markers, zorder=3)
         else:
             nodes = sorted(curves[config])
             values = [curves[config][n] for n in nodes]
             ax.plot(nodes, values, color=colors[config], lw=1.2, alpha=0.9)
-            plot_config_markers(ax, nodes, values, [config]*len(nodes), markers, colors[config])
+            if with_markers:
+                plot_config_markers(ax, nodes, values, [config]*len(nodes), markers, colors[config])
         all_nodes += nodes
         all_values += values
-    return all_nodes, all_values, config_handles(configs, markers, colors)
+    return all_nodes, all_values, config_handles(configs, markers, colors, with_markers)
 
 
-''' Legend entries of the MPI-only and best configuration curves '''
-def mpi_best_handles(with_best=True):
-    handles = [mlines.Line2D([], [], color=MPI_COLOR, lw=1, label='MPI-only', **marker_style(MPI_MARKER, 0.8))]
+''' Legend entries of the MPI-only and best configuration curves (mpi_marker=False:
+    MPI-only without crosses; with_mpi=False: without MPI-only; mpi_ls: line style of MPI-only) '''
+def mpi_best_handles(with_best=True, with_mpi=True, mpi_marker=True, mpi_ls='-'):
+    handles = []
+    if with_mpi:
+        style = marker_style(MPI_MARKER, 0.8) if mpi_marker else {}
+        handles.append(mlines.Line2D([], [], color=MPI_COLOR, lw=1, ls=mpi_ls, label='MPI-only', **style))
     if with_best:
         handles.append(mlines.Line2D([], [], color=BEST_COLOR, label='best configuration'))
     return handles
