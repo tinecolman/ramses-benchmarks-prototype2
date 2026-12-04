@@ -137,16 +137,42 @@ def annotate_ends(ax, curves):
         annotate_point(ax, nnodes, value, f'{value:.0f}%', curve['color'], -6 if i==lowest else 6)
 
 
-''' Lower the bottom of the (linear) y-axis so that the data stay above the legends at the
-    bottom of the axes, with a margin (in axes fraction) '''
-def make_room_below(ax, legends, values, margin=0.04):
+''' Box of an artist in axes fraction: (x0, y0, x1, y1) '''
+def axes_box(ax, artist):
+    (x0, y0), (x1, y1) = ax.transAxes.inverted().transform(artist.get_window_extent().get_points())
+    return x0, y0, x1, y1
+
+
+''' Legends at the lower left of the axes, below the curves (weak scaling efficiencies drop to
+    the right, so the lower left is usually free): the configurations at the bottom, the curves
+    above them '''
+def place_legends(ax, legends):
+    if len(legends)<2:
+        return
+    legends[1].set_loc('lower left')
     ax.figure.canvas.draw()
-    top = max(ax.transAxes.inverted().transform(legend.get_window_extent().corners()[1])[1]
-              for legend in legends) + margin
+    legends[0].set_bbox_to_anchor((0, axes_box(ax, legends[1])[3]), transform=ax.transAxes)
+
+
+''' Lower the bottom of the (linear) y-axis so that the points (nodes, value) above a legend
+    (and the efficiencies written below them) stay above it, with a margin (in axes fraction),
+    but not below 0 '''
+def make_room_below(ax, legends, points, margin=0.04):
+    ax.figure.canvas.draw()
+    boxes = [axes_box(ax, legend) for legend in legends]
+    # room for the texts written below the points (annotate_ends)
+    texts = {t.xy: axes_box(ax, t)[3]-axes_box(ax, t)[1] for t in ax.texts if t.get_va()=='top'}
     low, high = ax.get_ylim()
-    lowest = min(values)
-    if 0<top<1 and (lowest-low)/(high-low)<top:
-        ax.set_ylim((lowest-top*high)/(1-top), high)
+    new_low = low
+    for nnodes, value in points:
+        x = ax.transAxes.inverted().transform(ax.transData.transform((nnodes, value)))[0]
+        for x0, y0, x1, y1 in boxes:
+            if x0-0.03<x<x1+0.03:
+                f = y1 + margin + (texts[(nnodes, value)]+0.02 if (nnodes, value) in texts else 0)
+                # the point at the fraction f of the axes: (value-L)/(high-L) = f
+                new_low = min(new_low, (value-f*high)/(1-f))
+    if new_low<low:
+        ax.set_ylim(max(new_low, min(0, low)), high)
 
 
 ''' Axes: log2 nodes with the resolution below (if the same for all folders), linear
@@ -224,12 +250,14 @@ def plot(results_dirs, configs='best', outdir='.', timer='total', runs=None,
     fig, ax = plt.subplots(figsize=(4.5, 4))
     ax.axhline(100., color=IDEAL_COLOR, lw=1.5, zorder=0)
     nodes, values, _ = draw_curves(ax, None, curves, point_markers)
+    points = list(zip(nodes, values))
     if annotate:
         annotate_ends(ax, curves)
     finish_axes(ax, series, values, annotate)
     # the legends at the bottom, below the curves
-    legends = draw_legends(ax, legend_spec, curves, point_markers, core_configs, locs=('lower left', 'lower right'))
-    make_room_below(ax, legends, values)
+    legends = draw_legends(ax, legend_spec, curves, point_markers, core_configs, locs=('lower left', 'lower left'))
+    place_legends(ax, legends)
+    make_room_below(ax, legends, points)
     kind = figure_kind(config, compare, show_mpi, reference, prefix='weak')
     if compare:
         ax.set_title(compare_title(list(data), None, config, timer, extra='weak scaling'))

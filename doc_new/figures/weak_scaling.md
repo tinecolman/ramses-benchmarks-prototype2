@@ -4,67 +4,246 @@ This figure answers the question: *does the time stay the same when the problem 
 nodes grow together?* It follows runs with the same amount of work per node: doubling the
 resolution gives 8 times more cells (in 3D), run on 8 times more nodes.
 
-Weak scaling is only possible for setups whose resolutions are numbers of cells per dimension
-(uniform grids, e.g. sedov and cosmo), not for setups with resolution labels such as `highres`.
+Weak scaling is currently only possible for setups whose resolutions are numbers of cells per dimension
+(uniform grids, e.g. sedov and cosmo), not for setups with resolution labels such as `highres`. When AMR is enabled, the number of cells per MPI ranks is harder to control.
 
-The figure uses the **standard series**: it starts on 1 node at the smallest resolution, e.g.
-256 on 1 node, 512 on 8 nodes, 1024 on 64 nodes. It stops at the first point that was not run. The
+The figure uses the standard series: it starts on 1 node at the smallest resolution, e.g.
+256 on 1 node, 512 on 8 nodes, 1024 on 64 nodes. The
 other series (starting on more nodes or at a larger resolution) are shown in the
 [combined scaling figure](scaling_combo.md).
 
 The efficiency is E = t<sub>ref</sub> / t, where t<sub>ref</sub> is the time at the start of the
 series: ideal weak scaling is E = 100%.
 
-There are three versions, as for [strong scaling](strong_scaling.md):
-- `--configs best` (default): MPI-only and the fastest configuration on every number of nodes, each
-  curve with respect to its own start. This is the version of the paper.
-- `--configs mpi`: MPI-only.
-- `--configs all`: every configuration, all with respect to the MPI-only time at the start, so that
-  a curve above another one is faster.
+The script works like the [strong scaling](strong_scaling.md) script, with the same options and
+the same three main uses, illustrated in the examples below:
+- **best scaling** of one benchmark results folder (default): how well the code weak scales,
+  MPI-only or hybrid MPI+OpenMP;
+- **all configurations** of one benchmark results folder: which MPI×OMP configuration scales best;
+- **comparison** of several benchmark results folders: two commits (before and after a code
+  change), or several clusters. Any folders can be compared; it is up to you to make sure the
+  comparison makes sense.
+
+
+## Contents
+
+- [How to make it](#how-to-make-it)
+- [Example 1: best scaling for MPI+OpenMP versus MPI-only](#example-1-best-scaling-for-mpiopenmp-versus-mpi-only)
+- [Example 2: all MPI+OMP configurations, with common reference](#example-2-all-mpiomp-configurations-with-common-reference)
+- [Example 3: all configurations, each relative to itself](#example-3-all-configurations-each-relative-to-itself)
+- [Example 4: comparison of two commits](#example-4-comparison-of-two-commits)
+- [Example 5: comparison of clusters](#example-5-comparison-of-clusters)
+- [Example 6: one timer instead of the total time](#example-6-one-timer-instead-of-the-total-time)
+- [How to interpret weak scaling figures](#how-to-interpret-weak-scaling-figures)
+
 
 ## How to make it
 
+From the command line, for analysing one folder use
+
 ```bash
-python openmp/weak_scaling.py <results folder>
+python openmp/weak_scaling.py <results folder> [options]
 ```
 
-This writes one figure per benchmark results folder, `weak_<mpi|best|all>_<setup>_<cluster>_<commit>.png`, in the
-current folder. There is no `-r` option, since the series uses several resolutions.
+or for comparing multiple result folders, use
+```bash
+python openmp/weak_scaling.py <results folder 1> <results folder 2> [...] [options]
+```
+with as many folders as you want.
 
-Options:
+The figure output names are automatically generated from the chosen options, e.g.
+`weak_best_cosmo_lumi_f5b7b39b.png`. All options can be combined, also with several folders,
+even when the combination makes little sense (e.g. `--configs all` with several folders). The
+examples below demonstrate the combinations that are useful.
+
+The options are those of the strong scaling script, except two: there is no `-r`, since the series
+uses several resolutions, and no efficiency panel, since the figure itself shows the efficiency.
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `--configs` | `best` | `mpi`, `best` or `all`, see above. |
+| `--configs` | `best` | The curves of every folder: `best` (the fastest MPI x OMP configuration on every number of nodes, MPI-only included), `all` (every configuration, one line each), `mpi` (MPI-only) or one configuration, e.g. `16x7`. |
+| `--no-mpi` | MPI-only drawn | With `best` and `all`: leave out the MPI-only comparison curve. Without OpenMP runs, `best` still draws MPI-only, as it is the fastest. |
+| `--reference` | `own` | `own`: every curve relative to its own start, so that it starts at 100%, which shows pure scaling; `common`: all curves relative to the same reference time (MPI-only of the first folder at the start of its series), so that a curve above another one is faster. |
+| `--annotate` | no | Write the efficiency at the end of every curve. |
+| `--markers` | `config` | `config`: the marker of every point shows its MPI×OMP configuration (a cross for MPI-only); `circle`: simple circles. |
 | `-o` | current folder | Folder for the figures. |
-| `-t` | total time | A timer of the RAMSES timer table instead of the total time. |
+| `-t` | total time | A timer of the RAMSES timer table instead of the total time, e.g. `-t 'poisson - phi multigrid'`. |
 
-From a Python script:
+From a Python script, with the same options (one folder, or a list of folders):
 
 ```python
 import weak_scaling
-weak_scaling.plot(results_dir, configs='best', outdir='figures', timer='total')
+weak_scaling.plot(results_dirs, configs='best',
+                  outdir='.', timer='total',
+                  show_mpi=True, reference='own',
+                  annotate=False, markers='config')
 ```
 
-## Example
+The function returns the names of the figures.
 
-![Weak scaling, MPI-only and best configuration, sedov on Leonardo](images/weak_best_sedov_leonardo_f5b7b39b.png)
 
-## What it shows
+## Example 1: best scaling for MPI+OpenMP versus MPI-only
 
+```bash
+python openmp/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --annotate
+```
+
+```python
+import weak_scaling
+weak_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo', annotate=True)
+```
+
+![Weak scaling, MPI-only and best configuration, cosmo on LUMI](images/weak_best_cosmo_lumi_f5b7b39b.png)
+
+Elements in the figure:
 - **Horizontal axis:** number of nodes, with the resolution below in brackets.
-- **Vertical axis:** weak scaling efficiency in %, linear.
-- **Grey line at 100%:** ideal weak scaling.
-- **Black line, crosses:** MPI-only. **Blue line:** the fastest configuration on every number of
-  nodes, the marker shape showing which configuration it is.
-- **Percentages:** the efficiency at the end of the series.
+- **Vertical axis:** weak scaling efficiency in %, on a linear scale adapted to the data.
+- **Blue line:** the fastest configuration on every number of nodes, MPI-only included. The marker
+  shape shows which configuration it is.
+- **Dashed black line, small crosses:** MPI-only, for comparison. Can be removed with `--no-mpi`
+  or `show_mpi=False`. For benchmark results without OpenMP runs, it is the only curve, detected
+  automatically.
+- **Grey line:** ideal weak scaling, E = 100%.
+- **Markers:** every point has a marker whose shape shows the MPI×OMP configuration of the point,
+  a cross for MPI-only (legend at the lower left). With `--markers circle`, all points would be
+  plain circles.
+- **Percentages:** the efficiency at the end of every curve (`--annotate`). This is the style of
+  the paper Colman et al 2026.
 
-## How to read it
+In the example, MPI-only keeps 86% efficiency on 8 nodes but drops to 42% on 64 nodes: the run at
+resolution 1024 on 64 nodes takes more than twice as long as the run at 256 on 1 node. The best
+configuration (64×2 on 8 nodes, 16×8 on 64 nodes) keeps 77%.
+
+Note that each curve is relative to its own start. So the blue curve shows how well the best
+configuration *scales*, not how much faster it is than MPI-only; for that, see example 2 or the
+[speedup figure](speedup.md).
+
+## Example 2: all MPI+OMP configurations, with common reference
+
+```bash
+python openmp/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+    --configs all --reference common --markers circle
+```
+
+```python
+weak_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
+                  configs='all', reference='common',
+                  markers='circle')
+```
+
+![Weak scaling, all configurations, common reference, cosmo on LUMI](images/weak_all_common_cosmo_lumi_f5b7b39b.png)
+
+This figure uses the same data as example 1 but now shows the behaviour of each MPI×OMP
+configuration separately. It shows one line per configuration, colors as in the
+[speedup figure](speedup.md), with simple circles as markers. With the default `--markers config`,
+each gets its own marker shape.
+
+Here all curves are relative to the time of MPI-only at the start of the series (using
+`--reference common`). A curve above another one means it is faster: in the example, MPI-only is
+the fastest on 1 node, and 4×32 runs at 56% of its speed. On 64 nodes, MPI-only and 128×1 are the
+slowest, and 16×8 is the fastest (77% of the time of MPI-only on 1 node).
+
+## Example 3: all configurations, each relative to itself
+
+```bash
+python openmp/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+    --configs all --markers circle
+```
+
+```python
+weak_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
+                  configs='all', markers='circle')
+```
+
+![Weak scaling, all configurations, each relative to itself, cosmo on LUMI](images/weak_all_cosmo_lumi_f5b7b39b.png)
+
+The same data as in example 2, but now each configuration starts at 100%. This shows how well each
+configuration scales, not how fast it is: in the example, the more threads, the better the
+scaling. 4×32 keeps 83% on 64 nodes, although example 2 shows it is one of the slowest
+configurations; MPI-only and 128×1 drop to 42% and 44%.
+
+## Example 4: comparison of two commits
+
+```bash
+python openmp/weak_scaling.py \
+    $ARCHIVE_DEV2024/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov \
+    $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov \
+    --no-mpi
+```
+
+```python
+weak_scaling.plot([f'{ARCHIVE_DEV2024}/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov',
+                   f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov'],
+                  show_mpi=False)
+```
+
+![Weak scaling, comparison of two commits, best configuration, sedov on MareNostrum 5](images/weak_compare_best_nompi_sedov_marenostrum_7308417b-f5b7b39b.png)
+
+Elements in the figure:
+* One color per folder, in the order given on the command line (dark to light). The legend shows
+  the parts of the folder names that differ (here branch, date and commit); the title shows those
+  that are the same (sedov setup on MareNostrum).
+* With the default `--configs best`, every folder has its fastest configuration, the markers
+  showing which one. dev2024-10 has no OpenMP runs, so its curve is MPI-only. `--no-mpi` leaves
+  out the MPI-only comparison curve of SPACE-v1.0 (without it, it is drawn as a dashed line).
+* With the default `--reference own`, each curve starts at 100%: the figure compares how well the
+  two commits scale. `--reference common` shows which one is faster.
+
+In the example, the vertical axis only spans about 85–100%: both versions weak scale well.
+
+## Example 5: comparison of clusters
+
+```bash
+python openmp/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi
+```
+
+```python
+import glob
+weak_scaling.plot(sorted(glob.glob(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo')),
+                  show_mpi=False)
+```
+
+![Weak scaling, comparison of clusters, best configuration, cosmo](images/weak_compare_best_nompi_cosmo_leonardo-lumi-marenostrum_f5b7b39b.png)
+
+The same commit on three clusters, the best configuration of each, relative to itself. The
+
+With many folders the configuration markers become hard to read: use `--markers circle`. If there
+are more configurations than marker shapes, only the configurations on the curves get a shape; if
+there are still too many, circles are drawn.
+
+## Example 6: one timer instead of the total time
+
+```bash
+python openmp/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+    -t 'poisson - phi multigrid'
+```
+
+```python
+weak_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
+                  timer='poisson - phi multigrid')
+```
+
+![Weak scaling of the multigrid Poisson solver, MPI-only and best configuration, cosmo on LUMI](images/weak_best_poisson-phi-multigrid_cosmo_lumi_f5b7b39b.png)
+
+
+This example is similar to example 1, but instead of using the total simulations time we now use a one of the module timers. The timer is given by its name as written in the timer table at the end of the RAMSES
+log (e.g. `poisson - phi multigrid`, `hydro - godunov`, `particles - move`). The title and the file name show the timer.
+Note that the `-t` option works with all other options.
+
+The best configuration is the fastest one *for this timer*, which can differ from the best configuration for the total time.
+
+In the example, the multigrid solver drops to 36% with MPI-only and 76% with the best configuration
+on 64 nodes (42% and 77% for the total time, example 1): it sets the weak scaling of the whole
+code. The [time per module](timer_breakdown.md) figure shows the share of every timer.
+
+## How to interpret weak scaling figures
 
 - The efficiency always drops somewhat: with more nodes, there are more MPI processes to
   communicate with, and global operations (time step, load balancing) cost more.
 - A strong drop from the first to the second point is expected: the first point runs on a single
   node, without communication over the network.
-- As for strong scaling, each curve is relative to its own start. A best configuration with a lower
-  efficiency than MPI-only can still be faster at every point, if it starts lower; compare the
-  times with the [speedup figure](speedup.md) or with `--configs all`.
+- An efficiency of 50% means that the larger problem on more nodes takes twice as long as the
+  smaller one on fewer nodes.
+- As for strong scaling, each curve is relative to its own start by default. A best configuration
+  with a lower efficiency than MPI-only can still be faster at every point, if it starts lower;
+  compare the times with `--reference common` or with the [speedup figure](speedup.md).
