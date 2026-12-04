@@ -1,48 +1,66 @@
 '''
-Weak scaling of one set of benchmark results (code version × cluster × setup), standard series.
+Weak scaling of one or more sets of benchmark results (code version × cluster × setup),
+standard series.
 
-The standard series starts on 1 node at the smallest resolution, and keeps the
-work per node constant: doubling the resolution (8 times more cells in 3D) goes
-with 8 times more nodes, e.g. 256 on 1 node, 512 on 8 nodes, 1024 on 64 nodes.
-Only setups with numerical resolutions (uniform grids) have weak scaling. The
-other series (starting on more nodes or at a larger resolution) are shown in the
-combined strong and weak scaling figure (scaling_combo.py).
+The standard series starts on 1 node at the smallest resolution, and keeps the work per node
+constant: doubling the resolution (8 times more cells in 3D) goes with 8 times more nodes,
+e.g. 256 on 1 node, 512 on 8 nodes, 1024 on 64 nodes. Only setups with numerical resolutions
+(uniform grids) have weak scaling. The other series (starting on more nodes or at a larger
+resolution) are shown in the combined strong and weak scaling figure (scaling_combo.py).
 
 The efficiency is E = t_ref / t, so that ideal weak scaling is E = 100%.
 
---configs mpi  : MPI-only, t_ref its time at the start of the series.
---configs best : MPI-only and the fastest configuration on every number of nodes
-                 (MPI-only included, marker = configuration), each curve with
-                 respect to its own start, as in the paper.
---configs all  : every MPI×OMP configuration, all with respect to the same t_ref,
-                 the time of MPI-only at the start of the series (of the fastest
-                 configuration if there is no MPI-only run there), so that a curve
-                 above another one is faster.
+The options are those of strong_scaling.py (the curves are chosen in the same way), without
+the efficiency panel (the figure shows the efficiency) and without -r:
+--configs chooses the curves of every benchmark results folder:
+  best (default): the fastest configuration on every number of nodes (MPI-only included),
+                  the marker showing which configuration it is, and MPI-only for comparison
+                  as a dashed line (unless --no-mpi). Without OpenMP runs, only MPI-only.
+  all           : every MPI×OMP configuration, one line each (MPI-only unless --no-mpi).
+  mpi, or e.g. 16x7: that configuration only.
+With several folders (e.g. two commits, or several clusters), every folder gets one color,
+and the legend shows what differs between the folder names. Nothing checks that the
+comparison makes sense: any folders can be compared.
+
+--reference sets t_ref:
+  own (default): every curve relative to its own start: how well the curves scale;
+  common       : all curves relative to the time of MPI-only of the first folder at the start
+                 of its series (of its fastest configuration if it has no MPI-only run there),
+                 so that a curve above another one is faster.
+
+--annotate writes the efficiency at the end of every curve (the style of the paper).
+--markers config (default) gives every point the marker of its MPI×OMP configuration, MPI-only
+a cross; --markers circle simple circles. All combinations of the options are allowed, even
+those that make little sense.
 
 Only the runs filling the whole node are used. Repeats more than 15% slower than
 the fastest one are left out (gather/timings.py, remove_outliers).
 
 The benchmark results are given by their folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
-wherever it is. From a report script: weak_scaling.plot(results_dir, configs='all', ...).
+wherever it is. From a report script: weak_scaling.plot(results_dir, configs='all', ...), or
+weak_scaling.plot([results_dir1, results_dir2], ...) for a comparison.
 
 Examples (from any folder):
     python openmp/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/weak_scaling.py <results folder> --configs all -o figures
+    python openmp/weak_scaling.py <results folder> --annotate
+    python openmp/weak_scaling.py <results folder> --configs all --reference common -o figures
+    python openmp/weak_scaling.py <results folder 1> <results folder 2> --no-mpi
 '''
 
 import os
 import sys
 
 from matplotlib import pyplot as plt
-import matplotlib.lines as mlines
+import matplotlib.ticker as mticker
 
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 from results import load_results, resolutions, results_title, figure_name, add_results_arguments  # noqa: E402
-from timings import config_times, best_time, is_mpi_only  # noqa: E402
-from style import (results_styles, add_config_legend, side_legend, save_figure, set_nodes_axis,  # noqa: E402
-                   draw_mpi_curve, draw_best_curve, draw_all_curves, mpi_best_handles,
-                   annotate_point, MPI_COLOR, BEST_COLOR)
+from timings import config_times  # noqa: E402
+from style import results_styles, config_colors, save_figure, set_nodes_axis, annotate_point  # noqa: E402
+# the curves are chosen, styled and labelled as in the strong scaling figure
+from strong_scaling import (parse_config, folder_curves, figure_curves, draw_curves, draw_legends,  # noqa: E402
+                            compare_title, compare_figure_name, figure_kind, config_name)
 
 IDEAL_COLOR = 'lightgrey'
 # work per node constant: resolution x2 <-> nodes x8 (3D)
@@ -92,25 +110,6 @@ def own_efficiency(times):
     return {n: 100.*times[n0]/t for n, t in times.items()}
 
 
-''' Efficiency (in %) of every configuration along a series, all with respect to the
-    time of MPI-only at its start (of the fastest configuration if there is no
-    MPI-only run there): {config: {nodes: efficiency}} '''
-def efficiency_curves(values):
-    n0 = min(n for config_values in values.values() for n in config_values)
-    mpi = next((v for config, v in values.items() if is_mpi_only(config)), {})
-    ref = mpi[n0] if n0 in mpi else best_time(values)[n0][0]
-    return {config: {n: 100.*ref/t for n, t in config_values.items()} for config, config_values in values.items()}
-
-
-''' MPI-only curve and curve of the fastest configuration along a series, each with
-    respect to its own start: {nodes: efficiency} and {nodes: (efficiency, config)} '''
-def mpi_best_curves(values):
-    mpi = next((v for config, v in values.items() if is_mpi_only(config)), {})
-    best = best_time(values)
-    best_effs = own_efficiency({n: t for n, (t, config) in best.items()})
-    return own_efficiency(mpi) if mpi else {}, {n: (best_effs[n], best[n][1]) for n in best}
-
-
 ''' Times per resolution of the benchmark results, and its standard weak scaling series '''
 def load(results_dir, timer='total', runs=None):
     data = runs if runs is not None else load_results(results_dir)
@@ -118,76 +117,127 @@ def load(results_dir, timer='total', runs=None):
     return times, standard_series(times)
 
 
-''' Draw the weak scaling along a series in ax (configs: mpi, best or all), from the
-    times of its configurations (series_times). Returns the plotted nodes and
-    efficiencies, and the artists for the legends. '''
-def draw(ax, values, configs, markers, colors, core_configs):
-    ax.axhline(100., color=IDEAL_COLOR, lw=1.5, zorder=0)
-    ideal = mlines.Line2D([], [], color=IDEAL_COLOR, lw=1.5, label='ideal')
-    legends = []
-    if configs=='all':
-        nodes, effs, handles = draw_all_curves(ax, efficiency_curves(values), markers, colors)
-        legends.append(side_legend(ax, handles+[ideal], title='MPI×OMP'))
-    else:
-        mpi, best = mpi_best_curves(values)
-        if configs=='mpi':
-            best = {}
-        nodes, effs = draw_mpi_curve(ax, mpi)
-        best_nodes, best_effs = draw_best_curve(ax, best, markers) if best else ([], [])
-        # the efficiency at the last point, the lowest one below its point
-        mpi_lower = len(best_effs)==0 or effs[-1]<=best_effs[-1]
-        annotate_point(ax, nodes[-1], effs[-1], f'{effs[-1]:.0f}%', MPI_COLOR, -6 if mpi_lower else 6)
-        if best:
-            annotate_point(ax, best_nodes[-1], best_effs[-1], f'{best_effs[-1]:.0f}%', BEST_COLOR,
-                           6 if mpi_lower else -6)
-        nodes, effs = nodes+best_nodes, effs+best_effs
-        legends.append(ax.legend(handles=mpi_best_handles(with_best=len(best)>0)+[ideal],
-                                 loc='lower left', fontsize=8))
-        if best:
-            ax.add_artist(legends[0])
-            shown = {config for eff, config in best.values()}
-            legends.append(add_config_legend(ax, {cores: [c for c in group if c in shown]
-                                                  for cores, group in core_configs.items()
-                                                  if any(c in shown for c in group)},
-                                             markers, loc='upper left', bbox_to_anchor=(1.02, 1.)))
-    return nodes, effs, legends
+''' Weak scaling efficiencies (in %) of a curve {nodes: time} along a series: relative to its
+    own start if ref_curve is None, else relative to the reference curve ref_curve
+    {nodes: time} at its start (see strong_scaling.figure_curves) '''
+def efficiencies_of(times, ref_curve=None):
+    ref = ref_curve or times
+    return {n: 100.*ref[min(ref)]/t for n, t in times.items()}
 
 
-''' Axes: log2 nodes with the resolution below, linear efficiency '''
-def finish_axes(ax, series, effs):
-    nodes = [n for reso, n in series]
+''' Efficiency at the end of every curve, written next to it: below the point for the
+    lowest curve, above for the others '''
+def annotate_ends(ax, curves):
+    curves = [curve for curve in curves if curve['speedups']]
+    if not curves:
+        return
+    last = [(max(curve['speedups']), curve['speedups'][max(curve['speedups'])]) for curve in curves]
+    lowest = min(range(len(curves)), key=lambda i: last[i][1])
+    for i, (curve, (nnodes, value)) in enumerate(zip(curves, last)):
+        annotate_point(ax, nnodes, value, f'{value:.0f}%', curve['color'], -6 if i==lowest else 6)
+
+
+''' Lower the bottom of the (linear) y-axis so that the data stay above the legends at the
+    bottom of the axes, with a margin (in axes fraction) '''
+def make_room_below(ax, legends, values, margin=0.04):
+    ax.figure.canvas.draw()
+    top = max(ax.transAxes.inverted().transform(legend.get_window_extent().corners()[1])[1]
+              for legend in legends) + margin
+    low, high = ax.get_ylim()
+    lowest = min(values)
+    if 0<top<1 and (lowest-low)/(high-low)<top:
+        ax.set_ylim((lowest-top*high)/(1-top), high)
+
+
+''' Axes: log2 nodes with the resolution below (if the same for all folders), linear
+    efficiency adapted to the data. series: {nodes: set of resolutions}. '''
+def finish_axes(ax, series, values, annotate=False):
+    nodes = sorted(series)
     set_nodes_axis(ax, set(nodes))
-    ax.set_xlim(min(nodes)/1.8, max(nodes)*1.8)
-    ax.set_xticks(nodes, labels=[f'{n}\n({reso})' for reso, n in series])
-    ax.set_xlabel('number of nodes\n(resolution)')
-    ax.set_ylim(0, max(110, max(effs)*1.1))
+    ax.set_xlim(min(nodes)/1.8, max(nodes)*(2.5 if annotate else 1.8))
+    same = all(len(resos)==1 for resos in series.values())
+    ax.set_xticks(nodes, labels=[f'{n}\n({next(iter(series[n]))})' if same else f'{n}' for n in nodes])
+    ax.set_xlabel('number of nodes\n(resolution)' if same else 'number of nodes')
+    # from just below the lowest efficiency to just above 100% (or the highest)
+    low, high = min(values), max(100, max(values))
+    margin = 0.1*(high-low) or 5
+    ax.set_ylim(low-margin, high+margin)
+    ax.yaxis.set_major_locator(mticker.MaxNLocator(nbins=6, steps=[1, 2, 2.5, 5, 10]))
+    ax.yaxis.set_minor_locator(mticker.NullLocator())
     ax.set_ylabel('weak scaling efficiency [%]')
     ax.grid(axis='y', which='major', alpha=0.3)
 
 
-''' Weak scaling figure of the benchmark results (standard series), written to outdir.
-    configs: 'mpi', 'best' or 'all'. Returns the file names (none or one).
-    runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
-def plot(results_dir, configs='best', outdir='.', timer='total', runs=None):
-    times, series = load(results_dir, timer, runs)
-    if len(series)<2:
-        print('[weak scaling] no standard weak scaling series (smallest resolution on 1 node, '
-              'then 2x resolution on 8x nodes) in', results_dir)
+''' Weak scaling figure of one or more benchmark results folders (standard series), written
+    to outdir. Returns the file names (none or one).
+    results_dirs: a folder, or a list of folders (a comparison, one color per folder).
+    configs: the curves of every folder, see strong_scaling.folder_curves: 'best', 'all', 'mpi'
+      or a configuration, e.g. '16x7' or (16, 7).
+    show_mpi: with best and all, also draw MPI-only.
+    reference: 'own', every curve relative to its own start, or 'common', all relative to
+      MPI-only of the first folder at the start of its series (to its fastest configuration if
+      it has no MPI-only run there).
+    annotate: efficiency at the end of every curve.
+    markers: 'config', the marker of every point shows its configuration, or 'circle', simple
+      circles.
+    All combinations are allowed, even those that make little sense.
+    runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
+    the logs are read (one folder only). '''
+def plot(results_dirs, configs='best', outdir='.', timer='total', runs=None,
+         show_mpi=True, reference='own', annotate=False, markers='config'):
+    if isinstance(results_dirs, str):
+        results_dirs = [results_dirs]
+    config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
+    # the times of every configuration along the standard series of every folder
+    data, series = {}, {}
+    for d in dict.fromkeys(results_dirs):
+        times, chain = load(d, timer, runs if len(results_dirs)==1 else None)
+        if len(chain)<2:
+            print('[weak scaling] no standard weak scaling series (smallest resolution on 1 node, '
+                  'then 2x resolution on 8x nodes) in', d)
+            continue
+        data[d] = {'the weak scaling series': series_times(times, chain)}
+        for reso, n in chain:
+            series.setdefault(n, set()).add(reso)
+    if not data:
         return []
-    markers, core_configs, colors = results_styles([list(configs_times) for configs_times in times.values()])
-    if markers is None:
-        return []
-    values = series_times(times, series)
-    if configs!='all' and not any(is_mpi_only(config) for config in values):
-        print('[weak scaling] no MPI-only runs in the weak scaling series, use --configs all')
-        return []
+    compare = len(data)>1
+    key = 'the weak scaling series'
 
-    # narrow: at most 3 or 4 points
-    fig, ax = plt.subplots(figsize=(3.4, 4))
-    nodes, effs, legends = draw(ax, values, configs, markers, colors, core_configs)
-    finish_axes(ax, series, effs)
-    ax.set_title(results_title(results_dir, timer=timer, extra='weak scaling'))
-    fig_name = figure_name(results_dir, f'weak_{configs}', timer=timer, outdir=outdir)
+    # markers and colors of the configurations, as in strong_scaling.plot
+    all_configs = [list(results[key]) for results in data.values()]
+    colors = config_colors(all_configs)
+    style_markers, core_configs, _ = results_styles(all_configs)
+    if style_markers is None:
+        style_markers, core_configs, _ = results_styles(
+            [{c for kind, t, configs in folder_curves(results[key], config, show_mpi) for c in configs.values()}
+             for results in data.values()])
+        if style_markers is None and markers=='config':
+            print('[weak scaling] drawn with circles')
+            markers = 'circle'
+    point_markers = style_markers if markers=='config' else None
+
+    curves, legend_spec = figure_curves(data, key, config, reference, show_mpi, colors, point_markers,
+                                        values_of=efficiencies_of)
+    if not curves:
+        return []
+    fig, ax = plt.subplots(figsize=(4.5, 4))
+    ax.axhline(100., color=IDEAL_COLOR, lw=1.5, zorder=0)
+    nodes, values, _ = draw_curves(ax, None, curves, point_markers)
+    if annotate:
+        annotate_ends(ax, curves)
+    finish_axes(ax, series, values, annotate)
+    # the legends at the bottom, below the curves
+    legends = draw_legends(ax, legend_spec, curves, point_markers, core_configs, locs=('lower left', 'lower right'))
+    make_room_below(ax, legends, values)
+    kind = figure_kind(config, compare, show_mpi, reference, prefix='weak')
+    if compare:
+        ax.set_title(compare_title(list(data), None, config, timer, extra='weak scaling'))
+        fig_name = compare_figure_name(list(data), kind, None, timer, outdir)
+    else:
+        extra = 'weak scaling' + ('' if config in ('best', 'all') else f', {config_name(config)}')
+        ax.set_title(results_title(list(data)[0], timer=timer, extra=extra))
+        fig_name = figure_name(list(data)[0], kind, timer=timer, outdir=outdir)
     save_figure(fig, fig_name, legends)
     return [fig_name]
 
@@ -197,11 +247,25 @@ if __name__ == '__main__':
     # the docstring at the top of this file is the description in --help,
     # keeping its line breaks (RawDescriptionHelpFormatter)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    # results_dir, -o/--outdir and -t/--timer, shared by the figures of the benchmark results
-    add_results_arguments(parser, resolutions=False)
-    parser.add_argument('--configs', choices=['mpi', 'best', 'all'], default='best',
-                        help='mpi: MPI-only; best: MPI-only and the fastest configuration; '
-                             'all: every configuration')
+    # results_dir (one or more), -o/--outdir and -t/--timer, shared by the figures of the
+    # benchmark results
+    add_results_arguments(parser, resolutions=False, several=True)
+    parser.add_argument('--configs', default='best',
+                        help='curves of every folder: best (default), all, mpi or a configuration '
+                             'MPIxOMP, e.g. 16x7')
+    parser.add_argument('--no-mpi', action='store_true', help='best and all: do not draw MPI-only')
+    parser.add_argument('--reference', choices=['own', 'common'], default='own',
+                        help='own: every curve relative to its own start (default); '
+                             'common: all relative to MPI-only of the first folder')
+    parser.add_argument('--annotate', action='store_true', help='write the efficiency at the end of every curve')
+    parser.add_argument('--markers', choices=['config', 'circle'], default='config',
+                        help='config: the marker shows the MPI×OMP configuration of every point (default); '
+                             'circle: simple circles')
     args = parser.parse_args()
-    fig_names = plot(args.results_dir, args.configs, args.outdir, args.timer)
+    try:
+        fig_names = plot(args.results_dir, args.configs, args.outdir, args.timer,
+                         show_mpi=not args.no_mpi, reference=args.reference, annotate=args.annotate,
+                         markers=args.markers)
+    except ValueError as error:
+        parser.error(str(error))
     sys.exit(0 if fig_names else 1)

@@ -5,7 +5,8 @@ All figures of one or more benchmark results folders, each in its own folder <ou
   heatmap                       (speedup_heatmap.py, one figure per resolution)
   strong scaling best           (strong_scaling.py, one figure per resolution)
   weak scaling   best           (weak_scaling.py, standard series)
-For benchmark results without OpenMP runs, the MPI-only versions are made instead. The other
+For benchmark results without OpenMP runs, inspect runs, strong scaling (which then shows
+MPI-only) and the MPI-only weak scaling are made. The other
 versions (--configs all) and the combined strong and weak scaling figure
 (scaling_combo.py) are made by running these scripts directly.
 
@@ -32,7 +33,7 @@ FIGURES = [
     (inspect_runs, [{}], [{}]),
     (speedup, [{'configs': 'best'}], []),
     (speedup_heatmap, [{}], []),
-    (strong_scaling, [{'configs': 'best'}], [{'configs': 'mpi'}]),
+    (strong_scaling, [{'configs': 'best'}], [{'configs': 'best'}]),
     (weak_scaling, [{'configs': 'best'}], [{'configs': 'mpi'}]),
 ]
 

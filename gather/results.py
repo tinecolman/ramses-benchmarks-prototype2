@@ -153,9 +153,14 @@ def figure_name(results_dir, kind, reso=None, timer='total', outdir='.'):
 
 ''' Command line arguments shared by the scripts making the figures of the benchmark results
     (-r only if resolutions is set; default_resolutions='all' for a script plotting all
-    resolutions by default, only changes the help text) '''
-def add_results_arguments(parser, resolutions=True, default_resolutions=None):
-    parser.add_argument('results_dir', help='benchmark results folder: benchmark_<branch>_<date>_<commit>_<cluster>_<setup>')
+    resolutions by default, only changes the help text; several: one or more folders,
+    results_dir is then a list) '''
+def add_results_arguments(parser, resolutions=True, default_resolutions=None, several=False):
+    if several:
+        parser.add_argument('results_dir', nargs='+',
+                            help='benchmark results folders: benchmark_<branch>_<date>_<commit>_<cluster>_<setup>')
+    else:
+        parser.add_argument('results_dir', help='benchmark results folder: benchmark_<branch>_<date>_<commit>_<cluster>_<setup>')
     if resolutions:
         default = ('all of the benchmark results' if default_resolutions=='all'
                    else f'{DEFAULT_RESOLUTION}, or the largest one if absent')

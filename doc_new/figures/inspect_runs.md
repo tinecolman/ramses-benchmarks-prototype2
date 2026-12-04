@@ -34,7 +34,7 @@ import sys
 sys.path.insert(0, '/my_codes/ramses-benchmarks-prototype2/openmp')
 import inspect_runs
 
-archive = '/my_documents/ZENODO_ARCHIVE/RAMSES_bench_SPACE-v1.0'
+archive = '/my_documents/BENCHMARK_ARCHIVE/RAMSES_bench_SPACE-v1.0'
 for name in ['benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov',
              'benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo']:
     inspect_runs.plot(f'{archive}/{name}',

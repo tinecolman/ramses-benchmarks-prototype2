@@ -4,15 +4,15 @@ on the same number of nodes, as a function of the number of nodes. One column pe
 setup (sedov 1024, cosmo 1024, galaxy highres) and one color per cluster; the marker
 shape shows which configuration is the fastest.
 
-Built from the cell figure openmp/speedup.py (speedup.load and speedup.draw_best on
-every panel). The cells of the figure are listed in CELLS; a cell of another commit
+Built from the figure openmp/speedup.py (speedup.load and speedup.draw_best on
+every panel). The benchmark results of the figure are listed in RESULTS_DIRS; those of another commit
 than MAIN_COMMIT (MeluXina sedov and cosmo) is drawn dashed.
 
 Replaces visu/openmp_best_speedup.py (output omp_best_speedup_total_<clusters>.png).
 
 Example (from any folder):
     python studies/openmp-paper-2026/best_speedup.py
-    python studies/openmp-paper-2026/best_speedup.py --archive <folder with the cells> -o figures
+    python studies/openmp-paper-2026/best_speedup.py --archive <folder with the benchmark results> -o figures
 '''
 
 import os
@@ -26,21 +26,21 @@ sys.path[:0] = [os.path.join(REPO, 'openmp'), os.path.join(REPO, 'gather')]
 from speedup import load, best_config, draw_best  # noqa: E402
 from style import (assign_config_markers, add_config_legend, set_nodes_axis,  # noqa: E402
                    set_log_speedup_ticks, pad_limits, make_room_for_legend, blank_handle, save_figure)
-from cell import parse_cell_dir, CLUSTER_LABELS  # noqa: E402
+from results import parse_results_dir, CLUSTER_LABELS  # noqa: E402
 
-# folder holding the cells of the paper
-ARCHIVE = os.path.expanduser('~/Dropbox/SPACE/ZENODO_ARCHIVE/RAMSES_bench_SPACE-v1.0')
+# folder holding the benchmark results of the paper
+ARCHIVE = os.path.expanduser('~/Dropbox/SPACE/BENCHMARK_ARCHIVE/RAMSES_bench_SPACE-v1.0')
 # setups of the figure, one column each, at the given resolution
 SETUPS = [('sedov', '1024'), ('cosmo', '1024'), ('galaxy', 'highres')]
 # clusters of the figure, in the order of the legend
 CLUSTERS = ['marenostrum', 'lumi', 'meluxina']
-# cell folder of every (cluster, setup)
+# benchmark results folder of every (cluster, setup)
 MAIN_COMMIT = 'f5b7b39b'
-CELLS = {(cluster, setup): f'benchmark_openmp_2026-10-14_{MAIN_COMMIT}_{cluster}_{setup}'
+RESULTS_DIRS = {(cluster, setup): f'benchmark_openmp_2026-10-14_{MAIN_COMMIT}_{cluster}_{setup}'
          for cluster in CLUSTERS for setup, reso in SETUPS}
 # MeluXina sedov and cosmo were not run with the latest version: older OpenMP version
-CELLS[('meluxina', 'sedov')] = 'benchmark_openmp_2026-05-20_e9846974_meluxina_sedov'
-CELLS[('meluxina', 'cosmo')] = 'benchmark_openmp_2026-05-20_e9846974_meluxina_cosmo'
+RESULTS_DIRS[('meluxina', 'sedov')] = 'benchmark_openmp_2026-05-20_e9846974_meluxina_sedov'
+RESULTS_DIRS[('meluxina', 'cosmo')] = 'benchmark_openmp_2026-05-20_e9846974_meluxina_cosmo'
 
 # colors of the clusters: marenostrum the darkest, the other two respectively darker
 # and lighter than the grey of the legend markers
@@ -59,9 +59,9 @@ def setup_label(setup, reso):
     return setup if reso=='highres' else f'{setup} {reso}'
 
 
-''' Whether a cell comes from an older OpenMP version (drawn dashed) '''
-def is_older(cell_name):
-    return parse_cell_dir(cell_name)['commit']!=MAIN_COMMIT
+''' Whether benchmark results come from an older OpenMP version (drawn dashed) '''
+def is_older(results_name):
+    return parse_results_dir(results_name)['commit']!=MAIN_COMMIT
 
 
 ''' Speedups of the best configuration of every (setup, reso, cluster) present in
@@ -70,11 +70,11 @@ def load_panels(archive, clusters, timer='total'):
     results = {}
     for setup, reso in SETUPS:
         for cluster in clusters:
-            cell_dir = os.path.join(archive, CELLS[(cluster, setup)])
-            if not os.path.isdir(cell_dir):
-                print(f'[paper best speedup] no cell {CELLS[(cluster, setup)]} in {archive}')
+            results_dir = os.path.join(archive, RESULTS_DIRS[(cluster, setup)])
+            if not os.path.isdir(results_dir):
+                print(f'[paper best speedup] no benchmark results {RESULTS_DIRS[(cluster, setup)]} in {archive}')
                 continue
-            speedups = load(cell_dir, timer).get(reso, {})
+            speedups = load(results_dir, timer).get(reso, {})
             if len(speedups)==0:
                 print(f'[paper best speedup] no data to compare for {cluster} {setup} {reso}')
                 continue
@@ -116,7 +116,7 @@ def plot(archive=ARCHIVE, clusters=CLUSTERS, outdir='.', timer='total'):
         for cluster in clusters:
             if (setup, reso, cluster) not in results:
                 continue
-            dashed = is_older(CELLS[(cluster, setup)])
+            dashed = is_older(RESULTS_DIRS[(cluster, setup)])
             older |= dashed
             nodes, values = draw_best(ax, results[(setup, reso, cluster)], markers,
                                       color=CLUSTER_COLORS[cluster], ls='--' if dashed else '-')
@@ -148,7 +148,7 @@ if __name__ == '__main__':
     # the docstring at the top of this file is the description in --help,
     # keeping its line breaks (RawDescriptionHelpFormatter)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--archive', default=ARCHIVE, help=f'folder holding the cells (default {ARCHIVE})')
+    parser.add_argument('--archive', default=ARCHIVE, help=f'folder holding the benchmark results (default {ARCHIVE})')
     parser.add_argument('-c', '--clusters', nargs='+', default=CLUSTERS, help='clusters, in the order of the legend')
     parser.add_argument('-o', '--outdir', default='.', help='folder for the figure (default: current folder)')
     parser.add_argument('-t', '--timer', default='total',

@@ -117,3 +117,12 @@ Be careful: slurmids are recycles quickly.
 Info probably somewhere in here:
 https://docs.discoverer.bg/computational_resources_allocation.html
 
+
+### OpenMP
+
+Currently cannot be run automatically with openmp. Setting the nuber of threads is not straightforwards. It is hard configured to be 128. Other numbers do not get properly pinned.
+You need to manually set the binding to something like this.
+
+srun --cpu-bind=verbose,map_cpu:0-7,8-15,16-23,24-31,32-39,40-47,48-55,56-63,64-71,72-79,80-87,88-95,96-103,104-111,112-119,120-127 ./benchmark_exe_hyb3d sedov_512.nml >> run_${DATE}_${SLURM_JOBID}.log
+
+If needed, support offered to write a script to automate it.
