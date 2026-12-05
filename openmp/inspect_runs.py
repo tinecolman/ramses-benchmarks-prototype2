@@ -42,7 +42,7 @@ import matplotlib.lines as mlines
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 from results import (load_results, resolutions, choose_resolutions, results_title, figure_name,  # noqa: E402
                   add_results_arguments)
-from timings import config_repeats, remove_outliers, is_mpi_only, OUTLIER_FACTOR, MIN_VALID_RUNS  # noqa: E402
+from timings import config_repeats, remove_outliers, is_mpi_only, OUTLIER_FACTOR, MIN_VALID_RUNS, single_timer  # noqa: E402
 from style import config_colors, config_label, save_figure, set_nodes_axis, MPI_COLOR  # noqa: E402
 
 MARKER_SIZE = 3.5
@@ -139,6 +139,8 @@ def style_handles():
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read.
     Returns the file names. '''
 def plot(results_dir, resos='all', outdir='.', timer='total', runs=None):
+    # the label of the timer in the title and the file name, the timer (or sum of timers) itself
+    label, timer = single_timer(timer)
     results = load(results_dir, timer, runs)
     if len(results)==0:
         print('[inspect runs] no data in', results_dir)
@@ -211,7 +213,7 @@ def plot(results_dir, resos='all', outdir='.', timer='total', runs=None):
         top = max(ax.get_position().y1 for ax, _, _ in panels)
         bottom = min(ax.get_position().y0 for _, ax, _ in panels)
         height = fig.get_figheight()
-        labels = [fig.suptitle(results_title(results_dir, reso, timer), y=top+0.45/height, va='bottom')]
+        labels = [fig.suptitle(results_title(results_dir, reso, label), y=top+0.45/height, va='bottom')]
         fig.align_ylabels()
         if len(config_list)==1:
             # a single panel (MPI-only): legend on its right
@@ -226,7 +228,7 @@ def plot(results_dir, resos='all', outdir='.', timer='total', runs=None):
         else:
             legend = fig.legend(handles=style_handles(), loc='upper center', ncol=3, frameon=False, fontsize=8,
                                 bbox_to_anchor=(0.5, bottom-0.55/height))
-        fig_name = figure_name(results_dir, 'inspect_runs', reso, timer, outdir)
+        fig_name = figure_name(results_dir, 'inspect_runs', reso, label, outdir)
         save_figure(fig, fig_name, [legend]+labels)
         fig_names.append(fig_name)
     return fig_names

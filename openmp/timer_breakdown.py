@@ -41,25 +41,11 @@ import matplotlib.lines as mlines
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 from results import (load_results, parse_results_dir, resolutions, choose_resolutions, results_title,  # noqa: E402
                   figure_name, add_results_arguments)
-from timings import select_full_node_runs, remove_outliers, run_label  # noqa: E402
+from timings import select_full_node_runs, remove_outliers, run_label, TIMER_GROUPS  # noqa: E402
 from style import save_figure  # noqa: E402
 
-# Timers summed into one module, as {timer: module}
-TIMER_GROUPS = {
-    # ghost zones exchanged between the MPI processes
-    'hydro - rev ghostzones': 'hydro - communication',
-    'hydro - ghostzones': 'hydro - communication',
-    # copies of the hydro state between the old and new arrays
-    'hydro - set uold': 'hydro - state copy',
-    'hydro - set unew': 'hydro - state copy',
-    # update of the particle positions and velocities
-    'particles - move': 'particles - update',
-    'particles - synchro': 'particles - update',
-    # creation and destruction of the particle linked lists
-    'particles - make tree': 'particles - book keeping',
-    'particles - merge tree': 'particles - book keeping',
-    'particles - kill tree': 'particles - book keeping',
-}
+# Timers summed into one module (TIMER_GROUPS, {timer: module}) are defined in gather/timings.py,
+# so that every figure can use the modules as timers
 
 # Modules shown separately per setup, as {module (timer or group of TIMER_GROUPS): label}.
 # Courant (only noticeable in sedov) and the AMR flagging (small everywhere) are part of

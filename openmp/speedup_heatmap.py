@@ -34,7 +34,7 @@ import matplotlib.patches as mpatches
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 from results import (load_results, resolutions, choose_resolutions, results_title, figure_name,  # noqa: E402
                   add_results_arguments)
-from timings import config_times, is_mpi_only  # noqa: E402
+from timings import config_times, is_mpi_only, single_timer  # noqa: E402
 from style import config_label, save_figure  # noqa: E402
 
 # orange for slower and teal for faster, distinguishable with red-green colour blindness
@@ -160,6 +160,8 @@ def draw(ax, times):
     Returns the file names.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
 def plot(results_dir, resos=None, outdir='.', timer='total', runs=None):
+    # the label of the timer in the title and the file name, the timer (or sum of timers) itself
+    label, timer = single_timer(timer)
     results = load(results_dir, timer, runs)
     if len(results)==0:
         print('[speedup heatmap] no data in', results_dir)
@@ -182,8 +184,8 @@ def plot(results_dir, resos=None, outdir='.', timer='total', runs=None):
         cbar.set_ticks(ticks, labels=labels)
         cbar.ax.minorticks_off()
         cbar.set_label('slower  |  faster than MPI-only')
-        ax.set_title(results_title(results_dir, reso, timer))
-        fig_name = figure_name(results_dir, 'heatmap', reso, timer, outdir)
+        ax.set_title(results_title(results_dir, reso, label))
+        fig_name = figure_name(results_dir, 'heatmap', reso, label, outdir)
         save_figure(fig, fig_name)
         fig_names.append(fig_name)
     return fig_names

@@ -154,8 +154,9 @@ def figure_name(results_dir, kind, reso=None, timer='total', outdir='.'):
 ''' Command line arguments shared by the scripts making the figures of the benchmark results
     (-r only if resolutions is set; default_resolutions='all' for a script plotting all
     resolutions by default, only changes the help text; several: one or more folders,
-    results_dir is then a list) '''
-def add_results_arguments(parser, resolutions=True, default_resolutions=None, several=False):
+    results_dir is then a list; several_timers: one or more timers, timer is then a list) '''
+def add_results_arguments(parser, resolutions=True, default_resolutions=None, several=False,
+                          several_timers=False):
     if several:
         parser.add_argument('results_dir', nargs='+',
                             help='benchmark results folders: benchmark_<branch>_<date>_<commit>_<cluster>_<setup>')
@@ -167,5 +168,12 @@ def add_results_arguments(parser, resolutions=True, default_resolutions=None, se
         parser.add_argument('-r', '--resolutions', nargs='+', default=None,
                             help=f"resolutions to plot, 'all' for all of the benchmark results (default: {default})")
     parser.add_argument('-o', '--outdir', default='.', help='folder for the figures (default: current folder)')
-    parser.add_argument('-t', '--timer', default='total',
-                        help="timer to analyse, e.g. 'poisson - phi multigrid' (default: total time)")
+    if several_timers:
+        parser.add_argument('-t', '--timer', nargs='+', default=['total'],
+                            help="timers to analyse, e.g. total 'poisson - phi multigrid' 'particles - book keeping'; "
+                                 "a sum of timers as 'label=timer a+timer b' (default: total time; "
+                                 "see doc_new/figures/timers.md)")
+    else:
+        parser.add_argument('-t', '--timer', default='total',
+                            help="timer to analyse, e.g. 'poisson - phi multigrid'; a sum of timers as "
+                                 "'label=timer a+timer b' (default: total time; see doc_new/figures/timers.md)")

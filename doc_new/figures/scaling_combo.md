@@ -47,7 +47,8 @@ there is no `-r` option.
 | `--configs` | `best` | The curve of every resolution: `best` (the fastest configuration on every number of nodes, MPI-only included), `mpi` (MPI-only) or one configuration, e.g. `16x7`. |
 | `--markers` | `config` | `config`: the marker of every point shows its MPI×OMP configuration (a cross for MPI-only); `circle`: simple circles. |
 | `-o` | current folder | Folder for the figures. |
-| `-t` | total time | A timer of the RAMSES timer table instead of the total time, e.g. `-t 'poisson - phi multigrid'`. |
+| `-t` | total time | A timer of the RAMSES timer table instead of the total time, e.g. `-t 'poisson - phi multigrid'`, a module or a sum of timers, see [working with timers](timers.md). One timer only: the figure already has one curve per resolution (for several timers, see the [strong](strong_scaling.md#example-6-several-timers) and [weak](weak_scaling.md#example-6-several-timers) scaling figures). |
+| `--best-for` | `total` | With `--configs best` and a timer: `total`, the configuration fastest for the total time; `timer`, the configuration fastest for the timer. See [working with timers](timers.md#best-configuration-for-the-total-time-or-for-every-timer). |
 
 From a Python script, with the same options:
 
@@ -55,7 +56,7 @@ From a Python script, with the same options:
 import scaling_combo
 scaling_combo.plot(results_dir, configs='best',
                    outdir='.', timer='total',
-                   markers='config')
+                   markers='config', best_for='total')
 ```
 
 The function returns the names of the figures.

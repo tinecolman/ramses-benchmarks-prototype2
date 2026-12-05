@@ -86,9 +86,71 @@ def select_full_node_runs(runs, reso):
     return [run for run in runs if get_cores_per_node(run)==cores_per_node], cores_per_node
 
 
-''' Time of a run: its total time, or the time of a timer (None if absent) '''
+# Timers summed into one module, as {timer: module}
+TIMER_GROUPS = {
+    # ghost zones exchanged between the MPI processes
+    'hydro - rev ghostzones': 'hydro - communication',
+    'hydro - ghostzones': 'hydro - communication',
+    # copies of the hydro state between the old and new arrays
+    'hydro - set uold': 'hydro - state copy',
+    'hydro - set unew': 'hydro - state copy',
+    # update of the particle positions and velocities
+    'particles - move': 'particles - update',
+    'particles - synchro': 'particles - update',
+    # creation and destruction of the particle linked lists
+    'particles - make tree': 'particles - book keeping',
+    'particles - merge tree': 'particles - book keeping',
+    'particles - kill tree': 'particles - book keeping',
+}
+
+# the timers of every module of TIMER_GROUPS: {module: [timers]}
+GROUP_TIMERS = {}
+for _timer, _module in TIMER_GROUPS.items():
+    GROUP_TIMERS.setdefault(_module, []).append(_timer)
+
+
+''' Time of a run (None if absent): its total time ('total'), the time of a timer (its name in
+    the timer table of the log, e.g. 'poisson - phi multigrid'), of a module of TIMER_GROUPS
+    (e.g. 'particles - book keeping'), or the sum of a list of these. A timer missing from the
+    log counts as 0 in a sum (RAMSES leaves out the timers it did not use); the sum is None
+    only if all are missing. '''
 def run_time(run, timer='total'):
-    return run['total'] if timer=='total' else run['timers'].get(timer)
+    if timer=='total':
+        return run['total']
+    if isinstance(timer, str) and timer not in GROUP_TIMERS:
+        return run['timers'].get(timer)
+    names = GROUP_TIMERS[timer] if isinstance(timer, str) else timer
+    values = [value for value in (run_time(run, name) for name in names) if value is not None]
+    return sum(values) if values else None
+
+
+''' One timer given as text: (label, timer) with timer as for run_time. 'label=a+b' is the sum of
+    the timers a and b, labelled label; 'label=a' the timer a labelled label; 'a' the timer a. '''
+def parse_timer(text):
+    if '=' not in text:
+        return text.strip(), text.strip()
+    label, names = text.split('=', 1)
+    names = [name.strip() for name in names.split('+')]
+    return label.strip(), names[0] if len(names)==1 else names
+
+
+''' The timers of a figure as {label: timer} (timer as for run_time), from: a timer (text, see
+    parse_timer), a list of timers (text), or a dict {label: timer name or list of timer names}
+    (the list summed). E.g. {'total': 'total', 'multigrid': 'poisson - phi multigrid',
+    'particles update': ['particles - move', 'particles - synchro']}. '''
+def timer_specs(timer):
+    if isinstance(timer, dict):
+        return {label: value if isinstance(value, str) else list(value) for label, value in timer.items()}
+    return dict(parse_timer(text) for text in ([timer] if isinstance(timer, str) else timer))
+
+
+''' The only timer of a figure that takes one timer: (label, timer), see timer_specs; a
+    ValueError if several are given '''
+def single_timer(timer):
+    timers = timer_specs(timer)
+    if len(timers)!=1:
+        raise ValueError('several timers: give one timer (it can be a sum of timers, label=a+b)')
+    return next(iter(timers.items()))
 
 
 ''' Times of all repeats of every MPI×OMP configuration filling the whole node, at one

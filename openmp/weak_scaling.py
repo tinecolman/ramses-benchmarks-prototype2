@@ -33,6 +33,14 @@ comparison makes sense: any folders can be compared.
 a cross; --markers circle simple circles. All combinations of the options are allowed, even
 those that make little sense.
 
+-t gives one or more timers instead of the total time: timer names, modules of
+timings.TIMER_GROUPS (e.g. 'particles - book keeping') or sums 'label=timer a+timer b' (in
+Python also a dict {label: timer or list of timers}); see doc_new/figures/timers.md. Several
+timers: one folder only, one curve per timer in the colors of the time per module figure, not
+with all. With best, the
+configuration is the fastest for the total time (--best-for total, default: the configuration
+of the run you would choose) or for every timer (--best-for timer).
+
 Only the runs filling the whole node are used. Repeats more than 15% slower than
 the fastest one are left out (gather/timings.py, remove_outliers).
 
@@ -56,11 +64,13 @@ import matplotlib.ticker as mticker
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 from results import load_results, resolutions, results_title, figure_name, add_results_arguments  # noqa: E402
-from timings import config_times  # noqa: E402
+from timings import config_times, timer_specs  # noqa: E402
 from style import results_styles, config_colors, save_figure, set_nodes_axis, annotate_point  # noqa: E402
 # the curves are chosen, styled and labelled as in the strong scaling figure
 from strong_scaling import (parse_config, folder_curves, figure_curves, draw_curves, draw_legends,  # noqa: E402
-                            compare_title, compare_figure_name, figure_kind, config_name)
+                            compare_title, compare_figure_name, figure_kind, config_name,
+                            check_timers, figure_data, timers_name, timer_title, best_for_title, best_for_suffix,
+                            BEST_FOR_HELP)
 
 IDEAL_COLOR = 'lightgrey'
 # work per node constant: resolution x2 <-> nodes x8 (3D)
@@ -206,29 +216,39 @@ def finish_axes(ax, series, values, annotate=False):
     annotate: efficiency at the end of every curve.
     markers: 'config', the marker of every point shows its configuration, or 'circle', simple
       circles.
-    All combinations are allowed, even those that make little sense.
+    timer: a timer, or a list of timers (one folder only, not with all: one curve per timer,
+      colors of the time per module figure).
+    best_for: with best and a timer, 'total', the configuration fastest for the total time, or
+      'timer', the configuration fastest for every timer.
+    All other combinations are allowed, even those that make little sense.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read (one folder only). '''
 def plot(results_dirs, configs='best', outdir='.', timer='total', runs=None,
-         show_mpi=True, reference='own', annotate=False, markers='config'):
+         show_mpi=True, reference='own', annotate=False, markers='config', best_for='total'):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
-    # the times of every configuration along the standard series of every folder
-    data, series = {}, {}
-    for d in dict.fromkeys(results_dirs):
-        times, chain = load(d, timer, runs if len(results_dirs)==1 else None)
+    timers = timer_specs(timer)
+    check_timers(timers, results_dirs, config)
+    key = 'the weak scaling series'
+    # the times of every configuration along the standard series of every folder (and timer)
+    series = {}
+    def series_load(d, timer, runs):
+        times, chain = load(d, timer, runs)
         if len(chain)<2:
-            print('[weak scaling] no standard weak scaling series (smallest resolution on 1 node, '
-                  'then 2x resolution on 8x nodes) in', d)
-            continue
-        data[d] = {'the weak scaling series': series_times(times, chain)}
+            return {}
         for reso, n in chain:
             series.setdefault(n, set()).add(reso)
+        return {key: series_times(times, chain)}
+    data, select, labels = figure_data(results_dirs, timers, config, best_for, runs, series_load)
+    for d in [d for d, results in data.items() if not results]:
+        print('[weak scaling] no standard weak scaling series (smallest resolution on 1 node, '
+              'then 2x resolution on 8x nodes) in', d)
+        del data[d]
     if not data:
         return []
-    compare = len(data)>1
-    key = 'the weak scaling series'
+    compare = len(data)>1 and labels is None
+    results_dir = results_dirs[0]
 
     # markers and colors of the configurations, as in strong_scaling.plot
     all_configs = [list(results[key]) for results in data.values()]
@@ -244,9 +264,10 @@ def plot(results_dirs, configs='best', outdir='.', timer='total', runs=None,
     point_markers = style_markers if markers=='config' else None
 
     curves, legend_spec = figure_curves(data, key, config, reference, show_mpi, colors, point_markers,
-                                        values_of=efficiencies_of)
+                                        values_of=efficiencies_of, select=select, labels=labels)
     if not curves:
         return []
+    legend_spec['title'] = legend_spec.get('title') or best_for_title(timers, config, best_for)
     fig, ax = plt.subplots(figsize=(4.5, 4))
     ax.axhline(100., color=IDEAL_COLOR, lw=1.5, zorder=0)
     nodes, values, _ = draw_curves(ax, None, curves, point_markers)
@@ -258,14 +279,15 @@ def plot(results_dirs, configs='best', outdir='.', timer='total', runs=None,
     legends = draw_legends(ax, legend_spec, curves, point_markers, core_configs, locs=('lower left', 'lower left'))
     place_legends(ax, legends)
     make_room_below(ax, legends, points)
-    kind = figure_kind(config, compare, show_mpi, reference, prefix='weak')
+    kind = figure_kind(config, compare, show_mpi, reference, prefix='weak') + best_for_suffix(timers, config, best_for)
     if compare:
-        ax.set_title(compare_title(list(data), None, config, timer, extra='weak scaling'))
-        fig_name = compare_figure_name(list(data), kind, None, timer, outdir)
+        ax.set_title(compare_title(list(data), None, config, timer_title(timers), extra='weak scaling'))
+        fig_name = compare_figure_name(list(data), kind, None, timer_title(timers), outdir)
     else:
         extra = 'weak scaling' + ('' if config in ('best', 'all') else f', {config_name(config)}')
-        ax.set_title(results_title(list(data)[0], timer=timer, extra=extra))
-        fig_name = figure_name(list(data)[0], kind, timer=timer, outdir=outdir)
+        # several timers: in the legend, not in the title
+        ax.set_title(results_title(results_dir, timer=timer_title(timers), extra=extra))
+        fig_name = figure_name(results_dir, kind, timer=timers_name(timers), outdir=outdir)
     save_figure(fig, fig_name, legends)
     return [fig_name]
 
@@ -277,7 +299,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     # results_dir (one or more), -o/--outdir and -t/--timer, shared by the figures of the
     # benchmark results
-    add_results_arguments(parser, resolutions=False, several=True)
+    add_results_arguments(parser, resolutions=False, several=True, several_timers=True)
     parser.add_argument('--configs', default='best',
                         help='curves of every folder: best (default), all, mpi or a configuration '
                              'MPIxOMP, e.g. 16x7')
@@ -289,11 +311,12 @@ if __name__ == '__main__':
     parser.add_argument('--markers', choices=['config', 'circle'], default='config',
                         help='config: the marker shows the MPI×OMP configuration of every point (default); '
                              'circle: simple circles')
+    parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.outdir, args.timer,
                          show_mpi=not args.no_mpi, reference=args.reference, annotate=args.annotate,
-                         markers=args.markers)
+                         markers=args.markers, best_for=args.best_for)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)

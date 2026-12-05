@@ -19,6 +19,10 @@ The vertical axis covers the times of all configurations of the benchmark result
 the figures of one folder for different --configs can be compared side by side.
 --markers config (default) gives every point the marker of its MPI×OMP configuration, MPI-only
 a cross; --markers circle simple circles.
+-t gives one timer, module or sum of timers (see doc_new/figures/timers.md; one curve per
+resolution: no several timers, as in strong_scaling.py); with
+best, the configuration is the fastest for the total time (--best-for total, default) or for the
+timer (--best-for timer).
 
 Only the runs filling the whole node are used. Repeats more than 15% slower than
 the fastest one are left out (gather/timings.py, remove_outliers).
@@ -41,11 +45,12 @@ import matplotlib.lines as mlines
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 from results import load_results, resolutions, results_title, figure_name, add_results_arguments  # noqa: E402
-from timings import config_times  # noqa: E402
+from timings import config_times, timer_specs  # noqa: E402
 from style import results_styles, add_config_legend, save_figure, set_nodes_axis, plot_config_markers  # noqa: E402
 from weak_scaling import series_from, RESO_FACTOR, NODES_FACTOR  # noqa: E402
 # the curve of every resolution is chosen as in the strong scaling figure
-from strong_scaling import parse_config, folder_curves, config_name, CIRCLE_SIZE  # noqa: E402
+from strong_scaling import (parse_config, folder_curves, config_name, best_for_total, best_for_suffix,  # noqa: E402
+                            timer_title, CIRCLE_SIZE, BEST_FOR_HELP)
 
 WEAK_COLOR = '0.15'
 IDEAL_COLOR = '0.4'
@@ -56,11 +61,14 @@ CMAP_RANGE = (0.0, 0.9)
 
 
 ''' Curves per resolution: {reso: {nodes: (time, config)}}, of the chosen configuration
-    (config: 'best', 'mpi' or (MPI per node, threads), see strong_scaling.folder_curves) '''
-def curves(times, config):
+    (config: 'best', 'mpi' or (MPI per node, threads), see strong_scaling.folder_curves).
+    select: times per resolution choosing the best configuration (e.g. of the total time), None
+    for times itself. '''
+def curves(times, config, select=None):
     result = {}
     for reso, config_values in times.items():
-        chosen = [c for c in folder_curves(config_values, config, show_mpi=False)]
+        chosen = [c for c in folder_curves(config_values, config, show_mpi=False,
+                                           select=None if select is None else select.get(reso))]
         if chosen:
             kind, curve_times, configs = chosen[-1]
             result[reso] = {n: (t, configs[n]) for n, t in curve_times.items()}
@@ -207,17 +215,27 @@ def make_room(ax, bottom, top, points, margin=0.03):
       (16, 7).
     markers: 'config', the marker of every point shows its configuration, or 'circle', simple
       circles.
+    timer: one timer (a list of several timers is refused).
+    best_for: with best and a timer, 'total', the configuration fastest for the total time, or
+      'timer', the configuration fastest for the timer.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read. '''
-def plot(results_dir, configs='best', outdir='.', timer='total', runs=None, markers='config'):
+def plot(results_dir, configs='best', outdir='.', timer='total', runs=None, markers='config',
+         best_for='total'):
     config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
     if config=='all':
         raise ValueError('configuration all: one curve per resolution, use best, mpi or MPIxOMP, e.g. 16x7')
+    timers = timer_specs(timer)
+    if len(timers)>1:
+        raise ValueError('several timers: one curve per resolution, give one timer (it can be a sum of timers, label=a+b)')
+    timer = next(iter(timers.values()))
+    runs = runs if runs is not None else load_results(results_dir)
     times = load(results_dir, timer, runs)
     if len(times)==0:
         print('[scaling combo] no data in', results_dir)
         return []
-    reso_curves = curves(times, config)
+    select = load(results_dir, 'total', runs) if best_for_total(timers, config, best_for) else None
+    reso_curves = curves(times, config, select)
     if not reso_curves:
         print(f'[scaling combo] no {config_name(config)} runs in', results_dir)
         return []
@@ -244,9 +262,9 @@ def plot(results_dir, configs='best', outdir='.', timer='total', runs=None, mark
     # the points of all configurations, so that the figures for every --configs have the same axes
     points = [(n, 1./t) for values in times.values() for curve in values.values() for n, t in curve.items()]
     make_room(ax, bottom, top, points)
-    ax.set_title(results_title(results_dir, timer=timer, extra=config_name(config)))
-    kind = 'combo_' + config_name(config, for_file=True)
-    fig_name = figure_name(results_dir, kind, timer=timer, outdir=outdir)
+    ax.set_title(results_title(results_dir, timer=timer_title(timers), extra=config_name(config)))
+    kind = 'combo_' + config_name(config, for_file=True) + best_for_suffix(timers, config, best_for)
+    fig_name = figure_name(results_dir, kind, timer=timer_title(timers), outdir=outdir)
     save_figure(fig, fig_name, legends)
     return [fig_name]
 
@@ -263,9 +281,11 @@ if __name__ == '__main__':
     parser.add_argument('--markers', choices=['config', 'circle'], default='config',
                         help='config: the marker shows the MPI×OMP configuration of every point (default); '
                              'circle: simple circles')
+    parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
     args = parser.parse_args()
     try:
-        fig_names = plot(args.results_dir, args.configs, args.outdir, args.timer, markers=args.markers)
+        fig_names = plot(args.results_dir, args.configs, args.outdir, args.timer, markers=args.markers,
+                         best_for=args.best_for)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)

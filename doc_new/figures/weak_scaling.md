@@ -33,7 +33,8 @@ the same three main uses, illustrated in the examples below:
 - [Example 3: all configurations, each relative to itself](#example-3-all-configurations-each-relative-to-itself)
 - [Example 4: comparison of two commits](#example-4-comparison-of-two-commits)
 - [Example 5: comparison of clusters](#example-5-comparison-of-clusters)
-- [Example 6: one timer instead of the total time](#example-6-one-timer-instead-of-the-total-time)
+- [Example 6: several timers](#example-6-several-timers)
+- [Example 7: several timers, best configuration per timer](#example-7-several-timers-best-configuration-per-timer)
 - [How to interpret weak scaling figures](#how-to-interpret-weak-scaling-figures)
 
 
@@ -67,7 +68,8 @@ uses several resolutions, and no efficiency panel, since the figure itself shows
 | `--annotate` | no | Write the efficiency at the end of every curve. |
 | `--markers` | `config` | `config`: the marker of every point shows its MPI×OMP configuration (a cross for MPI-only); `circle`: simple circles. |
 | `-o` | current folder | Folder for the figures. |
-| `-t` | total time | A timer of the RAMSES timer table instead of the total time, e.g. `-t 'poisson - phi multigrid'`. |
+| `-t` | total time | One or more timers instead of the total time: timer names, modules (e.g. `'particles - book keeping'`) or sums of timers (`'label=timer a+timer b'`), see [working with timers](timers.md). Several timers: one folder only, one curve per timer, not with `--configs all`. |
+| `--best-for` | `total` | With `--configs best` and a timer: `total`, the configuration fastest for the total time; `timer`, the configuration fastest for every timer. See [working with timers](timers.md#best-configuration-for-the-total-time-or-for-every-timer). |
 
 From a Python script, with the same options (one folder, or a list of folders):
 
@@ -76,10 +78,10 @@ import weak_scaling
 weak_scaling.plot(results_dirs, configs='best',
                   outdir='.', timer='total',
                   show_mpi=True, reference='own',
-                  annotate=False, markers='config')
+                  annotate=False, markers='config', best_for='total')
 ```
 
-The function returns the names of the figures.
+`timer` is a timer name or a list of timer names. The function returns the names of the figures.
 
 
 ## Example 1: best scaling for MPI+OpenMP versus MPI-only
@@ -211,30 +213,56 @@ With many folders the configuration markers become hard to read: use `--markers 
 are more configurations than marker shapes, only the configurations on the curves get a shape; if
 there are still too many, circles are drawn.
 
-## Example 6: one timer instead of the total time
+## Example 6: several timers
 
 ```bash
 python openmp/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
-    -t 'poisson - phi multigrid'
+    -t total 'poisson - phi multigrid' 'poisson - rho' 'particles - update' 'particles - book keeping' \
+    --no-mpi
 ```
 
 ```python
 weak_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
-                  timer='poisson - phi multigrid')
+                  timer=['total', 'poisson - phi multigrid', 'poisson - rho',
+                         'particles - update', 'particles - book keeping'],
+                  show_mpi=False)
 ```
 
-![Weak scaling of the multigrid Poisson solver, MPI-only and best configuration, cosmo on LUMI](images/weak_best_poisson-phi-multigrid_cosmo_lumi_f5b7b39b.png)
+![Weak scaling of the total time and four timers, best configuration for the total time, cosmo on LUMI](images/weak_best_nompi_total+poisson-phi-multigrid+poisson-rho+particles-update+particles-book-keeping_cosmo_lumi_f5b7b39b.png)
 
+This example is similar to example 1, but shows several timers, one curve each: two timers of the
+gravity solver and two modules of the particles (sums of timers). See
+[working with timers](timers.md) for the names, the sums of timers, the colors and the
+restrictions. `--no-mpi` leaves out the MPI-only curve of every timer, which would double the
+number of curves.
 
-This example is similar to example 1, but instead of using the total simulations time we now use a one of the module timers. The timer is given by its name as written in the timer table at the end of the RAMSES
-log (e.g. `poisson - phi multigrid`, `hydro - godunov`, `particles - move`). The title and the file name show the timer.
-Note that the `-t` option works with all other options.
+By default (`--best-for total`), every timer is shown on the configuration that is the fastest for
+the total time: the run you would choose. In the example, the multigrid solver follows the total
+time: it sets the weak scaling of the whole code since it takes most of the total time. The particle update scales very well, while the particle book keeping scales badly.
 
-The best configuration is the fastest one *for this timer*, which can differ from the best configuration for the total time.
+## Example 7: several timers, best configuration per timer
 
-In the example, the multigrid solver drops to 36% with MPI-only and 76% with the best configuration
-on 64 nodes (42% and 77% for the total time, example 1): it sets the weak scaling of the whole
-code. The [time per module](timer_breakdown.md) figure shows the share of every timer.
+```bash
+python openmp/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+    -t total 'poisson - phi multigrid' 'poisson - rho' 'particles - update' 'particles - book keeping' \
+    --no-mpi --best-for timer
+```
+
+```python
+weak_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
+                  timer=['total', 'poisson - phi multigrid', 'poisson - rho',
+                         'particles - update', 'particles - book keeping'],
+                  show_mpi=False,
+                  best_for='timer')
+```
+
+![Weak scaling of the total time and four timers, best configuration per timer, cosmo on LUMI](images/weak_best_nompi_besttimer_total+poisson-phi-multigrid+poisson-rho+particles-update+particles-book-keeping_cosmo_lumi_f5b7b39b.png)
+
+The same as example 6, with a timer breakdown of the total time, but now every one on the configuration that is the fastest *for that timer*
+(`--best-for timer`): the best each part of the code could do on its own.
+
+In the example, the particle update keeps perfect scaling with MPI-only, and the book keeping is a bit better than in example 6. We see however that the optimal number of OpenMP threads for is different from the one chosen for the multigrid solver. Since the mulitgrid solver is what dominates the time, the loss of scaling for the particle modules shown in
+example 6 comes from running with the number of threads chosen for the multigrid solver.
 
 ## How to interpret weak scaling figures
 

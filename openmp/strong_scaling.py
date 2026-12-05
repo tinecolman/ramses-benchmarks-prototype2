@@ -29,6 +29,14 @@ largest number of nodes next to every curve (the style of the paper). --markers 
 --markers circle simple circles. All combinations of the options are allowed, even those
 that make little sense.
 
+-t gives one or more timers instead of the total time: timer names, modules of
+timings.TIMER_GROUPS (e.g. 'particles - book keeping') or sums 'label=timer a+timer b' (in
+Python also a dict {label: timer or list of timers}); see doc_new/figures/timers.md. Several
+timers: one folder only, one curve per timer in the colors of the time per module figure, not
+with all. With best, the
+configuration is the fastest for the total time (--best-for total, default: the configuration
+of the run you would choose) or for every timer (--best-for timer).
+
 Only the runs filling the whole node are used. Repeats more than 15% slower than
 the fastest one are left out (gather/timings.py, remove_outliers).
 
@@ -55,7 +63,7 @@ import matplotlib.ticker as mticker
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 from results import (load_results, resolutions, choose_resolutions, results_title, figure_name,  # noqa: E402
                      parse_results_dir, add_results_arguments, CLUSTER_LABELS)
-from timings import config_times, best_time, is_mpi_only  # noqa: E402
+from timings import config_times, best_time, is_mpi_only, timer_specs, TIMER_GROUPS  # noqa: E402
 from style import (results_styles, config_colors, add_config_legend, save_figure, set_nodes_axis,  # noqa: E402
                    config_handles, config_label, mpi_best_handles, plot_config_markers, annotate_point,
                    MPI_COLOR, BEST_COLOR)
@@ -74,6 +82,12 @@ CIRCLE_SIZE = 4
 MPI_MARKER_SCALE = 0.6
 # fields of the folder names used to label the curves of a comparison, in this order
 LABEL_FIELDS = ['branch', 'date', 'commit', 'cluster', 'setup']
+# color of the total time among several timers (the modules have the colors of the time per
+# module figure, timer_breakdown.MODULE_COLORS)
+TOTAL_COLOR = 'black'
+# help of --best-for, shared by the figures that take several timers
+BEST_FOR_HELP = ('with --configs best and a timer: total, the configuration fastest for the total time '
+                 '(default); timer, the configuration fastest for every timer')
 
 
 ''' Strong scaling of a curve {nodes: time} with respect to its own smallest number
@@ -114,6 +128,13 @@ def reference_curve(times):
     number of nodes (see reference_curve) '''
 def speedups_of(times, ref_curve=None):
     return own_scaling(times) if ref_curve is None else common_scaling(times, reference_of(ref_curve))
+
+
+''' Fastest configuration on every number of nodes of select (config_times, e.g. of the total
+    time), with its time in times (config_times, e.g. of a timer): {nodes: (time, config)}, on
+    the numbers of nodes where times has that configuration '''
+def best_by(times, select):
+    return {n: (times[c][n], c) for n, (t, c) in best_time(select).items() if n in times.get(c, {})}
 
 
 ''' Whether there are hybrid (or OpenMP-only) runs among the configurations '''
@@ -214,8 +235,9 @@ def parse_config(configs):
               MPI-only if show_mpi; without OpenMP runs, MPI-only only (it is the fastest);
       'all': every configuration, MPI-only if show_mpi;
       'mpi' or (MPI per node, threads): that configuration only.
-    MPI-only comes first. '''
-def folder_curves(times, config, show_mpi=True):
+    select: config_times choosing the best configuration (e.g. of the total time when times
+    are those of a timer), None for times itself. MPI-only comes first. '''
+def folder_curves(times, config, show_mpi=True, select=None):
     mpi_config = next((c for c in times if is_mpi_only(c)), None)
     def curve(c):
         return ('mpi' if is_mpi_only(c) else c, times[c], {n: c for n in times[c]})
@@ -227,7 +249,7 @@ def folder_curves(times, config, show_mpi=True):
     if mpi_config and (show_mpi or not has_openmp(times)):
         curves.append(curve(mpi_config))
     if config=='best' and has_openmp(times):
-        best = best_time(times)
+        best = best_time(times) if select is None else best_by(times, select)
         curves.append(('best', {n: t for n, (t, c) in best.items()}, {n: c for n, (t, c) in best.items()}))
     if config=='all':
         curves += [curve(c) for c in sorted(times, key=lambda c: (c[1], c[0])) if not is_mpi_only(c)]
@@ -252,18 +274,25 @@ def curve_style(kind, config, alone=False):
     between the folder names. reference: 'own', every curve relative to its own smallest
     number of nodes, or 'common', all relative to reference_curve of the first folder.
     values_of(times, ref_curve): the values plotted for a curve {nodes: time}, ref_curve
-    None for the own reference (speedups_of; weak_scaling.py gives the efficiencies). '''
+    None for the own reference (speedups_of; weak_scaling.py gives the efficiencies).
+    select: {key of data: {reso: config_times}} choosing the best configuration of every entry
+    of data (see folder_curves), None to choose it from the times plotted.
+    labels: {key of data: (label, color)} for entries that are not folders (e.g. timers),
+    drawn as a comparison with these labels and colors. '''
 def figure_curves(data, reso, config, reference='own', show_mpi=True, colors=None, markers=None,
-                  values_of=speedups_of):
-    results_dirs = [d for d in data if reso in data[d] and folder_curves(data[d][reso], config, show_mpi)]
+                  values_of=speedups_of, select=None, labels=None):
+    def select_of(d):
+        return None if select is None else select[d].get(reso)
+    results_dirs = [d for d in data if reso in data[d]
+                    and folder_curves(data[d][reso], config, show_mpi, select_of(d))]
     for d in data:
         if d not in results_dirs:
             where = f'resolution {reso}' if reso.isdigit() else reso
             print(f'[scaling] {os.path.basename(os.path.normpath(d))}: no {config_name(config)} runs, {where}')
     if not results_dirs:
         return [], {}
-    compare = len(data)>1
-    if compare:
+    compare = len(data)>1 or labels is not None
+    if compare and labels is None:
         differ, same = differing_fields(list(data))
         cmap = plt.get_cmap(COMPARE_CMAP)
         low, high = COMPARE_CMAP_RANGE
@@ -273,10 +302,13 @@ def figure_curves(data, reso, config, reference='own', show_mpi=True, colors=Non
     curves = []
     folders = {}
     for d in results_dirs:
-        entries = folder_curves(data[d][reso], config, show_mpi)
+        entries = folder_curves(data[d][reso], config, show_mpi, select_of(d))
         for kind, times, configs in entries:
             speedups = values_of(times, ref_curve)
-            if compare:
+            if labels is not None:
+                label, color = labels[d]
+                folders[label] = color
+            elif compare:
                 color, label = cmap(position[d]), compare_label(d, differ)
                 folders[label] = color
             elif kind=='best':
@@ -374,6 +406,106 @@ def compare_figure_name(results_dirs, kind, reso, timer='total', outdir='.'):
     return os.path.join(outdir, '_'.join(fields)+'.png')
 
 
+#--------- Timers ---------------------------------------------------------------------------
+
+''' Several timers only with one folder, and one curve per timer (not all). timers:
+    {label: timer} (timings.timer_specs) '''
+def check_timers(timers, results_dirs, config):
+    if len(timers)>1 and len(results_dirs)>1:
+        raise ValueError('several timers: one benchmark results folder only')
+    if len(timers)>1 and config=='all':
+        raise ValueError('several timers: one curve per timer, use --configs best or one configuration')
+
+
+''' Color of a timer (label, timer as for timings.run_time): the total time black, a module of
+    the time per module figure (timer_breakdown.MODULE_COLORS) its color, found from the label,
+    the timer, or the module of all its timers (TIMER_GROUPS); None for the others '''
+def timer_color(label, timer):
+    from timer_breakdown import MODULE_COLORS
+    if timer=='total':
+        return TOTAL_COLOR
+    names = [timer] if isinstance(timer, str) else timer
+    modules = {TIMER_GROUPS.get(name, name) for name in names}
+    for candidate in [label] + names + (list(modules) if len(modules)==1 else []):
+        if candidate in MODULE_COLORS:
+            return MODULE_COLORS[candidate]
+    return None
+
+
+''' Labels and colors of the timers ({label: timer}, timings.timer_specs), {label: (label,
+    color)}: see timer_color, the others in the extra colors of the time per module figure '''
+def timer_labels(timers):
+    from timer_breakdown import EXTRA_COLORS
+    colors = {label: timer_color(label, timer) for label, timer in timers.items()}
+    unknown = [label for label, color in colors.items() if color is None]
+    for i, label in enumerate(unknown):
+        colors[label] = EXTRA_COLORS[i % len(EXTRA_COLORS)]
+    return {label: ('total time' if timers[label]=='total' else label, colors[label]) for label in timers}
+
+
+''' Whether the timers ({label: timer}) are only the total time '''
+def only_total(timers):
+    return all(timer=='total' for timer in timers.values())
+
+
+''' Timer in the title and file name of a figure: the label of the only timer, 'total' for
+    the total time or for several timers (then in the legend) '''
+def timer_title(timers):
+    return next(iter(timers)) if len(timers)==1 and not only_total(timers) else 'total'
+
+
+''' Timers in the file name: the labels joined by "+" ('total' for the total time only) '''
+def timers_name(timers):
+    return 'total' if only_total(timers) else '+'.join(timers)
+
+
+''' Whether the best configuration is chosen for the total time instead of the timer(s): with
+    best, best_for 'total' and a timer that is not the total time '''
+def best_for_total(timers, config, best_for):
+    return config=='best' and best_for=='total' and not only_total(timers)
+
+
+''' Title of the legend of the curves saying for which time the best configuration is chosen
+    (None with the total time only, or without best) '''
+def best_for_title(timers, config, best_for):
+    if config!='best' or only_total(timers):
+        return None
+    if best_for=='total':
+        return 'best: fastest for the total time'
+    return 'best: fastest for every timer' if len(timers)>1 else 'best: fastest for this timer'
+
+
+''' Suffix of the kind of figure: _besttimer when the best configuration is chosen per timer '''
+def best_for_suffix(timers, config, best_for):
+    return '_besttimer' if config=='best' and best_for=='timer' and not only_total(timers) else ''
+
+
+''' Runs of every folder (results.load_results), read once: runs if given (one folder only) '''
+def folder_runs(results_dirs, runs=None):
+    return {d: runs if runs is not None and len(results_dirs)==1 else load_results(d)
+            for d in dict.fromkeys(results_dirs)}
+
+
+''' Data of a figure: (data, select, labels) for figure_curves, with load(results_dir, timer,
+    runs) giving {key: config_times} for one folder and one timer (e.g. {reso: config_times}).
+    timers: {label: timer} (timings.timer_specs). One timer: data {results_dir: load(...)},
+    labels None; several timers (one folder): data {label: load(...)}, labels of the timers
+    (timer_labels). select: the same for the total time, choosing the best configuration
+    (best_for_total), else None. '''
+def figure_data(results_dirs, timers, config, best_for, runs, load):
+    runs_of = folder_runs(results_dirs, runs)
+    total = best_for_total(timers, config, best_for)
+    if len(timers)==1:
+        timer = next(iter(timers.values()))
+        data = {d: load(d, timer, runs_of[d]) for d in runs_of}
+        select = {d: load(d, 'total', runs_of[d]) for d in runs_of} if total else None
+        return data, select, None
+    d = results_dirs[0]
+    data = {label: load(d, timer, runs_of[d]) for label, timer in timers.items()}
+    select = {label: load(d, 'total', runs_of[d]) for label in timers} if total else None
+    return data, select, timer_labels(timers)
+
+
 #--------- Figure ---------------------------------------------------------------------------
 
 ''' Figure and axes: a square speedup panel, and below it the efficiency panel if
@@ -466,21 +598,29 @@ def finish_axes(ax, ax_eff, nodes, values, efficiencies, annotate=False):
     annotate: that efficiency at the largest number of nodes next to every curve.
     markers: 'config', the marker of every point shows its configuration, or 'circle', simple
       circles.
-    All combinations are allowed, even those that make little sense.
+    timer: a timer, or a list of timers (one folder only, not with all: one curve per timer,
+      colors of the time per module figure).
+    best_for: with best and a timer, 'total', the configuration fastest for the total time, or
+      'timer', the configuration fastest for every timer.
+    All other combinations are allowed, even those that make little sense.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read (one folder only). '''
 def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None,
-         show_mpi=True, reference='own', efficiency=True, annotate=False, markers='config'):
+         show_mpi=True, reference='own', efficiency=True, annotate=False, markers='config',
+         best_for='total'):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
-    data = {d: load(d, timer, runs if len(results_dirs)==1 else None) for d in dict.fromkeys(results_dirs)}
+    timers = timer_specs(timer)
+    check_timers(timers, results_dirs, config)
+    data, select, labels = figure_data(results_dirs, timers, config, best_for, runs, load)
     for d in [d for d, results in data.items() if not results]:
         print('[strong scaling] no data in', d)
         del data[d]
     if not data:
         return []
-    compare = len(data)>1
+    compare = len(data)>1 and labels is None
+    results_dir = results_dirs[0]
 
     # markers and colors of the configurations, from all configurations of all folders; with
     # too many configurations for the marker shapes (e.g. several clusters), from those on the
@@ -496,7 +636,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
             print('[strong scaling] drawn with circles')
             markers = 'circle'
     point_markers = style_markers if markers=='config' else None
-    kind = figure_kind(config, compare, show_mpi, reference)
+    kind = figure_kind(config, compare, show_mpi, reference) + best_for_suffix(timers, config, best_for)
 
     available = sorted({reso for results in data.values() for reso in results}, key=int)
     fig_names = []
@@ -504,9 +644,11 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
         if reso not in available:
             print(f'[strong scaling] no data for resolution {reso}, available: {" ".join(available)}')
             continue
-        curves, legend_spec = figure_curves(data, reso, config, reference, show_mpi, colors, point_markers)
+        curves, legend_spec = figure_curves(data, reso, config, reference, show_mpi, colors, point_markers,
+                                            select=select, labels=labels)
         if not curves:
             continue
+        legend_spec['title'] = legend_spec.get('title') or best_for_title(timers, config, best_for)
         fig, ax, ax_eff = make_axes(efficiency)
         nodes, values, efficiencies = draw_curves(ax, ax_eff, curves, point_markers)
         if annotate:
@@ -515,12 +657,13 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
         draw_ideal(ax, ax_eff, nodes)
         finish_axes(ax, ax_eff, nodes, values, efficiencies, annotate)
         if compare:
-            ax.set_title(compare_title(list(data), reso, config, timer))
-            fig_name = compare_figure_name(list(data), kind, reso, timer, outdir)
+            ax.set_title(compare_title(list(data), reso, config, timer_title(timers)))
+            fig_name = compare_figure_name(list(data), kind, reso, timer_title(timers), outdir)
         else:
             extra = None if config in ('best', 'all') else config_name(config)
-            ax.set_title(results_title(list(data)[0], reso, timer, extra))
-            fig_name = figure_name(list(data)[0], kind, reso, timer, outdir)
+            # several timers: in the legend, not in the title
+            ax.set_title(results_title(results_dir, reso, timer_title(timers), extra))
+            fig_name = figure_name(results_dir, kind, reso, timers_name(timers), outdir)
         save_figure(fig, fig_name, legends)
         fig_names.append(fig_name)
     return fig_names
@@ -533,7 +676,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     # results_dir (one or more), -r/--resolutions, -o/--outdir and -t/--timer, shared by the
     # figures of the benchmark results
-    add_results_arguments(parser, several=True)
+    add_results_arguments(parser, several=True, several_timers=True)
     parser.add_argument('--configs', default='best',
                         help='curves of every folder: best (default), all, mpi or a configuration '
                              'MPIxOMP, e.g. 16x7')
@@ -548,12 +691,13 @@ if __name__ == '__main__':
     parser.add_argument('--markers', choices=['config', 'circle'], default='config',
                         help='config: the marker shows the MPI×OMP configuration of every point (default); '
                              'circle: simple circles')
+    parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, args.timer,
                          show_mpi=not args.no_mpi, reference=args.reference,
                          efficiency=not args.no_efficiency, annotate=args.annotate,
-                         markers=args.markers)
+                         markers=args.markers, best_for=args.best_for)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)

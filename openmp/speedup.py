@@ -15,6 +15,14 @@ setup). Nothing checks that the comparison makes sense: any folders can be compa
 --markers config (default) gives every point the marker of its MPI×OMP configuration; --markers
 circle simple circles. The legends are right of the axes.
 
+-t gives one or more timers instead of the total time: timer names, modules of
+timings.TIMER_GROUPS (e.g. 'particles - book keeping') or sums 'label=timer a+timer b' (in
+Python also a dict {label: timer or list of timers}); see doc_new/figures/timers.md. Several
+timers: one folder only, one curve per timer in the colors of the time per module figure, not
+with all. With best, the
+configuration is the fastest for the total time (--best-for total, default: the configuration
+of the run you would choose) or for every timer (--best-for timer).
+
 A configuration keeps the same marker and color in all figures of the benchmark results. Only
 the runs filling the whole node are compared. Repeats more than 15% slower than
 the fastest one are left out (gather/timings.py, remove_outliers).
@@ -39,14 +47,15 @@ import matplotlib.lines as mlines
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 from results import (load_results, resolutions, choose_resolutions, results_title, figure_name,  # noqa: E402
                      add_results_arguments)
-from timings import config_times, is_mpi_only  # noqa: E402
+from timings import config_times, is_mpi_only, timer_specs  # noqa: E402
 from style import (results_styles, config_colors, plot_config_markers, add_config_legend, config_handles,  # noqa: E402
                    save_figure, set_nodes_axis, set_log_speedup_ticks, pad_limits, config_label,
                    BEST_COLOR)
 # the comparisons are labelled and named as in the strong scaling figure
 from strong_scaling import (parse_config, differing_fields, compare_label, compare_title,  # noqa: E402
-                            compare_figure_name, figure_kind, config_name,
-                            COMPARE_CMAP, COMPARE_CMAP_RANGE, CIRCLE_SIZE)
+                            compare_figure_name, figure_kind, config_name, check_timers,
+                            figure_data, timers_name, timer_title, best_for_title, best_for_suffix,
+                            COMPARE_CMAP, COMPARE_CMAP_RANGE, CIRCLE_SIZE, BEST_FOR_HELP)
 
 
 ''' Speedup of every hybrid configuration with respect to MPI-only on the same
@@ -96,13 +105,22 @@ def draw_best(ax, speedups, markers, color=BEST_COLOR, ls='-'):
     return nodes, values
 
 
+''' Fastest hybrid configuration on every number of nodes of select (config_speedups, e.g. of the
+    total time), with its speedup in speedups (e.g. of a timer): (nodes, speedups, configs), on
+    the numbers of nodes where speedups has that configuration '''
+def best_config_by(speedups, select):
+    points = [(n, c) for n, s, c in zip(*best_config(select)) if n in speedups.get(c, {})]
+    return [n for n, c in points], [speedups[c][n] for n, c in points], [c for n, c in points]
+
+
 ''' Curves of one benchmark results folder at one resolution (speedups: config_speedups), chosen
     by config, as a list of (kind, speedups {nodes: S}, configs {nodes: config}), kind being
     'best' or the configuration: 'best', the fastest hybrid configuration on every number of
-    nodes; 'all', every hybrid configuration (by number of threads); or one configuration. '''
-def folder_curves(speedups, config):
+    nodes (of select if given, e.g. the speedups of the total time); 'all', every hybrid
+    configuration (by number of threads); or one configuration. '''
+def folder_curves(speedups, config, select=None):
     if config=='best':
-        nodes, values, configs = best_config(speedups)
+        nodes, values, configs = best_config(speedups) if select is None else best_config_by(speedups, select)
         return [('best', dict(zip(nodes, values)), dict(zip(nodes, configs)))] if nodes else []
     chosen = sorted(speedups, key=lambda c: (c[1], c[0])) if config=='all' else [config]
     return [(c, speedups[c], {n: c for n in speedups[c]}) for c in chosen if c in speedups]
@@ -119,16 +137,21 @@ def draw_points(ax, nodes, values, configs, color, markers):
 
 ''' Draw the curves of the figure at one resolution. data: {results_dir: {reso: config_speedups}},
     in the order given. With one folder, the colors are those of the configurations (best in
-    blue); with several, one color per folder (COMPARE_CMAP, in the order given). Returns the
-    plotted nodes and speedups, the legend handles of the curves (and its title) and the
-    configurations on the curves. '''
-def draw(ax, data, reso, config, colors, markers):
-    results_dirs = [d for d in data if reso in data[d] and folder_curves(data[d][reso], config)]
+    blue); with several, one color per folder (COMPARE_CMAP, in the order given).
+    select: {key of data: {reso: config_speedups}} choosing the best configuration (see
+    folder_curves), None to choose it from the speedups plotted.
+    labels: {key of data: (label, color)} for entries that are not folders (several timers).
+    Returns the plotted nodes and speedups, the legend handles of the curves (and its title)
+    and the configurations on the curves. '''
+def draw(ax, data, reso, config, colors, markers, select=None, labels=None):
+    def select_of(d):
+        return None if select is None else select[d].get(reso)
+    results_dirs = [d for d in data if reso in data[d] and folder_curves(data[d][reso], config, select_of(d))]
     for d in data:
         if d not in results_dirs:
             print(f'[speedup] {os.path.basename(os.path.normpath(d))}: no {config_name(config)} runs, resolution {reso}')
-    compare = len(data)>1
-    if compare:
+    compare = len(data)>1 or labels is not None
+    if compare and labels is None:
         differ, same = differing_fields(list(data))
         cmap = plt.get_cmap(COMPARE_CMAP)
         low, high = COMPARE_CMAP_RANGE
@@ -136,8 +159,10 @@ def draw(ax, data, reso, config, colors, markers):
         position = {d: low + (high-low)*i/max(len(data)-1, 1) for i, d in enumerate(data)}
     all_nodes, all_values, shown, handles = [], [], set(), []
     for d in results_dirs:
-        for kind, speedups, configs in folder_curves(data[d][reso], config):
-            if compare:
+        for kind, speedups, configs in folder_curves(data[d][reso], config, select_of(d)):
+            if labels is not None:
+                color = labels[d][1]
+            elif compare:
                 color = cmap(position[d])
             else:
                 color = BEST_COLOR if kind=='best' else colors[kind]
@@ -149,7 +174,9 @@ def draw(ax, data, reso, config, colors, markers):
             all_nodes += nodes
             all_values += values
             shown |= set(configs.values())
-        if compare:
+        if labels is not None:
+            handles.append(mlines.Line2D([], [], color=labels[d][1], label=labels[d][0]))
+        elif compare:
             handles.append(mlines.Line2D([], [], color=cmap(position[d]), label=compare_label(d, differ)))
     title = None
     if not compare and config!='best':
@@ -180,14 +207,15 @@ def add_legends(ax, handles, title, shown, markers, core_configs, configs_legend
     return legends
 
 
-''' Axes shared by all figures: log2 nodes, log speedup, MPI-only reference '''
-def finish_axes(ax, nodes, values):
-    ax.axhline(1., color='black', linestyle='--', linewidth=1, zorder=0)
+''' Axes shared by all figures: log2 nodes, log speedup, the reference at 1 (line style
+    reference_style, MPI-only dashed by default), y label ylabel '''
+def finish_axes(ax, nodes, values, ylabel='speedup w.r.t. MPI-only', reference_style=None):
+    ax.axhline(1., zorder=0, **(reference_style or {'color': 'black', 'linestyle': '--', 'linewidth': 1}))
     set_nodes_axis(ax, set(nodes))
     ax.set_yscale('log')
     ax.set_ylim(pad_limits(ax.yaxis, min(min(values), 0.95), max(max(values), 1.05)))
     set_log_speedup_ticks(ax)
-    ax.set_ylabel('speedup w.r.t. MPI-only')
+    ax.set_ylabel(ylabel)
     ax.grid(axis='y', which='major', alpha=0.3)
     # square axes
     ax.set_box_aspect(1)
@@ -200,21 +228,29 @@ def finish_axes(ax, nodes, values):
     configs: the curves of every folder, 'best', 'all' or a configuration, e.g. '16x7' or (16, 7).
     markers: 'config', the marker of every point shows its configuration, or 'circle', simple
       circles.
+    timer: a timer, or a list of timers (one folder only, not with all: one curve per timer,
+      colors of the time per module figure).
+    best_for: with best and a timer, 'total', the configuration fastest for the total time, or
+      'timer', the configuration fastest for every timer.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read (one folder only). '''
-def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None, markers='config'):
+def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None, markers='config',
+         best_for='total'):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
     if config=='mpi':
         raise ValueError('configuration mpi: MPI-only is the reference (speedup 1), use best, all or MPIxOMP')
-    data = {d: load(d, timer, runs if len(results_dirs)==1 else None) for d in dict.fromkeys(results_dirs)}
+    timers = timer_specs(timer)
+    check_timers(timers, results_dirs, config)
+    data, select, labels = figure_data(results_dirs, timers, config, best_for, runs, load)
     for d in [d for d, results in data.items() if not results]:
         print('[speedup] no data in', d)
         del data[d]
     if not data:
         return []
-    compare = len(data)>1
+    compare = len(data)>1 and labels is None
+    results_dir = results_dirs[0]
 
     # markers and colors of the configurations, from all configurations of all folders; with
     # too many configurations for the marker shapes (e.g. several clusters), from those on the
@@ -229,7 +265,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
         if style_markers is None and markers=='config':
             print('[speedup] drawn with circles')
     point_markers = style_markers if markers=='config' else None
-    kind = figure_kind(config, compare, True, 'own', prefix='speedup')
+    kind = figure_kind(config, compare, True, 'own', prefix='speedup') + best_for_suffix(timers, config, best_for)
 
     available = sorted({reso for results in data.values() for reso in results}, key=lambda r: (not r.isdigit(), int(r) if r.isdigit() else r))
     fig_names = []
@@ -238,20 +274,27 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
             print(f'[speedup] no data for resolution {reso}, available: {" ".join(available)}')
             continue
         fig, ax = plt.subplots(figsize=(4.5, 4.5))
-        nodes, values, handles, title, shown = draw(ax, data, reso, config, colors, point_markers)
+        nodes, values, handles, title, shown = draw(ax, data, reso, config, colors, point_markers,
+                                                    select, labels)
         if not nodes:
             plt.close(fig)
             continue
         finish_axes(ax, nodes, values)
+        best_title = best_for_title(timers, config, best_for)
+        if best_title and not handles:
+            # one curve: a legend only to say for which time the configuration is the best
+            handles = [mlines.Line2D([], [], color=BEST_COLOR, label='best configuration')]
+        title = title or best_title
         legends = add_legends(ax, handles, title, shown, point_markers, core_configs,
-                              configs_legend=compare or config=='best')
+                              configs_legend=compare or labels is not None or config=='best')
         if compare:
-            ax.set_title(compare_title(list(data), reso, config, timer))
-            fig_name = compare_figure_name(list(data), kind, reso, timer, outdir)
+            ax.set_title(compare_title(list(data), reso, config, timer_title(timers)))
+            fig_name = compare_figure_name(list(data), kind, reso, timer_title(timers), outdir)
         else:
             extra = None if config in ('best', 'all') else config_label(config)
-            ax.set_title(results_title(list(data)[0], reso, timer, extra))
-            fig_name = figure_name(list(data)[0], kind, reso, timer, outdir)
+            # several timers: in the legend, not in the title
+            ax.set_title(results_title(results_dir, reso, timer_title(timers), extra))
+            fig_name = figure_name(results_dir, kind, reso, timers_name(timers), outdir)
         save_figure(fig, fig_name, legends)
         fig_names.append(fig_name)
     return fig_names
@@ -264,16 +307,17 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     # results_dir (one or more), -r/--resolutions, -o/--outdir and -t/--timer, shared by the
     # figures of the benchmark results
-    add_results_arguments(parser, several=True)
+    add_results_arguments(parser, several=True, several_timers=True)
     parser.add_argument('--configs', default='best',
                         help='curves of every folder: best (default), all or a configuration MPIxOMP, e.g. 16x7')
     parser.add_argument('--markers', choices=['config', 'circle'], default='config',
                         help='config: the marker shows the MPI×OMP configuration of every point (default); '
                              'circle: simple circles')
+    parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, args.timer,
-                         markers=args.markers)
+                         markers=args.markers, best_for=args.best_for)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)

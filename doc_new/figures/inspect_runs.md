@@ -18,7 +18,7 @@ Options:
 |--------|----------------|---------|
 | `-r`   | all available  | Specify resolutions to analyse, e.g. `-r 512 1024`. |
 | `-o`   | current folder | Folder for the figures, e.g. `-o figures` |
-| `-t`   | total time     | Allows to choose a different timer of the RAMSES timer table instead of the total time, e.g. `-t 'hydro - godunov'`. |
+| `-t`   | total time     | Allows to choose a different timer of the RAMSES timer table instead of the total time, e.g. `-t 'hydro - godunov'`, a module or a sum of timers, see [working with timers](timers.md). |
 
 Example, all resolutions of the benchmark results copied from the cluster:
 
