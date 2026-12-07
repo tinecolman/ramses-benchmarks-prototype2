@@ -62,7 +62,7 @@ particles, yellows and browns for AMR and load balance.
 The times are computed as for the other figures (see
 [How the times are computed](README.md#how-the-times-are-computed)): a repeat whose total time is
 more than 15% slower than the fastest one is left out, and the timers of the other repeats are
-averaged. With a single MPI process (serial, or OpenMP-only on one node), RAMSES writes a
+averaged. A timer missing in a repeat (too small to be written) counts as 0 s. With a single MPI process (serial, or OpenMP-only on one node), RAMSES writes a
 simpler timer table, with the time of its only process; it is read as well.
 
 ## How to read it

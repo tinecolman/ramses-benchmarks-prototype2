@@ -16,7 +16,8 @@ The timers are averaged over the MPI processes (second column of the timer block
 the log; with a single MPI process, its own timer table). Only the runs filling the whole node are used. Repeats whose total time is
 more than 15% slower than the fastest one are left out, of both the total time and the
 timers (gather/timings.py, remove_outliers), and the timers of the other repeats are
-averaged. Runs whose log has no timer table are left out.
+averaged (a timer missing in a repeat, too small to be written, counts as 0). Runs whose
+log has no timer table are left out.
 
 The benchmark results are given by their folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
 wherever it is. From a report script: timer_breakdown.plot(results_dir, configs='best', ...).
@@ -157,8 +158,8 @@ def module_times(timers, total, modules):
 ''' Time of every module of every MPI×OMP configuration filling the whole node, at one
     resolution: {(mpi_procs_per_node, omp_threads): {nodes: module_times}}.
     The repeats more than OUTLIER_FACTOR slower than the fastest one (total time) are
-    left out, and every timer is averaged over the other repeats in which it is written
-    (a timer too small is not written in the log). Runs whose log has no timer table
+    left out, and every timer is averaged over the other repeats, counting 0 in the
+    repeats where it is missing (a timer too small is not written in the log). Runs whose log has no timer table
     are left out. '''
 def config_module_times(runs, reso, modules):
     repeats = defaultdict(list)
@@ -169,11 +170,10 @@ def config_module_times(runs, reso, modules):
     for (mpi, omp, nnodes), config_runs in sorted(repeats.items()):
         keep = remove_outliers([run['total'] for run in config_runs],
                                run_label(config_runs[0]['setup'], reso, nnodes, mpi, omp))
-        timer_values = defaultdict(list)
-        for i in keep:
-            for name, value in group_timers(config_runs[i]['timers']).items():
-                timer_values[name].append(value)
-        timers = {name: np.mean(values) for name, values in timer_values.items()}
+        kept_timers = [group_timers(config_runs[i]['timers']) for i in keep]
+        # a timer missing in a repeat counts as 0 (too small to be written in the log)
+        names = {name for grouped in kept_timers for name in grouped}
+        timers = {name: np.mean([grouped.get(name, 0.) for grouped in kept_timers]) for name in names}
         total = np.mean([config_runs[i]['total'] for i in keep])
         result.setdefault((mpi, omp), {})[nnodes] = module_times(timers, total, modules)
     return result
