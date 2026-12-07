@@ -25,10 +25,13 @@ def memory_in_mb(value, unit):
               the launcher header)
       total:  the total time (first column of the TOTAL line), None if the run
               did not finish
-      timers: {name: time} of the lines between TIMER and TOTAL: average time in
-              the second column, name from column 91 (e.g. 'poisson - phi multigrid').
-              The name has a fixed position because the columns before it can run
-              together (rank numbers of 4 digits or more).
+      timers: {name: time} of the timer table at the end of the log. With several MPI
+              processes, the lines between TIMER and TOTAL: average time over the
+              processes in the second column, name from column 91 (e.g. 'poisson - phi
+              multigrid'). The name has a fixed position because the columns before it
+              can run together (rank numbers of 4 digits or more). With a single MPI
+              process (serial or OpenMP-only on one node), the lines between
+              'STEP (rank=' and TOTAL: time in the first column, then %, then the name.
       memory: the largest "Used memory" in the log, in MB (the largest value over
               the ranks at every step), None if not found
       fill:   (grids %, particles %): the highest fill levels of the preallocated
@@ -53,6 +56,8 @@ def read_log(logfile):
     header_done = False
     nlines_header = 0
     in_timers = False
+    # timer table of a single MPI process: seconds, %, name
+    single_rank = False
 
     with open(logfile, 'r') as f:
         for line in f:
@@ -108,11 +113,19 @@ def read_log(logfile):
                 totals.append(float(line.split()[0]))
             # lines between TIMER and TOTAL (as awk '/TIMER/{flag=1; next}/TOTAL/{flag=0} flag')
             if 'TIMER' in line:
-                in_timers = True
+                in_timers, single_rank = True, False
+                continue
+            # header of the timer table of a single MPI process: 'seconds  %  STEP (rank= 1)'
+            if 'STEP (rank=' in line:
+                in_timers, single_rank = True, True
                 continue
             if 'TOTAL' in line:
                 in_timers = False
-            if in_timers:
+            if in_timers and single_rank:
+                columns = line.split(None, 2)
+                if len(columns)==3:
+                    timers[columns[2].strip()] = float(columns[0])
+            elif in_timers:
                 timers[line[90:].strip()] = float(line.split()[1])
 
     # 'Level 10 has  134217728 grids (...)'

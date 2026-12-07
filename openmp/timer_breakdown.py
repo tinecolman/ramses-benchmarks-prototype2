@@ -13,10 +13,10 @@ module has the same color in all figures (MODULE_COLORS). These definitions are 
 by the other module figures (module_speedup.py, gain_decomposition.py).
 
 The timers are averaged over the MPI processes (second column of the timer block of
-the log). Only the runs filling the whole node are used. Repeats whose total time is
+the log; with a single MPI process, its own timer table). Only the runs filling the whole node are used. Repeats whose total time is
 more than 15% slower than the fastest one are left out, of both the total time and the
 timers (gather/timings.py, remove_outliers), and the timers of the other repeats are
-averaged. Runs without timer block (single MPI process) are left out.
+averaged. Runs whose log has no timer table are left out.
 
 The benchmark results are given by their folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
 wherever it is. From a report script: timer_breakdown.plot(results_dir, configs='best', ...).
@@ -158,8 +158,8 @@ def module_times(timers, total, modules):
     resolution: {(mpi_procs_per_node, omp_threads): {nodes: module_times}}.
     The repeats more than OUTLIER_FACTOR slower than the fastest one (total time) are
     left out, and every timer is averaged over the other repeats in which it is written
-    (a timer too small is not written in the log). Runs without timers (single MPI
-    process, whose log has another format) are left out. '''
+    (a timer too small is not written in the log). Runs whose log has no timer table
+    are left out. '''
 def config_module_times(runs, reso, modules):
     repeats = defaultdict(list)
     for run in select_full_node_runs(runs, reso)[0]:

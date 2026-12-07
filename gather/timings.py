@@ -158,12 +158,11 @@ def single_timer(timer):
     {(mpi_procs_per_node, omp_threads): {nodes: (times, total times)}} (numpy arrays).
     MPI-only is the configuration with omp_threads=0. The outliers are always found on the
     total times (see config_times). A timer missing from the log of a run counts as 0: RAMSES
-    does not write the timers it (almost) did not use; for a timer, the runs without timer table
-    are left out. A timer in none of the runs of the resolution gives no data ({}). '''
+    does not write the timers it (almost) did not use; for a timer, the runs whose log has no
+    timer table are left out. A timer in none of the runs of the resolution gives no data ({}). '''
 def config_repeats(runs, reso, timer='total'):
     selected = select_full_node_runs(runs, reso)[0]
-    # for a timer, the runs without timer table are left out (a single MPI process: its log
-    # has another format)
+    # for a timer, the runs whose log has no timer table are left out (unexpected format)
     if timer!='total':
         selected = [run for run in selected if len(run['timers'])>0]
     times = [run_time(run, timer) for run in selected]
