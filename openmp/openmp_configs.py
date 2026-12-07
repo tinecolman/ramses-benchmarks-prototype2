@@ -41,6 +41,9 @@ from style import config_label, save_figure  # noqa: E402
 CMAP = mcolors.LinearSegmentedColormap.from_list('OrTl', [
     '#7f3b08', '#b35806', '#e08214', '#fdb863', '#fee0b6', '#f7f7f7',
     '#c7eae5', '#80cdc1', '#35978f', '#01665e', '#003c30'])
+# speed ratio used for a timer that is missing (too small to be written) in one of the two
+# runs: finite, since infinite values are masked like missing runs
+INFINITE_RATIO = 1e6
 # Continuous speedup scale: white within NEUTRAL_RATIO of MPI-only, saturated beyond
 # GAIN_LIMIT (faster) and LOSS_LIMIT (slower, t_hybrid/t_MPI). The color follows
 # |ln S| - ln NEUTRAL_RATIO to the power SCALE_GAMMA, which stretches the range near
@@ -87,6 +90,18 @@ def speedup_scale():
     return cmap, norm, ticks, labels
 
 
+''' Speed ratios t_MPI/t_hybrid of arrays of times (NaN kept for missing runs). A timer missing
+    in a log counts as 0 s (timings.config_repeats): missing in the hybrid run only, it gives
+    INFINITE_RATIO (darkest teal), in the MPI-only run only its inverse, in both 1. '''
+def speed_ratios(mpi, hybrid):
+    mpi, hybrid = np.broadcast_arrays(np.asarray(mpi, dtype=float), np.asarray(hybrid, dtype=float))
+    with np.errstate(divide='ignore', invalid='ignore'):
+        ratios = mpi/hybrid
+    ratios[(mpi==0) & (hybrid==0)] = 1.
+    # np.clip keeps the NaN of the missing runs
+    return np.clip(ratios, 1./INFINITE_RATIO, INFINITE_RATIO)
+
+
 ''' Grid of the times of one resolution, from config_times: the numbers of nodes
     (columns), the configurations (rows, ordered by number of threads, MPI-only
     first) and the times [configuration, node] (NaN where a run is missing) '''
@@ -124,7 +139,7 @@ def draw(ax, times):
     # MPI-only is the reference: not shown as a row
     rows = [i for i in range(len(configs)) if i not in mpi_rows]
     configs = [configs[i] for i in rows]
-    speedups = mpi[np.newaxis, :]/grid[rows]
+    speedups = speed_ratios(mpi[np.newaxis, :], grid[rows])
 
     cmap, norm, ticks, labels = speedup_scale()
     image = ax.imshow(speedups, cmap=cmap, norm=norm, aspect='auto', origin='lower', zorder=1)

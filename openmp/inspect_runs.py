@@ -11,9 +11,11 @@ scale: linear within REL_LINEAR, logarithmic beyond, so that the far outliers fi
 
   dots         : repeats kept
   crosses      : repeats rejected, more than 15% slower than the fastest repeat of
-                 the same configuration (gather/timings.py, remove_outliers)
+                 the same configuration in total time, also with -t (gather/timings.py,
+                 remove_outliers)
   full line    : mean of the kept repeats (the value used in the other figures)
-  red dashes   : rejection threshold, 15% above the fastest repeat (difference part)
+  red dashes   : rejection threshold, 15% above the fastest repeat (difference part,
+                 total time only)
   dotted lines : +-REL_REFERENCE around the mean (difference part)
   numbers      : repeats kept / repeats run at every number of nodes, at the top of the
                  time part, in red if fewer than MIN_VALID_RUNS are kept
@@ -84,22 +86,25 @@ def load(results_dir, timer='total', runs=None):
     return {reso: values for reso, values in repeats.items() if len(values)>0}
 
 
-''' Kept repeats (boolean array) among the times of the repeats of one point '''
-def kept(times):
-    keep = np.zeros(len(times), dtype=bool)
-    keep[remove_outliers(times, check_count=False)] = True
+''' Kept repeats (boolean array) of one point, from the total times of its repeats: the
+    outliers are always found on the total time, also when a timer is shown '''
+def kept(totals):
+    keep = np.zeros(len(totals), dtype=bool)
+    keep[remove_outliers(totals, check_count=False)] = True
     return keep
 
 
-''' Draw the repeats and the mean of one configuration, from its repeats {nodes: [times]},
-    in the given color: the times in ax_time, the difference with respect to the mean
-    of the kept repeats in ax_rel. Returns the plotted numbers of nodes. '''
-def draw(ax_time, ax_rel, repeats, color):
+''' Draw the repeats and the mean of one configuration, from its repeats {nodes: (times,
+    total times)} (timings.config_repeats), in the given color: the times in ax_time, the
+    difference with respect to the mean of the kept repeats in ax_rel. The repeats kept are
+    those of the total time. threshold: draw the rejection threshold (only meaningful for
+    the total time). Returns the plotted numbers of nodes. '''
+def draw(ax_time, ax_rel, repeats, color, threshold=True):
     nodes = sorted(repeats)
     means, thresholds = [], []
     for n in nodes:
-        times = np.asarray(repeats[n], dtype=float)
-        keep = kept(times)
+        times, totals = repeats[n]
+        keep = kept(totals)
         mean = np.mean(times[keep])
         means.append(mean)
         rel = 100.*(times/mean-1.)
@@ -107,7 +112,7 @@ def draw(ax_time, ax_rel, repeats, color):
         for ax, y in [(ax_time, times), (ax_rel, rel)]:
             ax.plot(x[keep], y[keep], ls='', marker='o', ms=MARKER_SIZE, color=color, mew=0, alpha=0.8)
             ax.plot(x[~keep], y[~keep], ls='', marker='x', ms=MARKER_SIZE+1, color=color, mew=1.2)
-        thresholds.append(100.*(OUTLIER_FACTOR*np.min(times)/mean-1.))
+        thresholds.append(100.*(OUTLIER_FACTOR*np.min(totals)/mean-1.))
         # repeats kept / run, at the top of the time part
         nkept = int(keep.sum())
         ax_time.text(n, 0.96, f'{nkept}/{len(times)}', transform=ax_time.get_xaxis_transform(),
@@ -118,19 +123,23 @@ def draw(ax_time, ax_rel, repeats, color):
     for value in [-REL_REFERENCE, REL_REFERENCE]:
         ax_rel.axhline(value, color='grey', lw=0.8, ls=':')
     # rejection threshold: 15% above the fastest repeat, relative to the mean of the kept ones
-    ax_rel.plot(nodes, thresholds, color=THRESHOLD_COLOR, lw=0.9, ls='--')
+    if threshold:
+        ax_rel.plot(nodes, thresholds, color=THRESHOLD_COLOR, lw=0.9, ls='--')
     return set(nodes)
 
 
-''' Legend entries of the point and line styles '''
-def style_handles():
-    return [mlines.Line2D([], [], ls='', marker='o', ms=MARKER_SIZE, color='grey', mew=0, label='kept repeat'),
+''' Legend entries of the point and line styles; threshold: with the rejection threshold '''
+def style_handles(threshold=True):
+    handles = [mlines.Line2D([], [], ls='', marker='o', ms=MARKER_SIZE, color='grey', mew=0, label='kept repeat'),
             mlines.Line2D([], [], ls='', marker='x', ms=MARKER_SIZE+1, color='grey', mew=1.2,
                           label=f'rejected repeat'),
             mlines.Line2D([], [], color='grey', lw=1.2, label='mean of kept\n(diff. = t/mean - 1)'),
             mlines.Line2D([], [], color=THRESHOLD_COLOR, lw=0.9, ls='--',
                           label=f'rejection threshold\n({100*(OUTLIER_FACTOR-1):.0f}% above fastest)'),
             mlines.Line2D([], [], color='grey', lw=0.8, ls=':', label=f'±{REL_REFERENCE}% around mean')]
+    if not threshold:
+        handles = [handle for handle in handles if not handle.get_label().startswith('rejection')]
+    return handles
 
 
 ''' Execution time figures of the benchmark results, one per resolution, written to outdir.
@@ -176,7 +185,7 @@ def plot(results_dir, resos='all', outdir='.', timer='total', runs=None):
             if first_time is None:
                 first_time, first_rel = ax_time, ax_rel
             color = MPI_COLOR if is_mpi_only(config) else colors[config]
-            nodes |= draw(ax_time, ax_rel, repeats[config], color)
+            nodes |= draw(ax_time, ax_rel, repeats[config], color, threshold=timer=='total')
             ax_time.set_title(config_label(config), fontsize=10, color=color)
             # labels on the first column, and the number of nodes on the lowest panel of every column
             if col==0:
@@ -217,16 +226,16 @@ def plot(results_dir, resos='all', outdir='.', timer='total', runs=None):
         fig.align_ylabels()
         if len(config_list)==1:
             # a single panel (MPI-only): legend on its right
-            legend = fig.legend(handles=style_handles(), loc='center left', frameon=False, fontsize=8,
+            legend = fig.legend(handles=style_handles(timer=='total'), loc='center left', frameon=False, fontsize=8,
                                 bbox_to_anchor=(panels[0][0].get_position().x1+0.03, 0.5))
         elif len(config_list)<nrows*ncols:
             # legend in the first empty slot of the grid
             row, col = divmod(len(config_list), ncols)
             ax_legend = fig.add_subplot(grid[3*row:3*row+2, col])
             ax_legend.axis('off')
-            legend = ax_legend.legend(handles=style_handles(), loc='center', frameon=False, fontsize=8)
+            legend = ax_legend.legend(handles=style_handles(timer=='total'), loc='center', frameon=False, fontsize=8)
         else:
-            legend = fig.legend(handles=style_handles(), loc='upper center', ncol=3, frameon=False, fontsize=8,
+            legend = fig.legend(handles=style_handles(timer=='total'), loc='upper center', ncol=3, frameon=False, fontsize=8,
                                 bbox_to_anchor=(0.5, bottom-0.55/height))
         fig_name = figure_name(results_dir, 'inspect_runs', reso, label, outdir)
         save_figure(fig, fig_name, [legend]+labels)

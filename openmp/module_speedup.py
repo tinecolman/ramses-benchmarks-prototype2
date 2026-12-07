@@ -35,13 +35,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from results import (parse_results_dir, choose_resolutions, results_title, figure_name,  # noqa: E402
                   add_results_arguments)
 from style import config_label, save_figure  # noqa: E402
-from openmp_configs import speedup_scale  # noqa: E402
+from openmp_configs import speedup_scale, INFINITE_RATIO  # noqa: E402
 import timer_breakdown  # noqa: E402
 from timer_breakdown import setup_modules, module_names, STYLE  # noqa: E402
 
-# speed ratio used for a timer that is missing (too small to be written) in one of the
-# two runs: finite, since infinite values are masked like missing runs
-INFINITE_RATIO = 1e6
 # stars: the fastest configuration and those whose time is within these factors of it,
 # as (factor, marker size in units of the cell width), the fastest one largest
 STAR_LEVELS = [(1., 0.37), (1.02, 0.25), (1.05, 0.14)]

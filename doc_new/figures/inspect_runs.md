@@ -60,7 +60,8 @@ Every panel has two parts, sharing the number of nodes on the horizontal axis:
 - **Top, time [s]:** the execution time of every repeat, on a logarithmic scale.
   - **Dots:** repeats that are kept.
   - **Crosses:** repeats that are rejected: more than 15% slower than the fastest repeat of the
-    same configuration and number of nodes.
+    same configuration and number of nodes, in total time. With `-t`, the times of the timer are
+    shown, but the repeats are still kept or rejected on their total time.
   - **Line:** the mean of the kept repeats. This is the value used in all other figures.
   - **Numbers at the top:** `kept/total` repeats for every number of nodes, for example `3/3`,
     or `2/5` when 3 of 5 repeats were rejected. **In red** when fewer than 2 repeats are kept:
@@ -72,6 +73,7 @@ Every panel has two parts, sharing the number of nodes on the horizontal axis:
   - **Dotted grey lines:** ±5% around the mean.
   - **Red dashed line:** the rejection threshold, 15% above the fastest repeat. On this scale it
     lies at 1.15·t_min/t_mean − 1, usually around +10 to +13%. Every repeat above it is rejected.
+    Not drawn with `-t`: the threshold is on the total time.
 
 ## How to deal with outliers
 

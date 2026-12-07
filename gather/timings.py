@@ -154,31 +154,45 @@ def single_timer(timer):
 
 
 ''' Times of all repeats of every MPI×OMP configuration filling the whole node, at one
-    resolution, of the total time or of a timer:
-    {(mpi_procs_per_node, omp_threads): {nodes: [times of the repeats]}}.
-    MPI-only is the configuration with omp_threads=0. '''
+    resolution, of the total time or of a timer, with the total times of the same repeats:
+    {(mpi_procs_per_node, omp_threads): {nodes: (times, total times)}} (numpy arrays).
+    MPI-only is the configuration with omp_threads=0. The outliers are always found on the
+    total times (see config_times). A timer missing from the log of a run counts as 0: RAMSES
+    does not write the timers it (almost) did not use; for a timer, the runs without timer table
+    are left out. A timer in none of the runs of the resolution gives no data ({}). '''
 def config_repeats(runs, reso, timer='total'):
-    repeats = defaultdict(list)
-    for run in select_full_node_runs(runs, reso)[0]:
-        time = run_time(run, timer)
-        if time is not None:
-            repeats[(run['mpi_procs_per_node'], run['omp_threads'], run['nodes'])].append(time)
+    selected = select_full_node_runs(runs, reso)[0]
+    # for a timer, the runs without timer table are left out (a single MPI process: its log
+    # has another format)
+    if timer!='total':
+        selected = [run for run in selected if len(run['timers'])>0]
+    times = [run_time(run, timer) for run in selected]
+    if all(time is None for time in times):
+        return {}
+    repeats = defaultdict(lambda: ([], []))
+    for run, time in zip(selected, times):
+        point = repeats[(run['mpi_procs_per_node'], run['omp_threads'], run['nodes'])]
+        point[0].append(0. if time is None else time)
+        point[1].append(run['total'])
     result = {}
-    for (mpi, omp, nnodes), values in sorted(repeats.items()):
-        result.setdefault((mpi, omp), {})[nnodes] = values
+    for (mpi, omp, nnodes), (values, totals) in sorted(repeats.items()):
+        result.setdefault((mpi, omp), {})[nnodes] = (np.asarray(values, dtype=float),
+                                                     np.asarray(totals, dtype=float))
     return result
 
 
-''' Average time over the repeats (after removing the outliers) of every MPI×OMP
-    configuration filling the whole node, at one resolution, of the total time or
-    of a timer: {(mpi_procs_per_node, omp_threads): {nodes: time}}.
-    MPI-only is the configuration with omp_threads=0. '''
+''' Average time over the repeats of every MPI×OMP configuration filling the whole node, at
+    one resolution, of the total time or of a timer: {(mpi_procs_per_node, omp_threads): {nodes: time}}.
+    The repeats more than OUTLIER_FACTOR slower than the fastest one in total time are left out
+    (remove_outliers), also for a timer: the time of a timer is the mean over the same repeats as
+    the total time. MPI-only is the configuration with omp_threads=0. '''
 def config_times(runs, reso, timer='total'):
     times = {}
     for (mpi, omp), values in config_repeats(runs, reso, timer).items():
-        for nnodes, repeats in values.items():
+        for nnodes, (repeats, totals) in values.items():
             label = run_label(runs[0]['setup'], reso, nnodes, mpi, omp)
-            times.setdefault((mpi, omp), {})[nnodes] = process_times(repeats, label)[0]
+            keep = remove_outliers(totals, label)
+            times.setdefault((mpi, omp), {})[nnodes] = np.mean(repeats[keep]) if len(keep)>0 else np.nan
     return times
 
 

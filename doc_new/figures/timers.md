@@ -60,7 +60,12 @@ awk '/TIMER/{flag=1; next} /TOTAL/{flag=0} flag {print substr($0, 91)}' run_*.lo
 ```
 
 A timer that is in none of the runs gives no data: the script prints that it found no data, and
-writes no figure.
+writes no figure. A timer missing in some runs only counts as 0 s in those runs: RAMSES does not
+write the timers that took (almost) no time.
+
+The repeats rejected as outliers are always those of the total time: the time of a timer is the
+mean over the repeats kept for the total time, so that all timers of a point come from the same
+repeats (see [how the times are computed](README.md#how-the-times-are-computed)).
 
 
 ## Modules: predefined sums of timers
