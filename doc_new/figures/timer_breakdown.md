@@ -55,7 +55,7 @@ timer_breakdown.plot(results_dir, configs='mpi', resos='all', outdir='figures')
 The modules shown depend on the benchmark setup, and are set in `SETUP_MODULES` in
 `openmp/timer_breakdown.py`. Some RAMSES timers are summed into one module (`TIMER_GROUPS`), e.g.
 the hydro ghost-zone exchanges into `hydro - communication`. A module keeps the same color in all
-module figures (this one, the [module speedup](module_speedup.md) and the
+module figures (this one, the [speedup per module](openmp_configs.md#speedup-per-module) and the
 [gain decomposition](gain_decomposition.md)): blues for hydro, greens for gravity, oranges for
 particles, yellows and browns for AMR and load balance.
 

@@ -165,13 +165,13 @@ configuration is chosen among the hybrid configurations only, as always in that 
 |---|---|---|---|
 | [Inspect runs](inspect_runs.md) | one timer or sum | no | – |
 | [Speedup](openmp_speedup.md) | yes | yes | yes |
-| [Speedup heatmap](openmp_configs.md) | one timer or sum | no | – |
+| [Speedup heatmap](openmp_configs.md) | yes | yes (one panel per timer) | – |
 | [Version speedup](version_speedup.md) | yes | yes (one folder compared with the reference) | yes |
 | [Version evolution](version_evolution.md) | one timer or sum | no | yes |
 | [Strong scaling](strong_scaling.md) | yes | yes | yes |
 | [Weak scaling](weak_scaling.md) | yes | yes | yes |
 | [Combined scaling](scaling_combo.md) | one timer or sum | no (one curve per resolution) | yes |
-| [Time per module](timer_breakdown.md), [speedup per module](module_speedup.md), [gain decomposition](gain_decomposition.md) | ignored | – | – |
+| [Time per module](timer_breakdown.md), [speedup per module](openmp_configs.md#speedup-per-module) (`--modules`), [gain decomposition](gain_decomposition.md) | ignored | – | – |
 | [Memory](memory.md) | ignored | – | – |
 
 The module figures show their own list of modules per setup (`SETUP_MODULES` in

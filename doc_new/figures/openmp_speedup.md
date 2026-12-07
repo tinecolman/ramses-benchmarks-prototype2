@@ -169,7 +169,7 @@ By default (`--best-for total`), every timer is shown on the configuration that 
 the total time: the run you would choose. In the example, the multigrid solver gains more than the
 total time (4× on 128 nodes), while `poisson - rho` and the particle book keeping are slower than with MPI-only up to
 32 - 64 nodes. The
-[speedup per module](module_speedup.md) figure shows all modules and configurations at once.
+[speedup per module](openmp_configs.md#speedup-per-module) figure shows all modules and configurations at once.
 
 ## Example 5: several timers, best configuration per timer
 

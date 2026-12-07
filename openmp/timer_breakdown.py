@@ -10,7 +10,7 @@ resolution.
 The modules shown depend on the setup (SETUP_MODULES), all other timers are summed
 into 'other'. Some timers are summed into one module first (TIMER_GROUPS), and every
 module has the same color in all figures (MODULE_COLORS). These definitions are shared
-by the other module figures (module_speedup.py, gain_decomposition.py).
+by the other module figures (openmp_configs.py --modules, gain_decomposition.py).
 
 The timers are averaged over the MPI processes (second column of the timer block of
 the log; with a single MPI process, its own timer table). Only the runs filling the whole node are used. Repeats whose total time is

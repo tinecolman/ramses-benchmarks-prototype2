@@ -60,5 +60,5 @@ gain_decomposition.plot(results_dir, resos='all', outdir='figures', excluded_thr
 - A marker below zero means that every hybrid configuration is slower than MPI-only on that number
   of nodes.
 - The modules with the largest losses are those to look at first when improving the OpenMP
-  implementation; the [module speedup](module_speedup.md) figure shows how they behave in the other
+  implementation; the [speedup per module](openmp_configs.md#speedup-per-module) figure shows how they behave in the other
   configurations.
