@@ -23,13 +23,14 @@ Options:
 | `-t` | total time | A timer of the RAMSES timer table instead of the total time, e.g. `-t 'hydro - godunov'`, a module or a sum of timers, see [working with timers](timers.md). Several timers give one panel each, see [several timers](#several-timers). |
 | `--modules` | off | One panel per module, see [speedup per module](#speedup-per-module). `-t` is then ignored. |
 | `--exclude-threads` | none | Numbers of OpenMP threads to leave out, e.g. `--exclude-threads 1 64 128`. |
+| `--no-stars` | stars drawn | Leave out the stars that mark the fastest configurations. |
 
 From a Python script:
 
 ```python
 import openmp_configs
 openmp_configs.plot(results_dir, resos='all', outdir='figures', timer='total',
-                    modules=False, excluded_threads=())
+                    modules=False, excluded_threads=(), stars=True)
 ```
 
 `timer` is one timer, or a list of timers for one panel each.
@@ -76,7 +77,9 @@ that lose; this figure separates them. The file name is
 
 - **One panel per module**, with the modules of the [time per module](timer_breakdown.md) figure,
   then `other` and the **total time** (bold title). All panels have the same rows and columns.
-- **No stars:** the fastest configuration of a module on its own is not the one to run with.
+- **Stars:** the fastest configurations for every module on its own. They show which
+  configuration suits a module best, which is often not the fastest one for the total time
+  (bold panel). Leave them out with `--no-stars`.
 - A timer missing from the log of the hybrid run (RAMSES leaves out timers that are too small)
   counts as 0 s, an infinite speedup, shown in the darkest teal.
 

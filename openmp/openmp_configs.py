@@ -6,8 +6,9 @@ The same information as openmp_speedup.py --configs all, shown as a grid, as in 
 The color is the speedup t_MPI/t_hybrid with respect to MPI-only on the same number
 of nodes, on a diverging scale: teal faster, orange slower, white within 2%.
 Stars mark the fastest hybrid configuration on every number of nodes (largest) and
-those whose time is within the factors of STAR_LEVELS of it (smaller further from it).
-Missing runs are hatched.
+those whose time is within the factors of STAR_LEVELS of it (smaller further from it);
+with several panels, the fastest for that timer or module on its own (--no-stars to leave
+them out). Missing runs are hatched.
 
 With several timers (-t a b ...), one panel per timer; with --modules, one panel per module
 of the time per module figure (timer_breakdown.py), plus 'other' and the total time. A timer
@@ -224,20 +225,23 @@ def add_colorbar(fig, image, label=PANELS_CBAR_LABEL, **kwargs):
 
 
 ''' Draw the heatmap of one resolution in ax, from the times of its configurations
-    (MPI-only needed, as the reference), with the stars and the axis labels. Returns the
-    image, and the ticks and labels of the colorbar. '''
-def draw(ax, times, excluded_threads=(), min_threads=1):
+    (MPI-only needed, as the reference), with the stars (unless stars=False) and the axis
+    labels. Returns the image, and the ticks and labels of the colorbar. '''
+def draw(ax, times, excluded_threads=(), min_threads=1, stars=True):
     nodes, configs, ratios = speedup_grid(times, excluded_threads, min_threads)
     image = draw_grid(ax, ratios, nodes, configs)
-    draw_stars(ax, ratios, CELL_SIZE[0])
+    if stars:
+        draw_stars(ax, ratios, CELL_SIZE[0])
     ax.set_xlabel('number of nodes')
     ax.set_ylabel('MPI × OMP')
     return (image,)+tuple(speedup_scale()[2:])
 
 
 ''' Figure with one panel per timer or module of one resolution, from {name: config_times},
-    with the titles of labels ({name: title}, the total time in bold). Returns the figure. '''
-def panels_figure(panels, labels, excluded_threads=()):
+    with the titles of labels ({name: title}, the total time in bold), and the stars of every
+    panel unless stars=False (the fastest configurations for that timer or module on its own).
+    Returns the figure. '''
+def panels_figure(panels, labels, excluded_threads=(), stars=True):
     nodes, configs, grids = speedup_grids(panels, excluded_threads)
     # grid of panels as square as possible
     ncols = int(np.ceil(np.sqrt(len(grids))))
@@ -250,6 +254,8 @@ def panels_figure(panels, labels, excluded_threads=()):
             ax.set_visible(False)
         for ax, name in zip(axes.flatten(), grids):
             image = draw_grid(ax, grids[name], nodes, configs, tick_size=7, frame=True)
+            if stars:
+                draw_stars(ax, grids[name], PANELS_CELL_SIZE[0])
             ax.set_title(labels.get(name, name), fontsize=9, fontweight='bold' if name=='total' else 'normal')
         # label the x-axis of the lowest visible panel of every column
         for icol in range(ncols):
@@ -267,9 +273,10 @@ def panels_figure(panels, labels, excluded_threads=()):
     outdir. timer: one timer (one heatmap) or several (one panel each), see timings.timer_specs;
     modules: one panel per module of the setup, 'other' and the total time (timer is then
     ignored). The configurations with a number of threads in excluded_threads are left out.
-    Returns the file names.
+    stars: mark the fastest configurations of every panel. Returns the file names.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
-def plot(results_dir, resos=None, outdir='.', timer='total', runs=None, modules=False, excluded_threads=()):
+def plot(results_dir, resos=None, outdir='.', timer='total', runs=None, modules=False, excluded_threads=(),
+         stars=True):
     runs = runs if runs is not None else load_results(results_dir)
     if modules:
         results = load_modules(results_dir, runs)
@@ -309,11 +316,11 @@ def plot(results_dir, resos=None, outdir='.', timer='total', runs=None, modules=
             # the figure size follows the size of the grid, so that all cells have the same size
             nodes, configs, ratios = speedup_grid(times, excluded_threads)
             fig, ax = plt.subplots(figsize=(CELL_SIZE[0]*len(nodes)+1.8, CELL_SIZE[1]*len(configs)+1.2))
-            image = draw(ax, times, excluded_threads)[0]
+            image = draw(ax, times, excluded_threads, stars=stars)[0]
             add_colorbar(fig, image, label=CBAR_LABEL, ax=ax, pad=0.03, fraction=0.06)
             ax.set_title(results_title(results_dir, reso, title_timer))
         else:
-            fig = panels_figure(panels, labels, excluded_threads)
+            fig = panels_figure(panels, labels, excluded_threads, stars)
             extra.append(fig.suptitle(results_title(results_dir, reso, title_timer), fontsize=10))
         fig_name = figure_name(results_dir, kind, reso, name_timer, outdir)
         save_figure(fig, fig_name, extra)
@@ -332,7 +339,9 @@ if __name__ == '__main__':
                         help="one panel per module of the setup, 'other' and the total time (-t is then ignored)")
     parser.add_argument('--exclude-threads', nargs='+', type=int, default=[],
                         help='numbers of OpenMP threads to leave out, e.g. 1 64 128')
+    parser.add_argument('--stars', action=argparse.BooleanOptionalAction, default=True,
+                        help='mark the fastest configurations of every panel (default: on; --no-stars to leave out)')
     args = parser.parse_args()
     fig_names = plot(args.results_dir, args.resolutions, args.outdir, args.timer, modules=args.modules,
-                     excluded_threads=args.exclude_threads)
+                     excluded_threads=args.exclude_threads, stars=args.stars)
     sys.exit(0 if fig_names else 1)
