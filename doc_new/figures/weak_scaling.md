@@ -277,40 +277,31 @@ Python path, the archive), see [making multi-panel figures](multiplots.md).
 ```python
 from matplotlib import pyplot as plt
 import matplotlib.lines as mlines
-import weak_scaling, strong_scaling
+import weak_scaling
 from results import CLUSTER_LABELS
-from style import set_nodes_axis, save_figure
+from style import save_figure
 
 ARCHIVE = f'{BENCH_ARCHIVE}/RAMSES_bench_SPACE-v1.0'
 clusters = {'marenostrum': 'tab:blue', 'lumi': 'tab:orange', 'leonardo': 'tab:green'}
 setups = ['sedov', 'cosmo']
 
-fig, axes = plt.subplots(1, 2, figsize=(8, 3.8), sharey=True)
+fig, axes = plt.subplots(1, 2, figsize=(8, 3.8))
 for ax, setup in zip(axes, setups):
-    resos = {}   # resolution of every number of nodes of the series
+    curves = []
     for cluster, color in clusters.items():
-        times, series = weak_scaling.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_{cluster}_{setup}')
-        resos.update({n: reso for reso, n in series})
-        # MPI-only and the best configuration on every number of nodes of the series
-        for kind, curve_times, configs in strong_scaling.folder_curves(weak_scaling.series_times(times, series), 'best'):
-            efficiencies = weak_scaling.own_efficiency(curve_times)
-            nodes = sorted(efficiencies)
-            style = dict(lw=1, ls='--', alpha=0.7) if kind=='mpi' else dict(lw=2)
-            ax.plot(nodes, [efficiencies[n] for n in nodes], color=color, marker='o', markersize=3, **style)
-    ax.axhline(100, color='lightgrey', zorder=0)   # ideal
-    set_nodes_axis(ax, set(resos))
-    # the resolution under the number of nodes
-    ax.set_xticks(sorted(resos), labels=[f'{n}\n({resos[n]})' for n in sorted(resos)])
-    ax.set_xlabel('number of nodes (resolution)')
+        loaded = weak_scaling.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_{cluster}_{setup}')
+        # MPI-only (dashed) and the best configuration along the standard series, in the color of the cluster
+        curves += weak_scaling.draw(ax, loaded, 'best', color=color)
+    # 100% line, the resolution under the number of nodes
+    weak_scaling.finish_panel(ax, curves)
     ax.set_title(setup)
-axes[0].set_ylim(0, 110)
-axes[0].set_ylabel('weak scaling efficiency [%]')
+axes[1].set_ylabel('')
 # one legend above the panels: the clusters (colors) and the curves (line styles)
-cluster_handles = [mlines.Line2D([], [], color=color, lw=2, label=CLUSTER_LABELS.get(cluster, cluster))
+cluster_handles = [mlines.Line2D([], [], color=color, label=CLUSTER_LABELS.get(cluster, cluster))
                    for cluster, color in clusters.items()]
-style_handles = [mlines.Line2D([], [], color='grey', lw=2, label='best'),
-                 mlines.Line2D([], [], color='grey', lw=1, ls='--', label='MPI-only'),
-                 mlines.Line2D([], [], color='lightgrey', label='ideal')]
+style_handles = [mlines.Line2D([], [], color='grey', label='best'),
+                 mlines.Line2D([], [], color='grey', lw=1.2, ls='--', label='MPI-only'),
+                 mlines.Line2D([], [], color='lightgrey', lw=1.5, label='ideal')]
 legend = fig.legend(handles=cluster_handles+style_handles, loc='lower center', ncol=6, fontsize=9,
                     handlelength=1.5, bbox_to_anchor=(0.5, 0.98), frameon=False)
 save_figure(fig, 'multiplot_weak_scaling_setups.png', extra_artists=[legend])
@@ -318,14 +309,12 @@ save_figure(fig, 'multiplot_weak_scaling_setups.png', extra_artists=[legend])
 
 ![Weak scaling efficiency of sedov and cosmo on three clusters, best configuration and MPI-only](images/multiplot_weak_scaling_setups.png)
 
-`weak_scaling` has no function that draws one panel: `load` gives the times of every
-configuration and the standard series, `series_times` keeps the times along the series,
-`strong_scaling.folder_curves(..., 'best')` chooses the curves (MPI-only first, then the best
-configuration), and `own_efficiency` gives the efficiency of a curve relative to its own start.
-
-The resolution of every number of nodes is taken from the series and written under the ticks. The
-panels share the y-axis, and one legend above the panels gives the clusters (colors) and the curves
-(line styles). The paper script (`studies/openmp-paper-2026/best_weak_scaling.py`) chooses the best
+`weak_scaling.draw(ax, load(folder), configs)` draws the efficiencies of one folder along its
+standard series and returns the curves (none if the folder has no standard series); `color`,
+`markers` and the other options are those of `strong_scaling.draw`. `finish_panel(ax, curves)`
+draws the 100% line and sets the axes from all curves of the panel, with the resolution under the
+number of nodes. One legend above the panels gives the clusters (colors) and the curves (line
+styles). The paper script (`studies/openmp-paper-2026/best_weak_scaling.py`) chooses the best
 configuration among the hybrid ones only, and adds the efficiencies and one row per cluster.
 
 ## How to interpret weak scaling figures

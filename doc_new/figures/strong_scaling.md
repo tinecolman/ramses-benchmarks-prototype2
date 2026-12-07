@@ -266,39 +266,32 @@ archive), see [making multi-panel figures](multiplots.md).
 ```python
 from matplotlib import pyplot as plt
 import matplotlib.lines as mlines
-import matplotlib.ticker as mticker
 import strong_scaling
 from results import CLUSTER_LABELS
-from style import set_nodes_axis, save_figure
+from style import save_figure
 
 ARCHIVE = f'{BENCH_ARCHIVE}/RAMSES_bench_SPACE-v1.0'
 clusters = {'marenostrum': 'tab:blue', 'lumi': 'tab:orange', 'leonardo': 'tab:green'}
 setups = [('sedov', '1024'), ('cosmo', '1024'), ('galaxy', 'highres')]
 
-fig, axes = plt.subplots(1, 3, figsize=(12, 3.8), sharey=True)
+fig, axes = plt.subplots(1, 3, figsize=(12, 3.8))
 for ax, (setup, reso) in zip(axes, setups):
-    plotted = []
+    curves = []
     for cluster, color in clusters.items():
         times = strong_scaling.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_{cluster}_{setup}')[reso]
-        # MPI-only and the best configuration on every number of nodes
-        for kind, curve_times, configs in strong_scaling.folder_curves(times, 'best'):
-            speedups = strong_scaling.own_scaling(curve_times)
-            nodes = sorted(speedups)
-            style = dict(lw=1, ls='--', alpha=0.7) if kind=='mpi' else dict(lw=2)
-            ax.plot(nodes, [speedups[n] for n in nodes], color=color, marker='o', markersize=3, **style)
-            plotted += nodes
-    ax.plot([min(plotted), max(plotted)], [min(plotted), max(plotted)], color='lightgrey', zorder=0)   # ideal
-    set_nodes_axis(ax, set(plotted))
-    ax.set_yscale('log', base=2)
-    ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda value, pos: f'{value:g}'))   # 1, 2, 4, ...
+        # MPI-only (dashed) and the best configuration on every number of nodes, in the color of the cluster
+        curves += strong_scaling.draw(ax, times, 'best', color=color)
+    # ideal scaling, log axes
+    strong_scaling.finish_panel(ax, curves)
     ax.set_title(f'{setup} {reso}')
-axes[0].set_ylabel('strong scaling speedup')
+for ax in axes[1:]:
+    ax.set_ylabel('')
 # one legend above the panels: the clusters (colors) and the curves (line styles)
-cluster_handles = [mlines.Line2D([], [], color=color, lw=2, label=CLUSTER_LABELS.get(cluster, cluster))
+cluster_handles = [mlines.Line2D([], [], color=color, label=CLUSTER_LABELS.get(cluster, cluster))
                    for cluster, color in clusters.items()]
-style_handles = [mlines.Line2D([], [], color='grey', lw=2, label='best'),
-                 mlines.Line2D([], [], color='grey', lw=1, ls='--', label='MPI-only'),
-                 mlines.Line2D([], [], color='lightgrey', label='ideal')]
+style_handles = [mlines.Line2D([], [], color='grey', label='best'),
+                 mlines.Line2D([], [], color='grey', lw=1.2, ls='--', label='MPI-only'),
+                 mlines.Line2D([], [], color='lightgrey', lw=1.5, label='ideal')]
 legend = fig.legend(handles=cluster_handles+style_handles, loc='lower center', ncol=6,
                     bbox_to_anchor=(0.5, 0.98), frameon=False)
 save_figure(fig, 'multiplot_strong_scaling_setups.png', extra_artists=[legend])
@@ -306,13 +299,15 @@ save_figure(fig, 'multiplot_strong_scaling_setups.png', extra_artists=[legend])
 
 ![Strong scaling of sedov 1024, cosmo 1024 and galaxy highres on three clusters, best configuration and MPI-only](images/multiplot_strong_scaling_setups.png)
 
-`strong_scaling` has no function that draws one panel: `load` gives the times of every
-configuration, `folder_curves(times, 'best')` chooses the curves (MPI-only first, then the best
-configuration), and `own_scaling` turns the times of a curve into the speedup relative to its own
-smallest number of nodes. The plotting itself is a plain `ax.plot`.
+`strong_scaling.draw(ax, times, configs)` draws the curves of one folder at one resolution
+(`times`: `load(folder)[reso]`) and returns them. With `color`, all curves of the folder are
+drawn in that color, MPI-only dashed; without it, in the colors of the configurations, as in the
+figure script (`markers='config'` for the markers of the configurations, `ax_eff` for an
+efficiency panel). Several folders can be drawn in the same panel. `finish_panel(ax, curves)` then
+draws the ideal line and sets the axes from all curves of the panel. Every panel has its own
+y-axis range; the y label is kept on the first panel only.
 
-The panels share the y-axis, as they all show the same quantity. The colors give the cluster and
-the line style the curve, so one legend above the panels is enough; `save_figure` keeps it in the
+The colors give the cluster and the line style the curve, so one legend above the panels is enough; `save_figure` keeps it in the
 saved image (`extra_artists`). As in the figure script, the best configuration can be MPI-only;
 the paper script (`studies/openmp-paper-2026/best_strong_scaling.py`) chooses it among the hybrid
 configurations only, and adds the efficiencies and one row per cluster.

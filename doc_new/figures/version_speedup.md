@@ -130,15 +130,16 @@ The gain of OpenMP in example 1 comes from the communication.
 ## In a multi-panel figure
 
 The comparison of example 1 for sedov and cosmo on two clusters: one panel per setup, one color
-per cluster. `paired_curves` gives the curves of one folder compared with the reference; you
-draw them yourself. See [making multi-panel figures](multiplots.md) for the setup of the script.
+per cluster. `version_speedup.draw(ax, ref_times, times, configs)` draws the curves of one
+folder compared with the reference at one resolution, and `finish_panel` draws the line at 1 and
+sets the axes from all curves of the panel. See [making multi-panel figures](multiplots.md) for the setup of the script.
 
 ```python
 from matplotlib import pyplot as plt
 import matplotlib.lines as mlines
 import strong_scaling, version_speedup
 from results import CLUSTER_LABELS
-from style import results_styles, plot_config_markers, add_config_legend, set_nodes_axis, save_figure
+from style import results_styles, add_config_legend, save_figure
 
 clusters = {'marenostrum': 'tab:blue', 'meluxina': 'tab:orange'}
 setups = ['sedov', 'cosmo']
@@ -147,34 +148,28 @@ folders = {'marenostrum': ('benchmark_dev_2024-10-17_7308417b', 'benchmark_openm
            'meluxina': ('benchmark_dev_2024-10-17_7308417b', 'benchmark_openmp_2026-05-20_e9846974')}
 
 # load first: the markers of the configurations must be the same in all panels
-curves = {}
+times = {}
 for setup in setups:
     for cluster, (old, new) in folders.items():
-        ref_times = strong_scaling.load(f'{ARCHIVE_DEV2024}/{old}_{cluster}_{setup}')['1024']
-        times = strong_scaling.load(f'{ARCHIVE}/{new}_{cluster}_{setup}')['1024']
-        # [(kind, {nodes: speedup}, {nodes: config})], kind 'best' or 'mpi'
-        curves[(setup, cluster)] = version_speedup.paired_curves(ref_times, times, 'best')
-markers, core_configs, _ = results_styles([list(configs.values()) for entries in curves.values()
-                                           for kind, s, configs in entries])
+        times[(setup, cluster)] = (strong_scaling.load(f'{ARCHIVE_DEV2024}/{old}_{cluster}_{setup}')['1024'],
+                                   strong_scaling.load(f'{ARCHIVE}/{new}_{cluster}_{setup}')['1024'])
+# the markers of the configurations on the curves of all panels
+markers, core_configs, _ = results_styles([list(configs.values()) for ref_times, new_times in times.values()
+                                           for kind, s, configs in version_speedup.paired_curves(ref_times, new_times, 'best')])
 
-fig, axes = plt.subplots(1, 2, figsize=(9, 3.5), sharey=True)
+fig, axes = plt.subplots(1, 2, figsize=(9, 4))
 for ax, setup in zip(axes, setups):
-    plotted = []
+    curves = []
     for cluster, color in clusters.items():
-        for kind, speedups, configs in curves[(setup, cluster)]:
-            nodes = sorted(speedups)
-            values = [speedups[n] for n in nodes]
-            ax.plot(nodes, values, color=color, ls='--' if kind=='mpi' else '-')
-            plot_config_markers(ax, nodes, values, [configs[n] for n in nodes], markers, color,
-                                0.6 if kind=='mpi' else 1.)
-            plotted += nodes
-    ax.axhline(1, color='lightgrey', zorder=0)
-    set_nodes_axis(ax, set(plotted))
+        # best compared with best (solid), MPI-only with MPI-only (dashed), in the color of the cluster
+        curves += version_speedup.draw(ax, *times[(setup, cluster)], 'best', color=color, markers=markers)
+    # line at 1, log axes
+    version_speedup.finish_panel(ax, curves, ylabel='speedup SPACE-v1.0 w.r.t. dev2024-10')
     ax.set_title(f'{setup} 1024')
-axes[0].set_ylabel('speedup SPACE-v1.0 w.r.t. dev2024-10')
+axes[1].set_ylabel('')
 handles = [mlines.Line2D([], [], color=c, label=CLUSTER_LABELS[k]) for k, c in clusters.items()]
 handles += [mlines.Line2D([], [], color='grey', label='best configuration'),
-            mlines.Line2D([], [], color='grey', ls='--', label='MPI-only')]
+            mlines.Line2D([], [], color='grey', lw=1.2, ls='--', label='MPI-only')]
 axes[0].legend(handles=handles, loc='upper left', fontsize=8)
 legend = add_config_legend(axes[1], core_configs, markers, loc='upper left', bbox_to_anchor=(1.02, 1))
 save_figure(fig, 'multiplot_version_speedup_1024.png', extra_artists=[legend])
