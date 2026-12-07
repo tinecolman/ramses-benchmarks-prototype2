@@ -109,7 +109,7 @@ Elements in the figure:
 
 Note that each curve is relative to its own time on the smallest number of nodes. So the blue curve shows
 how well the best configuration *scales*, not how much faster it is than MPI-only; for that,
-see the [speedup figure](speedup.md).
+see the [speedup figure](openmp_speedup.md).
 
 ## Example 2: all MPI+OMP configurations, with common reference
 
@@ -127,7 +127,7 @@ strong_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo'
 ![Strong scaling, all configurations, cosmo 1024 on LUMI](images/strong_all_common_cosmo_1024_lumi_f5b7b39b.png)
 
 This figure uses the same data as example 1 but now shows the behaviour of each MPI x OMP configuration seperatly, instead of picking those that perform best. 
-It shows one line per configuration, colors as in the [speedup figure](speedup.md), with simple circles as markers. With the default `--markers config`, each gets its own marker shape.
+It shows one line per configuration, colors as in the [speedup figure](openmp_speedup.md), with simple circles as markers. With the default `--markers config`, each gets its own marker shape.
 
 Note that contrary to example 1, here all curves are relative to the time of MPI-only on its smallest number of nodes (using `--reference common). A curve above another one means it is faster: in the example, MPI-only is the
 fastest on 1 node, and 4×32 runs at half its speed. On 128 nodes however, MPI-only and 128×1 are the slowest.

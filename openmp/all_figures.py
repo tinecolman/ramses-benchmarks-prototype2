@@ -1,8 +1,8 @@
 '''
 All figures of one or more benchmark results folders, each in its own folder <outdir>/<results folder name>/:
   inspect runs   all            (inspect_runs.py, one figure per resolution, all resolutions)
-  speedup        best           (speedup.py, one figure per resolution)
-  heatmap                       (speedup_heatmap.py, one figure per resolution)
+  speedup        best           (openmp_speedup.py, one figure per resolution)
+  OpenMP configs (heatmap)      (openmp_configs.py, one figure per resolution)
   strong scaling best           (strong_scaling.py, one figure per resolution)
   weak scaling   best           (weak_scaling.py, standard series)
 For benchmark results without OpenMP runs, inspect runs, strong scaling (which then shows
@@ -20,8 +20,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 import inspect_runs  # noqa: E402
-import speedup  # noqa: E402
-import speedup_heatmap  # noqa: E402
+import openmp_speedup  # noqa: E402
+import openmp_configs  # noqa: E402
 import strong_scaling  # noqa: E402
 import weak_scaling  # noqa: E402
 from results import load_results  # noqa: E402
@@ -31,8 +31,8 @@ from results import load_results  # noqa: E402
 FIGURES = [
     # the raw data, all resolutions, for benchmark results with and without OpenMP runs
     (inspect_runs, [{}], [{}]),
-    (speedup, [{'configs': 'best'}], []),
-    (speedup_heatmap, [{}], []),
+    (openmp_speedup, [{'configs': 'best'}], []),
+    (openmp_configs, [{}], []),
     (strong_scaling, [{'configs': 'best'}], [{'configs': 'best'}]),
     (weak_scaling, [{'configs': 'best'}], [{'configs': 'mpi'}]),
 ]

@@ -1,7 +1,7 @@
 # Analysis: OpenMP speedup per module
 
 This figure shows how each module of the code responds to OpenMP on its own. It has the layout
-of the [speedup heatmap](speedup_heatmap.md), one panel per module: for every hybrid MPI×OMP
+of the [openmp configs](openmp_configs.md), one panel per module: for every hybrid MPI×OMP
 configuration and number of nodes, the speedup of the time of that module with respect to
 MPI-only. The total speedup of a configuration is a mix of modules that gain and modules that
 lose; this figure separates them.
@@ -43,7 +43,7 @@ module_speedup.plot(results_dir, resos='all', outdir='figures', excluded_threads
 - **Columns:** numbers of nodes. **Rows:** hybrid configurations, `MPI processes per node × OpenMP
   threads per process`, with the number of threads increasing from bottom to top.
 - **Color:** the speedup t<sub>MPI-only</sub> / t<sub>hybrid</sub> of the module, with the scale of
-  the [speedup heatmap](speedup_heatmap.md): teal faster, orange slower, white within 2%, saturated
+  the [openmp configs](openmp_configs.md): teal faster, orange slower, white within 2%, saturated
   at ×10 and ÷10.
 - **Hatched cells:** configurations not run on that number of nodes.
 - A timer that is missing from the log of the hybrid run (RAMSES leaves out timers that are too

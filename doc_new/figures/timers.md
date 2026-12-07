@@ -4,7 +4,7 @@ By default, the figures use the total time of the runs. With `-t`, they use the 
 of the code instead: a timer of RAMSES, a module made of several timers, or your own sum of
 timers. Some figures can also show several timers at once, one curve each. This page explains how
 to choose the timers. The figure pages show examples:
-[speedup](speedup.md#example-4-several-timers),
+[speedup](openmp_speedup.md#example-4-several-timers),
 [strong scaling](strong_scaling.md#example-6-several-timers) and
 [weak scaling](weak_scaling.md#example-6-several-timers).
 
@@ -120,7 +120,7 @@ SPACE-v1.0. Check that the timers cover the same parts of the code in both versi
 
 ## Several timers in one figure
 
-The [speedup](speedup.md), [version speedup](version_speedup.md#example-2-several-timers),
+The [speedup](openmp_speedup.md), [version speedup](version_speedup.md#example-2-several-timers),
 [strong scaling](strong_scaling.md) and [weak scaling](weak_scaling.md) figures can show several
 timers, one curve each: give several timers after `-t` (or a list or a dict in Python).
 
@@ -150,7 +150,7 @@ nodes. `--best-for` chooses for which time it is the best:
 Comparing the two shows which parts of the code lose because the run is set up for the total
 time. The legend title says which one is used ("best: fastest for the total time" or "best:
 fastest for every timer"), and `--best-for timer` adds `_besttimer` to the file name. With the
-total time only, the option changes nothing. In the [speedup](speedup.md) figure, the best
+total time only, the option changes nothing. In the [speedup](openmp_speedup.md) figure, the best
 configuration is chosen among the hybrid configurations only, as always in that figure.
 
 
@@ -159,8 +159,8 @@ configuration is chosen among the hybrid configurations only, as always in that 
 | Figure | `-t` | Several timers | `--best-for` |
 |---|---|---|---|
 | [Inspect runs](inspect_runs.md) | one timer or sum | no | – |
-| [Speedup](speedup.md) | yes | yes | yes |
-| [Speedup heatmap](speedup_heatmap.md) | one timer or sum | no | – |
+| [Speedup](openmp_speedup.md) | yes | yes | yes |
+| [Speedup heatmap](openmp_configs.md) | one timer or sum | no | – |
 | [Version speedup](version_speedup.md) | yes | yes (one folder compared with the reference) | yes |
 | [Version evolution](version_evolution.md) | one timer or sum | no | yes |
 | [Strong scaling](strong_scaling.md) | yes | yes | yes |

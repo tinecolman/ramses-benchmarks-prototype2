@@ -4,7 +4,7 @@ on the same number of nodes, as a function of the number of nodes. One column pe
 setup (sedov 1024, cosmo 1024, galaxy highres) and one color per cluster; the marker
 shape shows which configuration is the fastest.
 
-Built from the figure openmp/speedup.py (speedup.load and speedup.draw_best on
+Built from the figure openmp/openmp_speedup.py (openmp_speedup.load and openmp_speedup.draw_best on
 every panel). The benchmark results of the figure are listed in RESULTS_DIRS; those of another commit
 than MAIN_COMMIT (MeluXina sedov and cosmo) is drawn dashed.
 
@@ -23,7 +23,7 @@ import matplotlib.lines as mlines
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 sys.path[:0] = [os.path.join(REPO, 'openmp'), os.path.join(REPO, 'gather')]
-from speedup import load, best_config, draw_best  # noqa: E402
+from openmp_speedup import load, best_config, draw_best  # noqa: E402
 from style import (assign_config_markers, add_config_legend, set_nodes_axis,  # noqa: E402
                    set_log_speedup_ticks, pad_limits, make_room_for_legend, blank_handle, save_figure)
 from results import parse_results_dir, CLUSTER_LABELS  # noqa: E402
@@ -65,7 +65,7 @@ def is_older(results_name):
 
 
 ''' Speedups of the best configuration of every (setup, reso, cluster) present in
-    the archive: {(setup, reso, cluster): speedups per configuration (speedup.load)} '''
+    the archive: {(setup, reso, cluster): speedups per configuration (openmp_speedup.load)} '''
 def load_panels(archive, clusters, timer='total'):
     results = {}
     for setup, reso in SETUPS:

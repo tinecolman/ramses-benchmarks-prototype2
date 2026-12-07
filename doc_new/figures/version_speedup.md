@@ -15,7 +15,7 @@ With the default `--configs best`, the figure separates the two sources of the g
  
 The difference between these two curves is the gain from OpenMP.
 
-Unlike the [openmp speedup figure](speedup.md), which compares the hybrid configurations with MPI-only
+Unlike the [openmp speedup figure](openmp_speedup.md), which compares the hybrid configurations with MPI-only
 *within* one benchmark results folder, this figure compares *between* folders. Any folders can be
 compared; it is up to you to make sure the comparison makes sense (the same cluster and setup).
 

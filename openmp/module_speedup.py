@@ -5,7 +5,7 @@ cluster × setup), one figure per resolution: one panel per module, plus 'other'
 the total time. It shows how each module on its own responds to OpenMP.
 
 The modules, their timer groups and labels are those of timer_breakdown.py. The color
-scale is the continuous one of speedup_heatmap.py: teal faster, orange slower, white
+scale is the continuous one of openmp_configs.py: teal faster, orange slower, white
 within 2%. Missing runs are hatched. A timer missing in the hybrid run (too small to be
 written in the log) counts as an infinite speedup, shown in the darkest teal.
 
@@ -35,7 +35,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from results import (parse_results_dir, choose_resolutions, results_title, figure_name,  # noqa: E402
                   add_results_arguments)
 from style import config_label, save_figure  # noqa: E402
-from speedup_heatmap import speedup_scale  # noqa: E402
+from openmp_configs import speedup_scale  # noqa: E402
 import timer_breakdown  # noqa: E402
 from timer_breakdown import setup_modules, module_names, STYLE  # noqa: E402
 
@@ -97,7 +97,7 @@ def load(results_dir, runs=None, excluded_threads=(), min_threads=1):
 
 
 ''' Draw the heatmap of one module in ax: speed ratios [configuration, nodes] on the
-    continuous scale of speedup_heatmap.py, missing runs hatched, black frame. The
+    continuous scale of openmp_configs.py, missing runs hatched, black frame. The
     tick labels are the numbers of nodes and the configurations. aspect: height of a
     cell relative to its width ('auto' to fill the axes). Returns the image. '''
 def draw(ax, ratios, nodes, configs, aspect='auto', tick_size=7):

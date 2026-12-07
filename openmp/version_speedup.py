@@ -54,7 +54,7 @@ from strong_scaling import (load, parse_config, folder_curves, curve_style, make
                             timers_name, timer_labels, folder_runs,
                             COMPARE_CMAP, COMPARE_CMAP_RANGE, MPI_MARKER_SCALE, BEST_FOR_HELP)
 # the axes and legends are those of the speedup figure
-from speedup import finish_axes, add_legends  # noqa: E402
+from openmp_speedup import finish_axes, add_legends  # noqa: E402
 
 # line at 1, the reference version (not dashed: MPI-only is dashed)
 REFERENCE_STYLE = {'color': 'lightgrey', 'linewidth': 1.5}

@@ -1,7 +1,7 @@
 '''
 Heatmap of the speedup of every hybrid MPI×OMP configuration (rows) and number of
 nodes (columns), for one set of benchmark results (code version × cluster × setup), one figure per resolution.
-The same information as speedup.py --configs all, shown as a grid, as in the paper.
+The same information as openmp_speedup.py --configs all, shown as a grid, as in the paper.
 
 The color is the speedup t_MPI/t_hybrid with respect to MPI-only on the same number
 of nodes, on a diverging scale: teal faster, orange slower, white within 2%.
@@ -13,11 +13,11 @@ Only the runs filling the whole node are used. Repeats more than 15% slower than
 the fastest one are left out (gather/timings.py, remove_outliers).
 
 The benchmark results are given by their folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
-wherever it is. From a report script: speedup_heatmap.plot(results_dir, ...).
+wherever it is. From a report script: openmp_configs.plot(results_dir, ...).
 
 Examples (from any folder):
-    python openmp/speedup_heatmap.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/speedup_heatmap.py <results folder> -r all -o figures
+    python openmp/openmp_configs.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
+    python openmp/openmp_configs.py <results folder> -r all -o figures
 
 Ported from visu/omp_total_ratio_grid.py --plain (color scale from visu/omp_module_gain_heatmap.py).
 '''
@@ -164,17 +164,17 @@ def plot(results_dir, resos=None, outdir='.', timer='total', runs=None):
     label, timer = single_timer(timer)
     results = load(results_dir, timer, runs)
     if len(results)==0:
-        print('[speedup heatmap] no data in', results_dir)
+        print('[openmp configs] no data in', results_dir)
         return []
 
     fig_names = []
     for reso in choose_resolutions(list(results), resos):
         if reso not in results:
-            print(f'[speedup heatmap] no data for resolution {reso}, available: {" ".join(results)}')
+            print(f'[openmp configs] no data for resolution {reso}, available: {" ".join(results)}')
             continue
         times = results[reso]
         if not any(is_mpi_only(config) for config in times):
-            print(f'[speedup heatmap] no MPI-only runs at resolution {reso}')
+            print(f'[openmp configs] no MPI-only runs at resolution {reso}')
             continue
         # the figure size follows the size of the grid, so that all cells have the same size
         nodes, configs, grid = time_grid(times)
@@ -185,7 +185,7 @@ def plot(results_dir, resos=None, outdir='.', timer='total', runs=None):
         cbar.ax.minorticks_off()
         cbar.set_label('slower  |  faster than MPI-only')
         ax.set_title(results_title(results_dir, reso, label))
-        fig_name = figure_name(results_dir, 'heatmap', reso, label, outdir)
+        fig_name = figure_name(results_dir, 'openmp_configs', reso, label, outdir)
         save_figure(fig, fig_name)
         fig_names.append(fig_name)
     return fig_names

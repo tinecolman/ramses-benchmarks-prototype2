@@ -12,7 +12,7 @@ The script has three main uses, illustrated in the examples below:
 - **best configuration** of one benchmark results folder (default): what OpenMP can bring, when
   the number of threads is chosen well;
 - **all configurations** of one benchmark results folder: which numbers of threads work and which
-  don't. The [speedup heatmap](speedup_heatmap.md) shows the same data as a grid;
+  don't. The [openmp configs](openmp_configs.md) shows the same data as a grid;
 - **comparison** of several benchmark results folders, e.g. several clusters. Any folders can be
   compared; it is up to you to make sure the comparison makes sense. To compare two commits,
   the [version speedup](version_speedup.md) figure is usually more useful: it gives the speedup
@@ -35,12 +35,12 @@ The script has three main uses, illustrated in the examples below:
 From the command line, for analysing one folder use
 
 ```bash
-python openmp/speedup.py <results folder> [options]
+python openmp/openmp_speedup.py <results folder> [options]
 ```
 
 or for comparing multiple result folders, use
 ```bash
-python openmp/speedup.py <results folder 1> <results folder 2> [...] [options]
+python openmp/openmp_speedup.py <results folder 1> <results folder 2> [...] [options]
 ```
 with as many folders as you want.
 
@@ -61,8 +61,8 @@ demonstrate the combinations that are useful.
 From a Python script, with the same options (one folder, or a list of folders):
 
 ```python
-import speedup
-speedup.plot(results_dirs, configs='best', resos=None,
+import openmp_speedup
+openmp_speedup.plot(results_dirs, configs='best', resos=None,
              outdir='.', timer='total',
              markers='config', best_for='total')
 ```
@@ -75,15 +75,15 @@ names of the figures.
 ## Example 1: best MPI x OMP configuration
 
 ```bash
-python openmp/speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo
+python openmp/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo
 ```
 
 ```python
-import speedup
-speedup.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo')
+import openmp_speedup
+openmp_speedup.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo')
 ```
 
-![Speedup of the best configuration, cosmo 1024 on LUMI](images/speedup_best_cosmo_1024_lumi_f5b7b39b.png)
+![Speedup of the best configuration, cosmo 1024 on LUMI](images/openmp_speedup_best_cosmo_1024_lumi_f5b7b39b.png)
 
 Elements in the figure:
 - **Vertical axis:** speedup with respect to MPI-only, on a logarithmic scale, so that ×2 and ÷2
@@ -102,14 +102,14 @@ on 128 nodes, with 16×8.
 ## Example 2: all configurations
 
 ```bash
-python openmp/speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --configs all
+python openmp/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --configs all
 ```
 
 ```python
-speedup.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo', configs='all')
+openmp_speedup.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo', configs='all')
 ```
 
-![Speedup of all configurations, cosmo 1024 on LUMI](images/speedup_all_cosmo_1024_lumi_f5b7b39b.png)
+![Speedup of all configurations, cosmo 1024 on LUMI](images/openmp_speedup_all_cosmo_1024_lumi_f5b7b39b.png)
 
 The same data as example 1, with one line per hybrid configuration. The color follows the number of
 OpenMP threads (dark for few threads, light for many), and the marker shape the configuration. The
@@ -126,15 +126,15 @@ To show one configuration only, give it to `--configs`, e.g. `--configs 16x8`.
 ## Example 3: comparison of clusters
 
 ```bash
-python openmp/speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo
+python openmp/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo
 ```
 
 ```python
 import glob
-speedup.plot(sorted(glob.glob(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo')))
+openmp_speedup.plot(sorted(glob.glob(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo')))
 ```
 
-![Speedup of the best configuration, comparison of clusters, cosmo 1024](images/speedup_compare_best_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.png)
+![Speedup of the best configuration, comparison of clusters, cosmo 1024](images/openmp_speedup_compare_best_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.png)
 
 This example compares the same commit on three clusters. The legend shows the cluster, the only
 part of the folder names that differs. The configuration legend has one column per number of
@@ -148,17 +148,17 @@ too many, circles are drawn.
 ## Example 4: several timers
 
 ```bash
-python openmp/speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+python openmp/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
     -t total 'poisson - phi multigrid' 'poisson - rho' 'particles - update' 'particles - book keeping'
 ```
 
 ```python
-speedup.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
+openmp_speedup.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
              timer=['total', 'poisson - phi multigrid', 'poisson - rho',
                     'particles - update', 'particles - book keeping'])
 ```
 
-![Speedup of the total time and four timers, best configuration for the total time, cosmo on LUMI](images/speedup_best_total+poisson-phi-multigrid+poisson-rho+particles-update+particles-book-keeping_cosmo_1024_lumi_f5b7b39b.png)
+![Speedup of the total time and four timers, best configuration for the total time, cosmo on LUMI](images/openmp_speedup_best_total+poisson-phi-multigrid+poisson-rho+particles-update+particles-book-keeping_cosmo_1024_lumi_f5b7b39b.png)
 
 This example is similar to example 1, but shows the speedup of every timer, S = t<sub>MPI-only</sub> / t<sub>hybrid</sub>
 for that timer, one curve each: two timers of the gravity solver and two modules of the particles
@@ -174,19 +174,19 @@ total time (4× on 128 nodes), while `poisson - rho` is 20 to 25% slower than wi
 ## Example 5: several timers, best configuration per timer
 
 ```bash
-python openmp/speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+python openmp/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
     -t total 'poisson - phi multigrid' 'poisson - rho' 'particles - update' 'particles - book keeping' \
     --best-for timer
 ```
 
 ```python
-speedup.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
+openmp_speedup.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
              timer=['total', 'poisson - phi multigrid', 'poisson - rho',
                     'particles - update', 'particles - book keeping'],
              best_for='timer')
 ```
 
-![Speedup of the total time and four timers, best configuration per timer, cosmo on LUMI](images/speedup_best_besttimer_total+poisson-phi-multigrid+poisson-rho+particles-update+particles-book-keeping_cosmo_1024_lumi_f5b7b39b.png)
+![Speedup of the total time and four timers, best configuration per timer, cosmo on LUMI](images/openmp_speedup_best_besttimer_total+poisson-phi-multigrid+poisson-rho+particles-update+particles-book-keeping_cosmo_1024_lumi_f5b7b39b.png)
 
 The same timers, every one on the hybrid configuration that is the fastest *for that timer*
 (`--best-for timer`): the best each part of the code could gain on its own.
@@ -206,7 +206,7 @@ MPI-only.
   where hybrid runs help strong scaling (examples 1 and 3).
 - When the best configuration changes from one number of nodes to the next (different markers),
   the differences between the top configurations are often small. Check the `all` version or the
-  [heatmap](speedup_heatmap.md) before concluding that one is really better.
+  [heatmap](openmp_configs.md) before concluding that one is really better.
 - Differences of a few percent are within the spread between repeats (see
   [inspect runs](inspect_runs.md)).
 - The speedup says nothing about how well MPI-only itself scales: a large speedup on many nodes

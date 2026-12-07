@@ -3,15 +3,15 @@
 This figure shows the speedup (or slowdown) of every hybrid MPI×OMP configuration with respect to MPI-only, for
 every number of nodes, as a colored grid. It allows to show at  glance which configurations perform best. 
 It contains the same data as
-[`speedup.py --configs all`](speedup.md), but stays readable with many configurations.
+[`openmp_speedup.py --configs all`](openmp_speedup.md), but stays readable with many configurations.
 
 ## How to make it
 
 ```bash
-python openmp/speedup_heatmap.py <results folder>
+python openmp/openmp_configs.py <results folder>
 ```
 
-This writes one figure per resolution, `heatmap_<setup>_<resolution>_<cluster>_<commit>.png`, in
+This writes one figure per resolution, `openmp_configs_<setup>_<resolution>_<cluster>_<commit>.png`, in
 the current folder. The benchmark results need MPI-only runs, as the reference.
 
 Options:
@@ -25,13 +25,13 @@ Options:
 From a Python script:
 
 ```python
-import speedup_heatmap
-speedup_heatmap.plot(results_dir, resos='all', outdir='figures', timer='total')
+import openmp_configs
+openmp_configs.plot(results_dir, resos='all', outdir='figures', timer='total')
 ```
 
 ## Example
 
-![Speedup heatmap, sedov 1024 on Leonardo](images/heatmap_sedov_1024_leonardo_f5b7b39b.png)
+![Speedup heatmap, sedov 1024 on Leonardo](images/openmp_configs_sedov_1024_leonardo_f5b7b39b.png)
 
 ## What it shows
 

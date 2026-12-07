@@ -118,7 +118,7 @@ configuration (64×2 on 8 nodes, 16×8 on 64 nodes) keeps 77%.
 
 Note that each curve is relative to its own start. So the blue curve shows how well the best
 configuration *scales*, not how much faster it is than MPI-only; for that, see example 2 or the
-[speedup figure](speedup.md).
+[speedup figure](openmp_speedup.md).
 
 ## Example 2: all MPI+OMP configurations, with common reference
 
@@ -137,7 +137,7 @@ weak_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
 
 This figure uses the same data as example 1 but now shows the behaviour of each MPI×OMP
 configuration separately. It shows one line per configuration, colors as in the
-[speedup figure](speedup.md), with simple circles as markers. With the default `--markers config`,
+[speedup figure](openmp_speedup.md), with simple circles as markers. With the default `--markers config`,
 each gets its own marker shape.
 
 Here all curves are relative to the time of MPI-only at the start of the series (using
@@ -274,4 +274,4 @@ example 6 comes from running with the number of threads chosen for the multigrid
   smaller one on fewer nodes.
 - As for strong scaling, each curve is relative to its own start by default. A best configuration
   with a lower efficiency than MPI-only can still be faster at every point, if it starts lower;
-  compare the times with `--reference common` or with the [speedup figure](speedup.md).
+  compare the times with `--reference common` or with the [speedup figure](openmp_speedup.md).

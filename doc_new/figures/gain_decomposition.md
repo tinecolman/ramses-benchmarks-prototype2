@@ -1,6 +1,6 @@
 # Analysis: gain decomposition
 
-This figure explains the [speedup](speedup.md) of the fastest hybrid configuration: it splits the
+This figure explains the [speedup](openmp_speedup.md) of the fastest hybrid configuration: it splits the
 time saved with respect to MPI-only into the contributions of the modules of the code. It shows
 which modules make the gain, and which ones eat part of it.
 

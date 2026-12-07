@@ -28,13 +28,13 @@ the runs filling the whole node are compared. Repeats more than 15% slower than
 the fastest one are left out (gather/timings.py, remove_outliers).
 
 The benchmark results are given by their folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
-wherever it is. From a report script: speedup.plot(results_dir, configs='all', ...), or
-speedup.plot([results_dir1, results_dir2], ...) for a comparison.
+wherever it is. From a report script: openmp_speedup.plot(results_dir, configs='all', ...), or
+openmp_speedup.plot([results_dir1, results_dir2], ...) for a comparison.
 
 Examples (from any folder):
-    python openmp/speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/speedup.py <results folder> -r 1024 --configs all -o figures
-    python openmp/speedup.py <results folder 1> <results folder 2>
+    python openmp/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
+    python openmp/openmp_speedup.py <results folder> -r 1024 --configs all -o figures
+    python openmp/openmp_speedup.py <results folder 1> <results folder 2>
 '''
 
 import os
@@ -92,7 +92,7 @@ def load(results_dir, timer='total', runs=None):
         if len(speedups)>0:
             results[reso] = speedups
         else:
-            print(f'[speedup] no MPI-only and hybrid runs to compare at resolution {reso}')
+            print(f'[openmp speedup] no MPI-only and hybrid runs to compare at resolution {reso}')
     return results
 
 
@@ -149,7 +149,7 @@ def draw(ax, data, reso, config, colors, markers, select=None, labels=None):
     results_dirs = [d for d in data if reso in data[d] and folder_curves(data[d][reso], config, select_of(d))]
     for d in data:
         if d not in results_dirs:
-            print(f'[speedup] {os.path.basename(os.path.normpath(d))}: no {config_name(config)} runs, resolution {reso}')
+            print(f'[openmp speedup] {os.path.basename(os.path.normpath(d))}: no {config_name(config)} runs, resolution {reso}')
     compare = len(data)>1 or labels is not None
     if compare and labels is None:
         differ, same = differing_fields(list(data))
@@ -245,7 +245,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
     check_timers(timers, results_dirs, config)
     data, select, labels = figure_data(results_dirs, timers, config, best_for, runs, load)
     for d in [d for d, results in data.items() if not results]:
-        print('[speedup] no data in', d)
+        print('[openmp speedup] no data in', d)
         del data[d]
     if not data:
         return []
@@ -263,15 +263,15 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
             [{c for kind, s, configs in folder_curves(speedups, config) for c in configs.values()}
              for results in data.values() for speedups in results.values()])
         if style_markers is None and markers=='config':
-            print('[speedup] drawn with circles')
+            print('[openmp speedup] drawn with circles')
     point_markers = style_markers if markers=='config' else None
-    kind = figure_kind(config, compare, True, 'own', prefix='speedup') + best_for_suffix(timers, config, best_for)
+    kind = figure_kind(config, compare, True, 'own', prefix='openmp_speedup') + best_for_suffix(timers, config, best_for)
 
     available = sorted({reso for results in data.values() for reso in results}, key=lambda r: (not r.isdigit(), int(r) if r.isdigit() else r))
     fig_names = []
     for reso in choose_resolutions(available, resos):
         if reso not in available:
-            print(f'[speedup] no data for resolution {reso}, available: {" ".join(available)}')
+            print(f'[openmp speedup] no data for resolution {reso}, available: {" ".join(available)}')
             continue
         fig, ax = plt.subplots(figsize=(4.5, 4.5))
         nodes, values, handles, title, shown = draw(ax, data, reso, config, colors, point_markers,
