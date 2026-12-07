@@ -27,6 +27,7 @@ The script has three main uses, illustrated in the examples below:
 - [Example 3: comparison of clusters](#example-3-comparison-of-clusters)
 - [Example 4: several timers](#example-4-several-timers)
 - [Example 5: several timers, best configuration per timer](#example-5-several-timers-best-configuration-per-timer)
+- [In a multi-panel figure](#in-a-multi-panel-figure)
 - [How to interpret speedup figures](#how-to-interpret-speedup-figures)
 
 
@@ -56,6 +57,7 @@ demonstrate the combinations that are useful.
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
 | `-o` | current folder | Folder for the figures. |
 | `-t` | total time | One or more timers instead of the total time: timer names, modules (e.g. `'particles - book keeping'`) or sums of timers (`'label=timer a+timer b'`), see [working with timers](timers.md). Several timers: one folder only, one curve per timer, not with `--configs all`. |
+| `--modules` | off | Adds the modules of the setup and `other` to the timers: a shortcut for `-t total <modules> other`, see [working with timers](timers.md#the-modules-of-a-setup---modules). |
 | `--best-for` | `total` | With `--configs best` and a timer: `total`, the configuration fastest for the total time; `timer`, the configuration fastest for every timer. See [working with timers](timers.md#best-configuration-for-the-total-time-or-for-every-timer). |
 
 From a Python script, with the same options (one folder, or a list of folders):
@@ -148,22 +150,23 @@ too many, circles are drawn.
 ## Example 4: several timers
 
 ```bash
-python openmp/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
-    -t total 'poisson - phi multigrid' 'poisson - rho' 'particles - update' 'particles - book keeping'
+python openmp/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --modules
 ```
 
 ```python
 openmp_speedup.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
-             timer=['total', 'poisson - phi multigrid', 'poisson - rho',
-                    'particles - update', 'particles - book keeping'])
+             timer=['total', 'modules'])
 ```
 
-![Speedup of the total time and four timers, best configuration for the total time, cosmo on LUMI](images/openmp_speedup_best_total+poisson-phi-multigrid+poisson-rho+particles-update+particles-book-keeping_cosmo_1024_lumi_f5b7b39b.png)
+![Speedup of the total time and the modules, best configuration for the total time, cosmo on LUMI](images/openmp_speedup_best_total+modules_cosmo_1024_lumi_f5b7b39b.png)
 
-This example is similar to example 1, but shows the speedup of every timer, S = t<sub>MPI-only</sub> / t<sub>hybrid</sub>
-for that timer, one curve each: two timers of the gravity solver and two modules of the particles
-(sums of timers). See [working with timers](timers.md) for the names, the sums of timers, the
-colors and the restrictions.
+This example is similar to example 1, but shows the speedup of every module of the code,
+S = t<sub>MPI-only</sub> / t<sub>hybrid</sub> for that module, one curve each. `--modules` adds the
+modules of the setup and `other` (the rest of the time) to the total time: the modules of the
+[time per module](timer_breakdown.md) figure. To choose the timers yourself, list them with `-t`,
+as in example 5; see [working with timers](timers.md) for the names, the sums of timers, the
+colors and the restrictions. For timers that are not modules, see
+[the timers of a module](timers.md#example-the-timers-of-a-module).
 
 By default (`--best-for total`), every timer is shown on the configuration that is the fastest for
 the total time: the run you would choose. In the example, the multigrid solver gains more than the
@@ -196,6 +199,49 @@ configuration (mostly 128×1), and gains from 64 nodes on with 64×2: in example
 because the run uses more threads, chosen for the multigrid solver. `poisson - rho` stays below 1
 up to 64 nodes even on its best configuration: no number of threads makes it faster than
 MPI-only.
+
+## In a multi-panel figure
+
+The best configuration for three clusters in one panel, one panel per setup (see
+[making multi-panel figures](multiplots.md) for the setup of the script):
+
+```python
+from matplotlib import pyplot as plt
+import openmp_speedup
+from results import CLUSTER_LABELS
+from style import results_styles, add_config_legend, set_nodes_axis, save_figure
+
+ARCHIVE = f'{BENCH_ARCHIVE}/RAMSES_bench_SPACE-v1.0'
+clusters = {'marenostrum': 'tab:blue', 'lumi': 'tab:orange', 'leonardo': 'tab:green'}
+setups = ['sedov', 'cosmo']
+
+# load first: the markers of the configurations must be the same in all panels
+data = {(setup, cluster): openmp_speedup.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_{cluster}_{setup}')['1024']
+        for setup in setups for cluster in clusters}
+# markers for the configurations on the best curves (there are not enough marker shapes for all)
+markers, core_configs, _ = results_styles([openmp_speedup.best_config(speedups)[2] for speedups in data.values()])
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.5), sharey=True)
+for ax, setup in zip(axes, setups):
+    plotted = []
+    for cluster, color in clusters.items():
+        nodes, values = openmp_speedup.draw_best(ax, data[(setup, cluster)], markers, color=color)
+        ax.plot([], [], color=color, label=CLUSTER_LABELS.get(cluster, cluster))   # legend entry without marker
+        plotted += nodes
+    ax.axhline(1, color='lightgrey', zorder=0)
+    set_nodes_axis(ax, set(plotted))
+    ax.set_title(f'{setup} 1024')
+axes[0].set_ylabel('speedup w.r.t. MPI-only')
+axes[0].legend(loc='upper left', fontsize=8)
+legend = add_config_legend(axes[1], core_configs, markers, loc='upper left', bbox_to_anchor=(1.02, 1))
+save_figure(fig, 'multiplot_best_speedup_1024.png', extra_artists=[legend])
+```
+
+![Best speedup of sedov and cosmo 1024 on three clusters](images/multiplot_best_speedup_1024.png)
+
+All data is loaded before drawing, so that the markers of the configurations are chosen once for
+all panels (`results_styles`), and the legend of the configurations is valid for the whole
+figure. `save_figure` keeps the legend outside the axes in the saved image (`extra_artists`).
 
 ## How to interpret speedup figures
 

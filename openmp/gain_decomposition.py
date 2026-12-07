@@ -9,7 +9,9 @@ the MPI-only total time, so that the contributions add up to the net gain
 stacked upwards and the losses downwards from zero. The axis on the right gives the
 speedup S = t_MPI/t_hybrid corresponding to a net gain.
 
-The modules, their timer groups, labels and colors are those of timer_breakdown.py.
+The modules, their timer groups, labels and colors are those of timer_breakdown.py. With -t,
+the given timers are shown instead (other groupings of the timers, or a subset), and 'other' is
+the rest of the total time, so that the contributions still add up to the net gain.
 Only the runs filling the whole node are used. Repeats more than 15% slower than the
 fastest one are left out (gather/timings.py, remove_outliers), see timer_breakdown.py.
 
@@ -19,6 +21,8 @@ wherever it is. From a report script: gain_decomposition.plot(results_dir, ...).
 Examples (from any folder):
     python openmp/gain_decomposition.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
     python openmp/gain_decomposition.py <results folder> -r all --exclude-threads 64 128 -o figures
+    python openmp/gain_decomposition.py <results folder> -t 'gravity=poisson - phi multigrid+poisson - rho' \
+        'particles=particles - update+particles - book keeping'
 
 Ported from visu/omp_gain_decomposition.py (one panel of it).
 '''
@@ -33,8 +37,9 @@ import matplotlib.ticker as mticker
 
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
-from results import (parse_results_dir, choose_resolutions, results_title, figure_name,  # noqa: E402
-                  add_results_arguments)
+from results import (load_results, resolutions, parse_results_dir, choose_resolutions, results_title,  # noqa: E402
+                     figure_name, add_results_arguments, timer_arguments)
+from timings import config_times, timer_specs, Other  # noqa: E402
 from style import assign_config_markers, add_config_legend, marker_size, save_figure  # noqa: E402
 import timer_breakdown  # noqa: E402
 from timer_breakdown import setup_modules, module_names, best_hybrid_configs, STYLE  # noqa: E402
@@ -60,12 +65,40 @@ def decompose(times, excluded_threads=()):
     return nodes, configs, net, gains
 
 
+''' Times of the given timers ({label: timer}, timings.timer_specs) at one resolution, in the
+    format of timer_breakdown.config_module_times: {config: {nodes: {label: time, 'other': time,
+    'total': time}}}. 'other' is the rest of the total time (unless a timer is already Other), so
+    that the timers add up to the total. '''
+def config_timer_times(runs, reso, timers):
+    total = config_times(runs, reso)
+    values = {label: config_times(runs, reso, timer) for label, timer in timers.items() if timer!='total'}
+    add_other = not any(isinstance(timer, Other) for timer in timers.values())
+    times = {}
+    for config, nodes_times in total.items():
+        for nnodes, t in nodes_times.items():
+            point = {label: values[label].get(config, {}).get(nnodes, 0.) for label in values}
+            if add_other:
+                point['other'] = t-sum(point.values())
+            point['total'] = t
+            times.setdefault(config, {})[nnodes] = point
+    return times
+
+
 ''' Gain decomposition of all resolutions of the benchmark results: {reso: decompose(...)}
     (resolutions without MPI-only and hybrid runs on the same number of nodes are left out).
+    timers: None for the modules of the setup (timer_breakdown.py), or {label: timer}
+    (timings.timer_specs), with 'other' the rest of the total time.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
-def load(results_dir, runs=None, excluded_threads=()):
+def load(results_dir, runs=None, excluded_threads=(), timers=None):
     results = {}
-    for reso, times in timer_breakdown.load(results_dir, runs).items():
+    if timers is None:
+        loaded = timer_breakdown.load(results_dir, runs)
+    else:
+        data = runs if runs is not None else load_results(results_dir)
+        loaded = {reso: config_timer_times(data, reso, timers) for reso in resolutions(data)}
+    for reso, times in loaded.items():
+        if len(times)==0:
+            continue
         result = decompose(times, excluded_threads)
         if len(result[0])>0:
             results[reso] = result
@@ -140,14 +173,27 @@ def set_gain_axes(ax, low, high, right_ax=None, tick_size=7.5):
 ''' Gain decomposition figures of the benchmark results, one per resolution (resos: list, ['all'] for
     all of the benchmark results, None for the default one, see results.choose_resolutions), written to
     outdir. The configurations with a number of threads in excluded_threads are left
-    out. Returns the file names.
+    out. timer: None (or 'total', 'modules') for the modules of the setup, otherwise the timers to
+    show (see timings.timer_specs), with 'other' the rest of the total time.
+    Returns the file names.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
-def plot(results_dir, resos=None, outdir='.', runs=None, excluded_threads=()):
-    results = load(results_dir, runs, excluded_threads)
+def plot(results_dir, resos=None, outdir='.', runs=None, excluded_threads=(), timer=None):
+    setup = parse_results_dir(results_dir)['setup']
+    texts = [] if timer is None else ([timer] if isinstance(timer, str) else list(timer))
+    texts = [text for text in texts if text not in ('total', 'modules')] if not isinstance(timer, dict) else timer
+    timers = timer_specs(texts, setup) if len(texts)>0 else None
+    results = load(results_dir, runs, excluded_threads, timers)
     if len(results)==0:
         print('[gain decomposition] no data in', results_dir)
         return []
-    labels, colors = timer_breakdown.module_labels_colors(setup_modules(parse_results_dir(results_dir)['setup']))
+    if timers is None:
+        labels, colors = timer_breakdown.module_labels_colors(setup_modules(setup))
+    else:
+        from strong_scaling import timer_labels
+        styles = timer_labels(timers)
+        labels = {label: styles[label][0] for label in timers}
+        colors = {label: styles[label][1] for label in timers}
+        labels['other'], colors['other'] = 'other', timer_breakdown.OTHER_COLOR
     # the same marker for a configuration in the figures of all resolutions
     markers, core_configs = assign_config_markers([result[1] for result in results.values()])
     if markers is None:
@@ -178,7 +224,8 @@ def plot(results_dir, resos=None, outdir='.', runs=None, excluded_threads=()):
                                                    if any(c in shown for c in group)},
                                              markers, loc='lower left', frameon=False,
                                              bbox_to_anchor=(1.02, 0.1)))
-            fig_name = figure_name(results_dir, 'gain_decomposition', reso, outdir=outdir)
+            fig_name = figure_name(results_dir, 'gain_decomposition', reso,
+                                   'total' if timers is None else '+'.join(timers), outdir)
             save_figure(fig, fig_name, legends)
         fig_names.append(fig_name)
     return fig_names
@@ -190,10 +237,11 @@ if __name__ == '__main__':
     # keeping its line breaks (RawDescriptionHelpFormatter)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     # results_dir, -r/--resolutions and -o/--outdir, shared by the figures of the benchmark results
-    # (-t/--timer is also added, but has no meaning here: all modules are shown)
-    add_results_arguments(parser)
+    # and -t/--timer: the timers to show instead of the modules
+    add_results_arguments(parser, several_timers=True)
     parser.add_argument('--exclude-threads', nargs='+', type=int, default=[],
                         help='numbers of OpenMP threads to leave out, e.g. 64 128')
     args = parser.parse_args()
-    fig_names = plot(args.results_dir, args.resolutions, args.outdir, excluded_threads=args.exclude_threads)
+    fig_names = plot(args.results_dir, args.resolutions, args.outdir, excluded_threads=args.exclude_threads,
+                     timer=timer_arguments(args))
     sys.exit(0 if fig_names else 1)

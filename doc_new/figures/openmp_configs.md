@@ -65,7 +65,7 @@ openmp_configs.plot(results_dir, resos='all', outdir='figures', timer='total',
 ## Speedup per module
 
 ```bash
-python openmp/openmp_configs.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_leonardo_cosmo --modules
+python openmp/openmp_configs.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_leonardo_cosmo --modules --no-stars
 ```
 
 With `--modules`, the figure has one panel per module of the code, to show how each module responds
@@ -77,9 +77,9 @@ that lose; this figure separates them. The file name is
 
 - **One panel per module**, with the modules of the [time per module](timer_breakdown.md) figure,
   then `other` and the **total time** (bold title). All panels have the same rows and columns.
-- **Stars:** the fastest configurations for every module on its own. They show which
-  configuration suits a module best, which is often not the fastest one for the total time
-  (bold panel). Leave them out with `--no-stars`.
+- **Stars** (left out here with `--no-stars`): the fastest configurations for every module on its
+  own. They show which configuration suits a module best, which is often not the fastest one for
+  the total time (bold panel).
 - A timer missing from the log of the hybrid run (RAMSES leaves out timers that are too small)
   counts as 0 s, an infinite speedup, shown in the darkest teal.
 
@@ -105,3 +105,41 @@ module: here the total time, two gravity timers and the sum of the particle time
 configurations of 64 and 128 threads.
 
 ![Speedup of the total time and three timers, cosmo 1024 on LUMI](images/openmp_configs_total+poisson-rho+poisson-phi-multigrid+particles_cosmo_1024_lumi_f5b7b39b.png)
+
+## In a multi-panel figure
+
+The heatmaps of sedov 1024 on three clusters, side by side, with one colorbar (see
+[making multi-panel figures](multiplots.md) for the setup of the script):
+
+```python
+from matplotlib import pyplot as plt
+import openmp_configs
+from results import CLUSTER_LABELS
+from style import save_figure
+
+ARCHIVE = f'{BENCH_ARCHIVE}/RAMSES_bench_SPACE-v1.0'
+clusters = ['marenostrum', 'lumi', 'leonardo']
+
+fig, axes = plt.subplots(1, 3, figsize=(13, 3.5), layout='constrained')
+for ax, cluster in zip(axes, clusters):
+    times = openmp_configs.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_{cluster}_sedov')
+    image, ticks, labels = openmp_configs.draw(ax, times['1024'])
+    ax.set_title(CLUSTER_LABELS.get(cluster, cluster))
+for ax in axes[1:]:
+    ax.set_ylabel('')
+# one colorbar for all panels: the color scale is the same in all heatmaps
+cbar = fig.colorbar(image, ax=axes, pad=0.02, fraction=0.03)
+cbar.set_ticks(ticks, labels=labels)
+cbar.ax.minorticks_off()
+cbar.set_label('slower  |  faster than MPI-only')
+save_figure(fig, 'multiplot_heatmaps_sedov_1024.png')
+```
+
+![Speedup heatmaps of sedov 1024 on MareNostrum 5, LUMI and Leonardo](images/multiplot_heatmaps_sedov_1024.png)
+
+The clusters have different numbers of cores per node, and so different configurations: the
+panels do not share the y-axis.
+
+`draw` makes one heatmap with its stars and returns the image and the ticks of the colorbar. For
+panels that must share their rows and columns, e.g. several timers of one cluster, use
+`speedup_grids`, then `draw_grid` and `draw_stars` on every panel.

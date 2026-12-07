@@ -108,13 +108,72 @@ GROUP_TIMERS = {}
 for _timer, _module in TIMER_GROUPS.items():
     GROUP_TIMERS.setdefault(_module, []).append(_timer)
 
+# Modules shown separately per setup, as {module (timer or group of TIMER_GROUPS): label}, used
+# by the module figures and by --modules. Courant (only noticeable in sedov) and the AMR flagging
+# (small everywhere) are part of 'other'. Coarse levels is shown in all setups, since it grows
+# strongly with the number of MPI processes in galaxy. For a setup not listed, all timers are in
+# 'other'.
+SETUP_MODULES = {
+    'sedov': {
+        'hydro - godunov': 'hydro - godunov',
+        'hydro - communication': 'hydro - communication',
+        'hydro - state copy': 'hydro - state copy',
+        'coarse levels': 'amr - coarse levels',
+    },
+    'cosmo': {
+        'poisson - phi multigrid': 'gravity - multigrid',
+        'poisson - rho': 'gravity - rho (CIC)',
+        'particles - update': 'particles - update',
+        'particles - book keeping': 'particles - book keeping',
+        'coarse levels': 'amr - coarse levels',
+    },
+    'galaxy': {
+        'hydro - godunov': 'hydro - godunov',
+        'hydro - communication': 'hydro - communication',
+        'poisson - phi multigrid': 'gravity - multigrid',
+        'poisson - rho': 'gravity - rho (CIC)',
+        'particles - book keeping': 'particles - book keeping',
+        'refine': 'amr - refine',
+        'coarse levels': 'amr - coarse levels',
+        'load balance': 'load balance',
+    },
+}
+
+
+''' A module of SETUP_MODULES used as a timer (from 'modules', see timer_specs): a timer name,
+    marked so that the file names can say 'modules' instead of listing them all '''
+class ModuleTimer(str):
+    pass
+
+
+''' 'other' of the modules of a setup, as a timer: the sum of all timers that are not in the
+    given modules (after grouping with TIMER_GROUPS), as in the time per module figure '''
+class Other:
+    def __init__(self, modules):
+        self.modules = tuple(modules)
+
+    def __eq__(self, other):
+        return isinstance(other, Other) and other.modules==self.modules
+
+    def __hash__(self):
+        return hash(('other',)+self.modules)
+
+    def __repr__(self):
+        return 'other'
+
 
 ''' Time of a run (None if absent): its total time ('total'), the time of a timer (its name in
     the timer table of the log, e.g. 'poisson - phi multigrid'), of a module of TIMER_GROUPS
     (e.g. 'particles - book keeping'), or the sum of a list of these. A timer missing from the
     log counts as 0 in a sum (RAMSES leaves out the timers it did not use); the sum is None
-    only if all are missing. '''
+    only if all are missing. timer can also be Other, the sum of the timers outside some
+    modules (0 if there are none, None if the log has no timer table). '''
 def run_time(run, timer='total'):
+    if isinstance(timer, Other):
+        if len(run['timers'])==0:
+            return None
+        return sum(value for name, value in run['timers'].items()
+                   if TIMER_GROUPS.get(name, name) not in timer.modules)
     if timer=='total':
         return run['total']
     if isinstance(timer, str) and timer not in GROUP_TIMERS:
@@ -134,14 +193,36 @@ def parse_timer(text):
     return label.strip(), names[0] if len(names)==1 else names
 
 
+''' The modules of a setup as timers: {label: ModuleTimer}, then {'other': Other} '''
+def module_timers(setup):
+    modules = SETUP_MODULES.get(setup, {})
+    timers = {label: ModuleTimer(module) for module, label in modules.items()}
+    timers['other'] = Other(modules)
+    return timers
+
+
 ''' The timers of a figure as {label: timer} (timer as for run_time), from: a timer (text, see
     parse_timer), a list of timers (text), or a dict {label: timer name or list of timer names}
     (the list summed). E.g. {'total': 'total', 'multigrid': 'poisson - phi multigrid',
-    'particles update': ['particles - move', 'particles - synchro']}. '''
-def timer_specs(timer):
+    'particles update': ['particles - move', 'particles - synchro']}. The text 'modules' stands for
+    the modules of the setup and 'other' (module_timers; setup needed), as with --modules. '''
+def timer_specs(timer, setup=None):
     if isinstance(timer, dict):
-        return {label: value if isinstance(value, str) else list(value) for label, value in timer.items()}
-    return dict(parse_timer(text) for text in ([timer] if isinstance(timer, str) else timer))
+        return {label: value if isinstance(value, (str, Other)) else list(value) for label, value in timer.items()}
+    timers = {}
+    for text in ([timer] if isinstance(timer, str) else timer):
+        if text=='modules':
+            if setup is None:
+                raise ValueError("'modules' needs the setup of the benchmark results")
+            timers.update(module_timers(setup))
+        else:
+            timers.update([parse_timer(text)])
+    return timers
+
+
+''' Whether some timers ({label: timer}) come from 'modules' (module_timers) '''
+def has_modules(timers):
+    return any(isinstance(timer, (ModuleTimer, Other)) for timer in timers.values())
 
 
 ''' The only timer of a figure that takes one timer: (label, timer), see timer_specs; a

@@ -25,6 +25,7 @@ compared; it is up to you to make sure the comparison makes sense (the same clus
 - [How to make it](#how-to-make-it)
 - [Example 1: code improvements with/without OpenMP](#example-1-code-improvements-withwithout-openmp)
 - [Example 2: several timers](#example-2-several-timers)
+- [In a multi-panel figure](#in-a-multi-panel-figure)
 - [How to interpret version speedup figures](#how-to-interpret-version-speedup-figures)
 
 
@@ -49,6 +50,7 @@ that are useful.
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
 | `-o` | current folder | Folder for the figures. |
 | `-t` | total time | One or more timers instead of the total time, e.g. `-t 'hydro - godunov'`, modules or sums of timers, see [working with timers](timers.md). Several timers: one folder compared with the reference, one curve per timer, not with `--configs all`. Older versions can have other timer names: a sum can list the names of both versions. |
+| `--modules` | off | Adds the modules of the setup and `other` to the timers: a shortcut for `-t total <modules> other`, see [working with timers](timers.md#the-modules-of-a-setup---modules). |
 | `--best-for` | `total` | With `--configs best` and a timer: `total`, the configuration fastest for the total time; `timer`, the configuration fastest for every timer. See [working with timers](timers.md#best-configuration-for-the-total-time-or-for-every-timer). |
 
 From a Python script, with the same options (a list of folders, the reference first):
@@ -98,20 +100,23 @@ In the example, the 2026 version is faster than the 2024 version even with MPI-o
 python openmp/version_speedup.py \
     $ARCHIVE_DEV2024/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov \
     $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov \
-    -t 'hydro - godunov' 'hydro - communication'
+    --modules
 ```
 
 ```python
 version_speedup.plot([f'{ARCHIVE_DEV2024}/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov',
                       f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov'],
-                     timer=['hydro - godunov', 'hydro - communication'])
+                     timer=['total', 'modules'])
 ```
 
-![Speedup of f5b7b39b with respect to 7308417b of the Godunov solver and the hydro communication, sedov 1024 on MareNostrum 5](images/version_speedup_best_hydro-godunov+hydro-communication_sedov_1024_marenostrum_7308417b-f5b7b39b.png)
+![Speedup of f5b7b39b with respect to 7308417b of the total time and the modules, sedov 1024 on MareNostrum 5](images/version_speedup_best_total+modules_sedov_1024_marenostrum_7308417b-f5b7b39b.png)
 
-The same comparison as example 1, for two parts of the hydro solver instead of the total time: one
-color per timer, best (solid) and MPI-only (dashed) as in example 1.The `hydro - communication` module is
-the sum of the ghost zone exchanges (see [working with timers](timers.md)). Several timers need
+The same comparison as example 1, for the modules of the code as well as the total time: one
+color per timer, best (solid) and MPI-only (dashed) as in example 1. `--modules` adds the modules of
+the setup and `other` (the rest of the time) to the total time: the modules of the
+[time per module](timer_breakdown.md) figure. The `hydro - communication` module is
+the sum of the ghost zone exchanges (see [working with timers](timers.md)). To choose the timers
+yourself, list them with `-t`, e.g. `-t 'hydro - godunov' 'hydro - communication'`. Several timers need
 one folder compared with the reference. Both versions have the same timer names here; for
 versions with different timers, use sums of timers that list the names of both.
 
@@ -120,6 +125,73 @@ for the total time, in each version: MPI-only for 2024, 16×7 or 8×14 for 2026.
 
 In the example, the Godunov solver is 25 to 40% faster in the 2026 version, both with MPI-only and with OpenMP: this gain comes from optimisations in the solver code, not from OpenMP. Contrary, most of the speedup in the communication comes from OpenMP. With fewer MPI processes, there are fewer ghost zones to exchange.
 The gain of OpenMP in example 1 comes from the communication.
+
+
+## In a multi-panel figure
+
+The comparison of example 1 for sedov and cosmo on two clusters: one panel per setup, one color
+per cluster. `paired_curves` gives the curves of one folder compared with the reference; you
+draw them yourself. See [making multi-panel figures](multiplots.md) for the setup of the script.
+
+```python
+from matplotlib import pyplot as plt
+import matplotlib.lines as mlines
+import strong_scaling, version_speedup
+from results import CLUSTER_LABELS
+from style import results_styles, plot_config_markers, add_config_legend, set_nodes_axis, save_figure
+
+clusters = {'marenostrum': 'tab:blue', 'meluxina': 'tab:orange'}
+setups = ['sedov', 'cosmo']
+# the folder names without cluster and setup: reference, compared
+folders = {'marenostrum': ('benchmark_dev_2024-10-17_7308417b', 'benchmark_openmp_2026-10-14_f5b7b39b'),
+           'meluxina': ('benchmark_dev_2024-10-17_7308417b', 'benchmark_openmp_2026-05-20_e9846974')}
+
+# load first: the markers of the configurations must be the same in all panels
+curves = {}
+for setup in setups:
+    for cluster, (old, new) in folders.items():
+        ref_times = strong_scaling.load(f'{ARCHIVE_DEV2024}/{old}_{cluster}_{setup}')['1024']
+        times = strong_scaling.load(f'{ARCHIVE}/{new}_{cluster}_{setup}')['1024']
+        # [(kind, {nodes: speedup}, {nodes: config})], kind 'best' or 'mpi'
+        curves[(setup, cluster)] = version_speedup.paired_curves(ref_times, times, 'best')
+markers, core_configs, _ = results_styles([list(configs.values()) for entries in curves.values()
+                                           for kind, s, configs in entries])
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.5), sharey=True)
+for ax, setup in zip(axes, setups):
+    plotted = []
+    for cluster, color in clusters.items():
+        for kind, speedups, configs in curves[(setup, cluster)]:
+            nodes = sorted(speedups)
+            values = [speedups[n] for n in nodes]
+            ax.plot(nodes, values, color=color, ls='--' if kind=='mpi' else '-')
+            plot_config_markers(ax, nodes, values, [configs[n] for n in nodes], markers, color,
+                                0.6 if kind=='mpi' else 1.)
+            plotted += nodes
+    ax.axhline(1, color='lightgrey', zorder=0)
+    set_nodes_axis(ax, set(plotted))
+    ax.set_title(f'{setup} 1024')
+axes[0].set_ylabel('speedup SPACE-v1.0 w.r.t. dev2024-10')
+handles = [mlines.Line2D([], [], color=c, label=CLUSTER_LABELS[k]) for k, c in clusters.items()]
+handles += [mlines.Line2D([], [], color='grey', label='best configuration'),
+            mlines.Line2D([], [], color='grey', ls='--', label='MPI-only')]
+axes[0].legend(handles=handles, loc='upper left', fontsize=8)
+legend = add_config_legend(axes[1], core_configs, markers, loc='upper left', bbox_to_anchor=(1.02, 1))
+save_figure(fig, 'multiplot_version_speedup_1024.png', extra_artists=[legend])
+```
+
+![Speedup of SPACE-v1.0 with respect to dev2024-10, sedov and cosmo 1024 on MareNostrum 5 and MeluXina](images/multiplot_version_speedup_1024.png)
+
+The curves are those of example 1: best compared with best (solid), MPI-only compared with
+MPI-only (dashed, smaller markers). The markers of the configurations are chosen once from the
+curves of all panels (`results_styles`), so one legend of the configurations is valid for the
+whole figure. MareNostrum 5 and MeluXina have a different number of cores per node, hence two
+columns in that legend.
+
+The SPACE-v1.0 results of MeluXina are of an earlier commit (e9846974) than those of MareNostrum 5
+(f5b7b39b). In the figure, the gain of OpenMP (the gap between the solid and dashed lines) is
+largest for cosmo on 64 nodes, on both clusters. On MeluXina, MPI-only is the best configuration
+on most numbers of nodes for sedov.
 
 
 ## How to interpret version speedup figures

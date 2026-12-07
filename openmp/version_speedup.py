@@ -43,7 +43,7 @@ import matplotlib.lines as mlines
 
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
-from results import choose_resolutions, add_results_arguments  # noqa: E402
+from results import choose_resolutions, add_results_arguments, timer_arguments, parse_results_dir  # noqa: E402
 from timings import timer_specs  # noqa: E402
 from style import (results_styles, config_colors, config_handles, mpi_best_handles, save_figure,  # noqa: E402
                    MPI_COLOR, BEST_COLOR)
@@ -85,6 +85,27 @@ def paired_curves(ref_times, times, config, show_mpi=True, ref_select=None, sele
     return result
 
 
+''' Curves (strong_scaling.make_curve) of the entries of paired_curves. color and label: one
+    color and label for all curves (MPI-only told apart by its line style); None: the colors of
+    the configurations (colors: {config: color}; MPI-only black, best blue). '''
+def paired_entry_curves(entries, config, colors=None, color=None, label=None):
+    curves = []
+    for kind, speedups, configs in entries:
+        if color is not None:
+            curve_color, curve_label = color, label
+        elif kind=='best':
+            curve_color, curve_label = BEST_COLOR, 'best configuration'
+        else:
+            config_of = configs[min(configs)]
+            curve_color, curve_label = (MPI_COLOR if kind=='mpi' else colors[config_of]), config_name(config_of)
+        # the markers of MPI-only smaller next to the best curve
+        alone = len(entries)==1
+        scale = MPI_MARKER_SCALE if kind=='mpi' and config=='best' and not alone else 1.
+        curves.append(make_curve(curve_label, speedups, curve_color, configs, scale,
+                                 **curve_style(kind, config, alone)))
+    return curves
+
+
 ''' Curves of the figure at one resolution (strong_scaling.make_curve) and the legend of the
     curves: (curves, handles, title). data: {timer label: {results_dir: {reso: config_times}}},
     results_dirs the reference first; select: {results_dir: {reso: config_times}} choosing the
@@ -119,18 +140,8 @@ def figure_curves(data, results_dirs, reso, config, show_mpi, colors, markers, s
             print(f'[version speedup] {name}: no {config_name(config)} runs to compare with the reference, '
                   f'resolution {reso}')
             continue
-        for kind, speedups, configs in entries:
-            if grouped:
-                color, label = series_color, series_label
-            elif kind=='best':
-                color, label = BEST_COLOR, 'best configuration'
-            else:
-                config_of = configs[min(configs)]
-                color, label = (MPI_COLOR if kind=='mpi' else colors[config_of]), config_name(config_of)
-            # the markers of MPI-only smaller next to the best curve
-            alone = len(entries)==1
-            scale = MPI_MARKER_SCALE if kind=='mpi' and config=='best' and not alone else 1.
-            curves.append(make_curve(label, speedups, color, configs, scale, **curve_style(kind, config, alone)))
+        curves += paired_entry_curves(entries, config, colors, series_color if grouped else None,
+                                      series_label if grouped else None)
         if grouped:
             handles.append(mlines.Line2D([], [], color=series_color, label=series_label))
     title = None
@@ -146,6 +157,37 @@ def figure_curves(data, results_dirs, reso, config, show_mpi, colors, markers, s
         handles = config_handles(shown, markers or {}, colors, with_markers=markers is not None)
         title = 'MPI×OMP' if config=='all' else None
     return curves, handles, title
+
+
+#--------- One panel ----------------------------------------------------------------------------
+# For figures of several panels (see doc_new/figures/multiplots.md): draw the curves of one folder
+# compared with the reference at one resolution, possibly several in the same axes, then
+# finish_panel.
+
+''' Draw in ax the speedup of one benchmark results folder with respect to the reference at one
+    resolution (ref_times, times: config_times, e.g. load(results_dir)['1024']). Returns the
+    curves (for finish_panel), none if they have no runs in common.
+    config, show_mpi, color, label, markers: as in strong_scaling.draw.
+    ref_select, select: config_times of the total time choosing the best configuration of the
+    reference and of the folder, when the times are those of a timer. '''
+def draw(ax, ref_times, times, config='best', show_mpi=True, color=None, label=None, markers=None,
+         ref_select=None, select=None):
+    config = parse_config(config) if isinstance(config, str) else tuple(config)
+    entries = paired_curves(ref_times, times, config, show_mpi, ref_select, select)
+    all_configs = [list(ref_times), list(times)]
+    if markers=='config':
+        markers = results_styles(all_configs)[0]
+    curves = paired_entry_curves(entries, config, config_colors(all_configs), color, label)
+    draw_curves(ax, None, curves, markers)
+    return curves
+
+
+''' Line at 1 (the reference) and axes of a panel (see openmp_speedup.finish_axes) after draw,
+    from all curves drawn in it (the lists returned by draw, joined) '''
+def finish_panel(ax, curves, ylabel='speedup w.r.t. the reference'):
+    curves = [curve for curve in curves if curve['speedups']]
+    finish_axes(ax, [n for curve in curves for n in curve['speedups']],
+                [s for curve in curves for s in curve['speedups'].values()], ylabel, REFERENCE_STYLE)
 
 
 ''' Version speedup figures, one per resolution (resos: list, ['all'] for all resolutions, None
@@ -168,7 +210,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
     if len(results_dirs)<2:
         raise ValueError('give the reference folder, then at least one folder to compare with it')
     config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
-    timers = timer_specs(timer)
+    timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
     if len(timers)>1 and len(results_dirs)>2:
         raise ValueError('several timers: one folder compared with the reference only')
     if len(timers)>1 and config=='all':
@@ -246,7 +288,7 @@ if __name__ == '__main__':
     parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
     args = parser.parse_args()
     try:
-        fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, args.timer,
+        fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, timer_arguments(args),
                          show_mpi=not args.no_mpi, markers=args.markers, best_for=args.best_for)
     except ValueError as error:
         parser.error(str(error))

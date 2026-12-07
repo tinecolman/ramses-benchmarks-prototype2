@@ -12,6 +12,7 @@ To compare two versions in detail, as a function of the number of nodes, use the
 - [How to make it](#how-to-make-it)
 - [Example 1: half-yearly updates during the SPACE project](#example-1-half-yearly-updates-during-the-space-project)
 - [Example 2: Custom labels](#example-2-custom-labels)
+- [In a multi-panel figure](#in-a-multi-panel-figure)
 
 
 ## How to make it
@@ -116,3 +117,70 @@ SPACE (SPACE-v1.0), with custom labels (`--labels`). The markers show the MPI x 
 A number of nodes the first version was not run on has no speedup line
   (and no guideline): it only appears in the top panel.
 The run on 128 nodes exists for SPACE-final only, so it is a single point in the top panel, without a speedup.
+
+
+## In a multi-panel figure
+
+A grid of setups and clusters, every panel the evolution over the versions, like the old EuroHPC
+dashboard (`analysis/eurohpc_dashboard.py`). `evolution_lines` gives the lines of one cluster and
+setup, `draw` draws them in a time and a speedup panel. See
+[making multi-panel figures](multiplots.md) for the setup of the script.
+
+```python
+import glob
+import matplotlib.colors as mcolors
+from matplotlib import pyplot as plt
+import strong_scaling, version_evolution
+from results import CLUSTER_LABELS
+from style import save_figure
+
+versions = ['dev2024-10', 'dev2025-10', '2026.05', 'SPACE-v1.0']
+clusters = ['marenostrum', 'meluxina']
+setups = ['sedov', 'cosmo']
+
+# one load per version, {} for a version without results: it is left out of the lines
+def load_versions(cluster, setup):
+    data = []
+    for version in versions:
+        found = glob.glob(f'{BENCH_ARCHIVE}/RAMSES_bench_{version}/benchmark_*_{cluster}_{setup}')
+        data.append(strong_scaling.load(found[0]) if found else {})
+    return data
+
+lines = {(setup, cluster): version_evolution.evolution_lines(load_versions(cluster, setup), None, '1024', 'best',
+                                                             show_mpi=False)
+         for setup in setups for cluster in clusters}
+# the same color for a number of nodes in all panels
+nodes = sorted({n for panel in lines.values() for n, kind in panel})
+norm = mcolors.LogNorm(vmin=min(nodes), vmax=max(nodes))
+colors = {n: plt.get_cmap(version_evolution.NODES_CMAP)(norm(n)) for n in nodes}
+
+# per setup a row of time panels and a row of speedup panels, an empty row between the setups
+fig, grid = plt.subplots(5, len(clusters), figsize=(10, 9.5), sharex=True,
+                         gridspec_kw={'height_ratios': [1, 0.7, 0.3, 1, 0.7], 'hspace': 0.1, 'wspace': 0.2})
+for row, setup in zip([0, 3], setups):
+    for col, cluster in enumerate(clusters):
+        ax, ax_s = grid[row, col], grid[row+1, col]
+        times, speedups = version_evolution.draw(ax, ax_s, lines[(setup, cluster)], 'best', colors, None)
+        version_evolution.finish_axes(ax, ax_s, versions, times, speedups, 'speedup')
+        ax.set_title(f'{setup} 1024 – {CLUSTER_LABELS[cluster]}')
+for ax in grid[2]:
+    ax.set_visible(False)
+for ax in grid[:, 1]:
+    ax.set_ylabel('')
+# one legend right of all panels
+handles = [plt.Line2D([], [], color=colors[n], label=str(n)) for n in nodes]
+legend = grid[0, 1].legend(handles=handles, title='nodes', loc='upper left', bbox_to_anchor=(1.02, 1),
+                           fontsize=8, title_fontsize=8)
+save_figure(fig, 'multiplot_version_evolution_1024.png', extra_artists=[legend])
+```
+
+![Evolution of sedov and cosmo 1024 on MareNostrum 5 and MeluXina over four versions](images/multiplot_version_evolution_1024.png)
+
+The versions are the same on all horizontal axes. A version without results for a cluster and
+setup gets an empty dict: it is left out, and the lines go straight from the version before to
+the version after. Here MareNostrum 5 and MeluXina have no cosmo results of dev2025-10 (only of
+another toolchain), and MareNostrum 5 has no sedov run on 64 nodes in dev2025-10.
+
+The colors of the numbers of nodes are chosen once for all panels, so one legend is enough.
+The MPI-only lines are left out (`show_mpi=False`) and the points are circles (`markers=None`) to
+keep the panels readable. The speedup is with respect to dev2024-10, the first version.

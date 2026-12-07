@@ -46,7 +46,7 @@ import matplotlib.lines as mlines
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 from results import (load_results, resolutions, choose_resolutions, results_title, figure_name,  # noqa: E402
-                     add_results_arguments)
+                     add_results_arguments, timer_arguments, parse_results_dir)
 from timings import config_times, is_mpi_only, timer_specs  # noqa: E402
 from style import (results_styles, config_colors, plot_config_markers, add_config_legend, config_handles,  # noqa: E402
                    save_figure, set_nodes_axis, set_log_speedup_ticks, pad_limits, config_label,
@@ -241,7 +241,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
     config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
     if config=='mpi':
         raise ValueError('configuration mpi: MPI-only is the reference (speedup 1), use best, all or MPIxOMP')
-    timers = timer_specs(timer)
+    timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
     check_timers(timers, results_dirs, config)
     data, select, labels = figure_data(results_dirs, timers, config, best_for, runs, load)
     for d in [d for d, results in data.items() if not results]:
@@ -316,7 +316,7 @@ if __name__ == '__main__':
     parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
     args = parser.parse_args()
     try:
-        fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, args.timer,
+        fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, timer_arguments(args),
                          markers=args.markers, best_for=args.best_for)
     except ValueError as error:
         parser.error(str(error))

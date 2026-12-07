@@ -27,6 +27,7 @@ The script has three main uses, illustrated in the examples below:
 - [Example 5: comparison of clusters](#example-5-comparison-of-clusters)
 - [Example 6: several timers](#example-6-several-timers)
 - [Example 7: several timers, best configuration per timer](#example-7-several-timers-best-configuration-per-timer)
+- [In a multi-panel figure](#in-a-multi-panel-figure)
 - [How to interpret strong scaling figures](#how-to-interpret-strong-scaling-figures)
 
 
@@ -60,6 +61,7 @@ that are useful.
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
 | `-o` | current folder | Folder for the figures. |
 | `-t` | total time | One or more timers instead of the total time: timer names, modules (e.g. `'particles - book keeping'`) or sums of timers (`'label=timer a+timer b'`), see [working with timers](timers.md). Several timers: one folder only, one curve per timer, not with `--configs all`. |
+| `--modules` | off | Adds the modules of the setup and `other` to the timers: a shortcut for `-t total <modules> other`, see [working with timers](timers.md#the-modules-of-a-setup---modules). |
 | `--best-for` | `total` | With `--configs best` and a timer: `total`, the configuration fastest for the total time; `timer`, the configuration fastest for every timer. See [working with timers](timers.md#best-configuration-for-the-total-time-or-for-every-timer). |
 
 From a Python script, with the same options (one folder, or a list of folders):
@@ -219,7 +221,8 @@ strong_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo'
 This example is similar to example 1, but shows several timers, one curve each: two timers of the
 gravity solver and two modules of the particles (sums of timers). See
 [working with timers](timers.md) for the names, the sums of timers, the colors and the
-restrictions. `--no-mpi` leaves out the MPI-only curve of every timer, which would double the
+restrictions. For timers that are not modules, see
+[the timers of a module](timers.md#example-the-timers-of-a-module). `--no-mpi` leaves out the MPI-only curve of every timer, which would double the
 number of curves.
 
 By default (`--best-for total`), every timer is shown on the configuration that is the fastest for
@@ -232,25 +235,87 @@ from 1 to 2 nodes, where the best configuration changes from MPI-only to 32×4. 
 
 ```bash
 python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
-    -t total 'poisson - phi multigrid' 'poisson - rho' 'particles - update' 'particles - book keeping' \
-    --no-mpi --best-for timer
+    --modules --no-mpi --best-for timer
 ```
 
 ```python
 strong_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
-                    timer=['total', 'poisson - phi multigrid', 'poisson - rho',
-                           'particles - update', 'particles - book keeping'],
+                    timer=['total', 'modules'],
                     show_mpi=False,
                     best_for='timer')
 ```
 
-![Strong scaling of the total time and four timers, best configuration per timer, cosmo on LUMI](images/strong_best_nompi_besttimer_total+poisson-phi-multigrid+poisson-rho+particles-update+particles-book-keeping_cosmo_1024_lumi_f5b7b39b.png)
+![Strong scaling of the total time and the modules, best configuration per timer, cosmo on LUMI](images/strong_best_nompi_besttimer_total+modules_cosmo_1024_lumi_f5b7b39b.png)
 
-The same timers as in example 6, but now every one on the configuration that is the fastest *for that timer*, on every
-number of nodes (`--best-for timer`): the best each part of the code could do on its own.
+`--modules` adds the modules of the setup to the total time: the modules of the
+[time per module](timer_breakdown.md) figure, and `other` for the rest of the time. It is a shortcut
+for listing them with `-t` (see [working with timers](timers.md#the-modules-of-a-setup---modules)):
+the timers of example 6, plus `amr - coarse levels` and `other`. Every one is now shown on the
+configuration that is the fastest *for that timer*, on every number of nodes (`--best-for timer`):
+the best each part of the code could do on its own.
 
 In the example, `poisson - rho` and the particle book keeping are the fastest with MPI-only
 (crosses) up to 32 or 64 nodes, and then scale better than in example 6. This shows that these modules have significant overhead with OpenMP in their current implementation.
+
+## In a multi-panel figure
+
+A figure like the one of the paper: one panel per setup, the three clusters in every panel, with
+the best configuration and MPI-only. For the general setup of such a script (the Python path, the
+archive), see [making multi-panel figures](multiplots.md).
+
+```python
+from matplotlib import pyplot as plt
+import matplotlib.lines as mlines
+import matplotlib.ticker as mticker
+import strong_scaling
+from results import CLUSTER_LABELS
+from style import set_nodes_axis, save_figure
+
+ARCHIVE = f'{BENCH_ARCHIVE}/RAMSES_bench_SPACE-v1.0'
+clusters = {'marenostrum': 'tab:blue', 'lumi': 'tab:orange', 'leonardo': 'tab:green'}
+setups = [('sedov', '1024'), ('cosmo', '1024'), ('galaxy', 'highres')]
+
+fig, axes = plt.subplots(1, 3, figsize=(12, 3.8), sharey=True)
+for ax, (setup, reso) in zip(axes, setups):
+    plotted = []
+    for cluster, color in clusters.items():
+        times = strong_scaling.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_{cluster}_{setup}')[reso]
+        # MPI-only and the best configuration on every number of nodes
+        for kind, curve_times, configs in strong_scaling.folder_curves(times, 'best'):
+            speedups = strong_scaling.own_scaling(curve_times)
+            nodes = sorted(speedups)
+            style = dict(lw=1, ls='--', alpha=0.7) if kind=='mpi' else dict(lw=2)
+            ax.plot(nodes, [speedups[n] for n in nodes], color=color, marker='o', markersize=3, **style)
+            plotted += nodes
+    ax.plot([min(plotted), max(plotted)], [min(plotted), max(plotted)], color='lightgrey', zorder=0)   # ideal
+    set_nodes_axis(ax, set(plotted))
+    ax.set_yscale('log', base=2)
+    ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda value, pos: f'{value:g}'))   # 1, 2, 4, ...
+    ax.set_title(f'{setup} {reso}')
+axes[0].set_ylabel('strong scaling speedup')
+# one legend above the panels: the clusters (colors) and the curves (line styles)
+cluster_handles = [mlines.Line2D([], [], color=color, lw=2, label=CLUSTER_LABELS.get(cluster, cluster))
+                   for cluster, color in clusters.items()]
+style_handles = [mlines.Line2D([], [], color='grey', lw=2, label='best'),
+                 mlines.Line2D([], [], color='grey', lw=1, ls='--', label='MPI-only'),
+                 mlines.Line2D([], [], color='lightgrey', label='ideal')]
+legend = fig.legend(handles=cluster_handles+style_handles, loc='lower center', ncol=6,
+                    bbox_to_anchor=(0.5, 0.98), frameon=False)
+save_figure(fig, 'multiplot_strong_scaling_setups.png', extra_artists=[legend])
+```
+
+![Strong scaling of sedov 1024, cosmo 1024 and galaxy highres on three clusters, best configuration and MPI-only](images/multiplot_strong_scaling_setups.png)
+
+`strong_scaling` has no function that draws one panel: `load` gives the times of every
+configuration, `folder_curves(times, 'best')` chooses the curves (MPI-only first, then the best
+configuration), and `own_scaling` turns the times of a curve into the speedup relative to its own
+smallest number of nodes. The plotting itself is a plain `ax.plot`.
+
+The panels share the y-axis, as they all show the same quantity. The colors give the cluster and
+the line style the curve, so one legend above the panels is enough; `save_figure` keeps it in the
+saved image (`extra_artists`). As in the figure script, the best configuration can be MPI-only;
+the paper script (`studies/openmp-paper-2026/best_strong_scaling.py`) chooses it among the hybrid
+configurations only, and adds the efficiencies and one row per cluster.
 
 ## How to interpret strong scaling figures
 

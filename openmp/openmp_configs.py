@@ -278,22 +278,19 @@ def panels_figure(panels, labels, excluded_threads=(), stars=True):
 def plot(results_dir, resos=None, outdir='.', timer='total', runs=None, modules=False, excluded_threads=(),
          stars=True):
     runs = runs if runs is not None else load_results(results_dir)
+    # the modules of the setup and 'other' (gather/timings.py, module_timers), then the total time
+    timers = timer_specs(['modules', 'total'] if modules else timer, parse_results_dir(results_dir)['setup'])
+    loaded = {label: load(results_dir, spec, runs) for label, spec in timers.items()}
+    results = {}
+    for label, values in loaded.items():
+        for reso, times in values.items():
+            results.setdefault(reso, {})[label] = times
+    labels = {label: 'total time' if spec=='total' else label for label, spec in timers.items()}
+    only_total = list(timers.values())==['total']
     if modules:
-        results = load_modules(results_dir, runs)
-        labels = timer_breakdown.module_labels_colors(
-            timer_breakdown.setup_modules(parse_results_dir(results_dir)['setup']))[0]
-        labels['total'] = 'total time'
         kind, name_timer, title_timer = 'openmp_configs_modules', 'total', 'total'
     else:
-        timers = timer_specs(timer)
-        loaded = {label: load(results_dir, spec, runs) for label, spec in timers.items()}
-        results = {}
-        for label, values in loaded.items():
-            for reso, times in values.items():
-                results.setdefault(reso, {})[label] = times
-        labels = {label: 'total time' if spec=='total' else label for label, spec in timers.items()}
         kind = 'openmp_configs'
-        only_total = list(timers.values())==['total']
         name_timer = 'total' if only_total else '+'.join(timers)
         title_timer = next(iter(timers)) if len(timers)==1 and not only_total else 'total'
     if len(results)==0:
@@ -335,8 +332,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     # results_dir, -r/--resolutions, -o/--outdir and -t/--timer, shared by the figures of the benchmark results
     add_results_arguments(parser, several_timers=True)
-    parser.add_argument('--modules', action='store_true',
-                        help="one panel per module of the setup, 'other' and the total time (-t is then ignored)")
     parser.add_argument('--exclude-threads', nargs='+', type=int, default=[],
                         help='numbers of OpenMP threads to leave out, e.g. 1 64 128')
     parser.add_argument('--stars', action=argparse.BooleanOptionalAction, default=True,

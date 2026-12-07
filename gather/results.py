@@ -155,6 +155,12 @@ def figure_name(results_dir, kind, reso=None, timer='total', outdir='.'):
     (-r only if resolutions is set; default_resolutions='all' for a script plotting all
     resolutions by default, only changes the help text; several: one or more folders,
     results_dir is then a list; several_timers: one or more timers, timer is then a list) '''
+''' The timers given on the command line: -t, with 'modules' added for --modules '''
+def timer_arguments(args):
+    timers = list(args.timer) if not isinstance(args.timer, str) else [args.timer]
+    return timers+(['modules'] if getattr(args, 'modules', False) else [])
+
+
 def add_results_arguments(parser, resolutions=True, default_resolutions=None, several=False,
                           several_timers=False):
     if several:
@@ -173,6 +179,9 @@ def add_results_arguments(parser, resolutions=True, default_resolutions=None, se
                             help="timers to analyse, e.g. total 'poisson - phi multigrid' 'particles - book keeping'; "
                                  "a sum of timers as 'label=timer a+timer b' (default: total time; "
                                  "see doc_new/figures/timers.md)")
+        parser.add_argument('--modules', action='store_true',
+                            help="add the modules of the setup and 'other' to the timers (shortcut for "
+                                 "-t total modules, see doc_new/figures/timers.md)")
     else:
         parser.add_argument('-t', '--timer', default='total',
                             help="timer to analyse, e.g. 'poisson - phi multigrid'; a sum of timers as "

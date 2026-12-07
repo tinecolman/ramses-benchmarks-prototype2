@@ -55,6 +55,7 @@ import os
 import re
 import sys
 
+import numpy as np
 from matplotlib import pyplot as plt
 import matplotlib.lines as mlines
 import matplotlib.ticker as mticker
@@ -62,8 +63,8 @@ import matplotlib.ticker as mticker
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 from results import (load_results, resolutions, choose_resolutions, results_title, figure_name,  # noqa: E402
-                     parse_results_dir, add_results_arguments, CLUSTER_LABELS)
-from timings import config_times, best_time, is_mpi_only, timer_specs, TIMER_GROUPS  # noqa: E402
+                     parse_results_dir, add_results_arguments, timer_arguments, CLUSTER_LABELS)
+from timings import config_times, best_time, is_mpi_only, timer_specs, Other, ModuleTimer, TIMER_GROUPS  # noqa: E402
 from style import (results_styles, config_colors, add_config_legend, save_figure, set_nodes_axis,  # noqa: E402
                    config_handles, config_label, mpi_best_handles, plot_config_markers, annotate_point,
                    MPI_COLOR, BEST_COLOR)
@@ -93,6 +94,9 @@ BEST_FOR_HELP = ('with --configs best and a timer: total, the configuration fast
 ''' Strong scaling of a curve {nodes: time} with respect to its own smallest number
     of nodes n0: {nodes: n0 t(n0) / t(n)} '''
 def own_scaling(times):
+    # a timer at 0 s (not written in the log) cannot be the reference: the curve starts at the
+    # smallest number of nodes with a time
+    times = {n: t for n, t in times.items() if t>0} or times
     n0 = min(times)
     return {n: n0*times[n0]/t for n, t in times.items()}
 
@@ -155,6 +159,9 @@ def load(results_dir, timer='total', runs=None):
 # its markers relative to the default.
 
 def make_curve(label, speedups, color, configs=None, marker_scale=1., **style):
+    # a timer at 0 s (too small to be written in the log) gives an infinite or zero speedup:
+    # left out, it cannot be drawn on a log axis
+    speedups = {n: s for n, s in speedups.items() if np.isfinite(s) and s>0}
     return {'label': label, 'speedups': speedups, 'color': color, 'configs': configs,
             'marker_scale': marker_scale, 'style': style}
 
@@ -186,6 +193,10 @@ def own_efficiencies(speedups):
 def draw_curves(ax, ax_eff, curves, markers=None):
     all_nodes, all_values, all_efficiencies = [], [], []
     for curve in curves:
+        # a curve without finite values (e.g. a timer at 0 s on its first number of nodes)
+        if not curve['speedups']:
+            print(f"[strong scaling] no finite values for {curve['label']}, left out")
+            continue
         nodes = sorted(curve['speedups'])
         values = [curve['speedups'][n] for n in nodes]
         ax.plot(nodes, values, color=curve['color'], **curve['style'])
@@ -267,6 +278,28 @@ def curve_style(kind, config, alone=False):
     return {'lw': 1.2, 'alpha': 0.9}
 
 
+''' Curves (make_curve) of the entries of one folder (folder_curves), the values given by
+    values_of(times, ref_curve) (see figure_curves). color and label: one color and label for all
+    curves of the folder (a comparison, MPI-only told apart by its line style); None: the colors
+    of the configurations (colors: {config: color}; MPI-only black, best blue). '''
+def entry_curves(entries, config, values_of=speedups_of, ref_curve=None, colors=None, color=None, label=None):
+    curves = []
+    for kind, times, configs in entries:
+        if color is not None:
+            curve_color, curve_label = color, label
+        elif kind=='best':
+            curve_color, curve_label = BEST_COLOR, 'best configuration'
+        else:
+            config_of = configs[min(configs)]
+            curve_color, curve_label = MPI_COLOR if kind=='mpi' else colors[config_of], config_label(config_of)
+        # the markers of MPI-only smaller next to the best curve
+        alone = len(entries)==1
+        scale = MPI_MARKER_SCALE if kind=='mpi' and config=='best' and not alone else 1.
+        curves.append(make_curve(curve_label, values_of(times, ref_curve), curve_color, configs, scale,
+                                 **curve_style(kind, config, alone)))
+    return curves
+
+
 ''' Curves of the figure at one resolution, and the legends to draw (see draw_legends).
     data: {results_dir: {reso: config_times}}, in the order given. With one folder, the
     colors are those of the configurations (MPI-only black, best blue); with several, one
@@ -303,23 +336,14 @@ def figure_curves(data, reso, config, reference='own', show_mpi=True, colors=Non
     folders = {}
     for d in results_dirs:
         entries = folder_curves(data[d][reso], config, show_mpi, select_of(d))
-        for kind, times, configs in entries:
-            speedups = values_of(times, ref_curve)
-            if labels is not None:
-                label, color = labels[d]
-                folders[label] = color
-            elif compare:
-                color, label = cmap(position[d]), compare_label(d, differ)
-                folders[label] = color
-            elif kind=='best':
-                color, label = BEST_COLOR, 'best configuration'
-            else:
-                config_of = configs[min(configs)]
-                color, label = MPI_COLOR if kind=='mpi' else colors[config_of], config_label(config_of)
-            # the markers of MPI-only smaller next to the best curve
-            alone = len(entries)==1
-            scale = MPI_MARKER_SCALE if kind=='mpi' and config=='best' and not alone else 1.
-            curves.append(make_curve(label, speedups, color, configs, scale, **curve_style(kind, config, alone)))
+        color = label = None
+        if labels is not None:
+            label, color = labels[d]
+        elif compare:
+            color, label = cmap(position[d]), compare_label(d, differ)
+        if color is not None:
+            folders[label] = color
+        curves += entry_curves(entries, config, values_of, ref_curve, colors, color, label)
     if compare:
         # one line per folder, and the line style of MPI-only drawn for comparison
         handles = [mlines.Line2D([], [], color=color, label=label) for label, color in folders.items()]
@@ -421,9 +445,11 @@ def check_timers(timers, results_dirs, config):
     the time per module figure (timer_breakdown.MODULE_COLORS) its color, found from the label,
     the timer, or the module of all its timers (TIMER_GROUPS); None for the others '''
 def timer_color(label, timer):
-    from timer_breakdown import MODULE_COLORS
+    from timer_breakdown import MODULE_COLORS, OTHER_COLOR
     if timer=='total':
         return TOTAL_COLOR
+    if isinstance(timer, Other):
+        return OTHER_COLOR
     names = [timer] if isinstance(timer, str) else timer
     modules = {TIMER_GROUPS.get(name, name) for name in names}
     for candidate in [label] + names + (list(modules) if len(modules)==1 else []):
@@ -433,10 +459,19 @@ def timer_color(label, timer):
 
 
 ''' Labels and colors of the timers ({label: timer}, timings.timer_specs), {label: (label,
-    color)}: see timer_color, the others in the extra colors of the time per module figure '''
+    color)}: see timer_color, the others (and a color already used) in the extra colors of the
+    time per module figure '''
 def timer_labels(timers):
     from timer_breakdown import EXTRA_COLORS
     colors = {label: timer_color(label, timer) for label, timer in timers.items()}
+    # a color already taken by an earlier timer (e.g. a timer of a module shown with the
+    # module) goes to the extra colors
+    seen = set()
+    for label, color in colors.items():
+        if color in seen:
+            colors[label] = None
+        elif color is not None:
+            seen.add(color)
     unknown = [label for label, color in colors.items() if color is None]
     for i, label in enumerate(unknown):
         colors[label] = EXTRA_COLORS[i % len(EXTRA_COLORS)]
@@ -454,9 +489,17 @@ def timer_title(timers):
     return next(iter(timers)) if len(timers)==1 and not only_total(timers) else 'total'
 
 
-''' Timers in the file name: the labels joined by "+" ('total' for the total time only) '''
+''' Timers in the file name: the labels joined by "+" ('total' for the total time only), the
+    modules of --modules as 'modules' '''
 def timers_name(timers):
-    return 'total' if only_total(timers) else '+'.join(timers)
+    if only_total(timers):
+        return 'total'
+    labels = []
+    for label, timer in timers.items():
+        name = 'modules' if isinstance(timer, (ModuleTimer, Other)) else label
+        if name not in labels:
+            labels.append(name)
+    return '+'.join(labels)
 
 
 ''' Whether the best configuration is chosen for the total time instead of the timer(s): with
@@ -583,6 +626,47 @@ def finish_axes(ax, ax_eff, nodes, values, efficiencies, annotate=False):
     ax_eff.grid(axis='y', which='major', alpha=0.3)
 
 
+#--------- One panel ----------------------------------------------------------------------------
+# For figures of several panels (see doc_new/figures/multiplots.md): draw the curves of one folder
+# at one resolution in an axes, possibly several folders in the same axes, then finish_panel.
+
+''' Draw the strong scaling curves of one benchmark results folder at one resolution in ax
+    (times: config_times, e.g. load(results_dir)['1024']), and their efficiency in ax_eff if
+    given. Returns the curves (for finish_panel).
+    config: 'best', 'all', 'mpi' or a configuration, e.g. '16x7' or (16, 7) (see folder_curves);
+      show_mpi: with best and all, also MPI-only.
+    color, label: one color (and label) for all curves, e.g. one per cluster, MPI-only dashed
+      with best; None: the colors of the configurations (MPI-only black, best blue).
+    markers: None, circles; 'config', the marker of every point shows its configuration (the
+      markers of the configurations of times); or {config: marker}.
+    reference: 'own' or 'common' (see plot). select: config_times choosing the best
+    configuration (e.g. load(results_dir) of the total time when times are those of a timer). '''
+def draw(ax, times, config='best', ax_eff=None, show_mpi=True, color=None, label=None, markers=None,
+         reference='own', select=None, values_of=speedups_of):
+    config = parse_config(config) if isinstance(config, str) else tuple(config)
+    entries = folder_curves(times, config, show_mpi, select)
+    ref_curve = None if reference=='own' else reference_curve(times)
+    if markers=='config':
+        markers = results_styles([list(times)])[0]
+    curves = entry_curves(entries, config, values_of, ref_curve, config_colors([list(times)]), color, label)
+    draw_curves(ax, ax_eff, curves, markers)
+    return curves
+
+
+''' Ideal scaling and axes of a panel (see finish_axes) after draw, from all curves drawn in it
+    (the lists returned by draw, joined); annotate: the efficiency at the largest number of
+    nodes next to every curve '''
+def finish_panel(ax, curves, ax_eff=None, annotate=False):
+    curves = [curve for curve in curves if curve['speedups']]
+    nodes = [n for curve in curves for n in curve['speedups']]
+    values = [s for curve in curves for s in curve['speedups'].values()]
+    efficiencies = [e for curve in curves for e in own_efficiencies(curve['speedups']).values()]
+    if annotate:
+        annotate_efficiencies(ax, curves)
+    draw_ideal(ax, ax_eff, nodes)
+    finish_axes(ax, ax_eff, nodes, values, efficiencies, annotate)
+
+
 ''' Strong scaling figures of one or more benchmark results folders, one per resolution (resos:
     list, ['all'] for all resolutions, None for the default one, see
     results.choose_resolutions), written to outdir. Returns the file names.
@@ -611,12 +695,16 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
-    timers = timer_specs(timer)
+    timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
     check_timers(timers, results_dirs, config)
     data, select, labels = figure_data(results_dirs, timers, config, best_for, runs, load)
+    # a folder (or with several timers, a timer) without data is left out
     for d in [d for d, results in data.items() if not results]:
-        print('[strong scaling] no data in', d)
+        print('[strong scaling] no data in', d) if labels is None else print('[strong scaling] no data for timer', d)
         del data[d]
+        for other in (select, labels):
+            if other is not None:
+                other.pop(d, None)
     if not data:
         return []
     compare = len(data)>1 and labels is None
@@ -694,7 +782,7 @@ if __name__ == '__main__':
     parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
     args = parser.parse_args()
     try:
-        fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, args.timer,
+        fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, timer_arguments(args),
                          show_mpi=not args.no_mpi, reference=args.reference,
                          efficiency=not args.no_efficiency, annotate=args.annotate,
                          markers=args.markers, best_for=args.best_for)

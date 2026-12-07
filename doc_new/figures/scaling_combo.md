@@ -27,6 +27,7 @@ folder, and the figure shows one curve per resolution, for the configuration cho
 - [Example 1: best configuration](#example-1-best-configuration)
 - [Example 2: MPI-only to compare to best configuration](#example-2-mpi-only-to-compare-to-best-configuration)
 - [Example 3: more resolutions, with circle markers](#example-3-more-resolutions-with-circle-markers)
+- [In a multi-panel figure](#in-a-multi-panel-figure)
 - [How to interpret combined scaling figures](#how-to-interpret-combined-scaling-figures)
 
 
@@ -125,6 +126,60 @@ Sedov on LUMI has four resolutions, 256 to 2048, and more weak scaling series th
 
 In the example the scaling is excellent: the weak scaling series are almost flat and the strong scaling curves stay close to their ideal
 up to the largest numbers of nodes.
+
+## In a multi-panel figure
+
+The combined figure of cosmo, best configuration, on three clusters side by side. For the general
+setup of such a script (the Python path, the archive), see
+[making multi-panel figures](multiplots.md).
+
+```python
+from matplotlib import pyplot as plt
+import matplotlib.lines as mlines
+import scaling_combo
+from results import CLUSTER_LABELS
+from style import results_styles, add_config_legend, set_nodes_axis, save_figure
+
+ARCHIVE = f'{BENCH_ARCHIVE}/RAMSES_bench_SPACE-v1.0'
+clusters = ['marenostrum', 'lumi', 'leonardo']
+
+# load first: the colors of the resolutions and the markers must be the same in all panels
+curves = {}   # {cluster: {reso: {nodes: (time, config)}}}, of the best configuration
+for cluster in clusters:
+    times = scaling_combo.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_{cluster}_cosmo')
+    curves[cluster] = scaling_combo.curves(times, 'best')
+resos = sorted({reso for reso_curves in curves.values() for reso in reso_curves}, key=int)
+colors = {reso: plt.get_cmap(scaling_combo.CMAP)(0.9*i/(len(resos)-1)) for i, reso in enumerate(resos)}
+markers, core_configs, _ = results_styles([[c for t, c in curve.values()] for reso_curves in curves.values()
+                                           for curve in reso_curves.values()])
+
+fig, axes = plt.subplots(1, 3, figsize=(13, 4.2), sharey=True)
+for ax, cluster in zip(axes, clusters):
+    scaling_combo.draw(ax, curves[cluster], markers, colors)
+    set_nodes_axis(ax, {n for curve in curves[cluster].values() for n in curve})
+    ax.set_yscale('log')
+    ax.set_title(CLUSTER_LABELS.get(cluster, cluster))
+axes[0].set_ylabel('performance 1/t [1/s]')
+# one legend for the resolutions and the guide lines, one for the configurations
+handles = [mlines.Line2D([], [], color=color, lw=1.7, label=reso) for reso, color in colors.items()]
+handles += [mlines.Line2D([], [], color=scaling_combo.WEAK_COLOR, ls='--', label='weak scaling'),
+            mlines.Line2D([], [], color=scaling_combo.IDEAL_COLOR, ls=':', label='ideal')]
+legend = fig.legend(handles=handles, loc='lower center', ncol=len(handles), bbox_to_anchor=(0.5, 0.98),
+                    frameon=False)
+config_legend = add_config_legend(axes[-1], core_configs, markers, loc='upper left', bbox_to_anchor=(1.02, 1))
+save_figure(fig, 'multiplot_scaling_combo_cosmo.png', extra_artists=[legend, config_legend])
+```
+
+![Combined strong and weak scaling, best configuration, cosmo on MareNostrum 5, LUMI and Leonardo](images/multiplot_scaling_combo_cosmo.png)
+
+`curves(times, 'best')` gives the best curve of every resolution, and `draw` draws them, with the
+weak scaling series and the ideal lines, in the axes you give. All curves are made before drawing,
+so that the colors of the resolutions and the markers of the configurations (`results_styles`) are
+the same in all panels. The colors use the colormap of the figure script (`scaling_combo.CMAP`).
+
+The panels share the y-axis, so the performance of the clusters can be compared directly. The
+legend of the resolutions and guide lines is above the panels, that of the configurations right of
+the last panel; `save_figure` keeps both in the saved image (`extra_artists`).
 
 ## How to interpret combined scaling figures
 

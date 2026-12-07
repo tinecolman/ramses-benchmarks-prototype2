@@ -42,41 +42,14 @@ import matplotlib.lines as mlines
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 from results import (load_results, parse_results_dir, resolutions, choose_resolutions, results_title,  # noqa: E402
                   figure_name, add_results_arguments)
-from timings import select_full_node_runs, remove_outliers, run_label, TIMER_GROUPS  # noqa: E402
+from timings import select_full_node_runs, remove_outliers, run_label, TIMER_GROUPS, SETUP_MODULES  # noqa: E402
 from style import save_figure  # noqa: E402
 
 # Timers summed into one module (TIMER_GROUPS, {timer: module}) are defined in gather/timings.py,
 # so that every figure can use the modules as timers
 
-# Modules shown separately per setup, as {module (timer or group of TIMER_GROUPS): label}.
-# Courant (only noticeable in sedov) and the AMR flagging (small everywhere) are part of
-# 'other'. Coarse levels is shown in all setups, since it grows strongly with the number
-# of MPI processes in galaxy. For a setup not listed, all timers are in 'other'.
-SETUP_MODULES = {
-    'sedov': {
-        'hydro - godunov': 'hydro - godunov',
-        'hydro - communication': 'hydro - communication',
-        'hydro - state copy': 'hydro - state copy',
-        'coarse levels': 'amr - coarse levels',
-    },
-    'cosmo': {
-        'poisson - phi multigrid': 'gravity - multigrid',
-        'poisson - rho': 'gravity - rho (CIC)',
-        'particles - update': 'particles - update',
-        'particles - book keeping': 'particles - book keeping',
-        'coarse levels': 'amr - coarse levels',
-    },
-    'galaxy': {
-        'hydro - godunov': 'hydro - godunov',
-        'hydro - communication': 'hydro - communication',
-        'poisson - phi multigrid': 'gravity - multigrid',
-        'poisson - rho': 'gravity - rho (CIC)',
-        'particles - book keeping': 'particles - book keeping',
-        'refine': 'amr - refine',
-        'coarse levels': 'amr - coarse levels',
-        'load balance': 'load balance',
-    },
-}
+# Modules shown separately per setup (SETUP_MODULES, {setup: {module: label}}) are defined in
+# gather/timings.py, so that every figure can use them as timers (--modules)
 
 # Color of every module, the same in all setups. One hue per part of the code
 # (blue: hydro, green: gravity, orange: particles, yellow: AMR), dark for the main

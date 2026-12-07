@@ -85,6 +85,32 @@ The modules are defined in `TIMER_GROUPS` in `gather/timings.py`. A module added
 available in all figures.
 
 
+## The modules of a setup: `--modules`
+
+For every setup, a list of modules is predefined: the modules that take a noticeable part of the
+time in that setup, shown by the [time per module](timer_breakdown.md) figure. All other timers are
+summed into `other`.
+
+| Setup | Modules |
+|---|---|
+| sedov | `hydro - godunov`, `hydro - communication`, `hydro - state copy`, `coarse levels` |
+| cosmo | `poisson - phi multigrid`, `poisson - rho`, `particles - update`, `particles - book keeping`, `coarse levels` |
+| galaxy | `hydro - godunov`, `hydro - communication`, `poisson - phi multigrid`, `poisson - rho`, `particles - book keeping`, `refine`, `coarse levels`, `load balance` |
+
+`--modules` adds these modules and `other` to the timers of a figure, with the labels and colors
+of the time per module figure. With the default `-t total`, it is a shortcut for
+`-t total <the modules of the setup> other`. In Python, give `'modules'` in the list of timers,
+e.g. `timer=['total', 'modules']`. The file name then says `modules` instead of listing them.
+Examples: [speedup](openmp_speedup.md#example-4-several-timers),
+[strong scaling](strong_scaling.md#example-7-several-timers-best-configuration-per-timer),
+[weak scaling](weak_scaling.md#example-7-several-timers-best-configuration-per-timer),
+[version speedup](version_speedup.md#example-2-several-timers) and
+[OpenMP configurations](openmp_configs.md#speedup-per-module) (one panel per module).
+
+The lists are defined in `SETUP_MODULES` in `gather/timings.py`. For other timers than these
+modules, list them with `-t`, see [the timers of a module](#example-the-timers-of-a-module).
+
+
 ## Your own sums of timers
 
 On the command line, a sum of timers is written `'label=timer a+timer b'`: the label is the name
@@ -139,6 +165,34 @@ timers, one curve each: give several timers after `-t` (or a list or a dict in P
 - With `--configs best`, strong scaling, weak scaling and version speedup also draw the MPI-only
   curve of every timer: with more than two or three timers, leave it out with `--no-mpi`.
 
+### Example: the timers of a module
+
+To look inside a module, list its timers yourself with `-t`. Here the particle book keeping of
+cosmo and the three timers it sums, with strong scaling:
+
+```bash
+python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+    -t 'particles - book keeping' 'particles - make tree' 'particles - merge tree' 'particles - kill tree' \
+    --no-mpi
+```
+
+```python
+strong_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
+                    timer=['particles - book keeping', 'particles - make tree',
+                           'particles - merge tree', 'particles - kill tree'],
+                    show_mpi=False)
+```
+
+![Strong scaling of the particle book keeping and its timers, cosmo 1024 on LUMI](images/strong_best_nompi_particles-book-keeping+particles-make-tree+particles-merge-tree+particles-kill-tree_cosmo_1024_lumi_f5b7b39b.png)
+
+The module has the color of the time per module figure; its timers get the remaining colors.
+`particles - make tree` takes most of the time of the module and scales like it, while
+`particles - kill tree` scales poorly (about 10× on 128 nodes). `particles - merge tree` is in none of these
+logs (RAMSES leaves out the timers it did not use): it has no data and no curve. `particles - kill
+tree` is not written in the MPI-only runs on 1 node, the best configuration there: its curve starts
+at 2 nodes. The same works in every figure that takes several timers, with any timer names of the
+timer table, modules and sums.
+
 
 ## Best configuration for the total time or for every timer
 
@@ -161,18 +215,19 @@ configuration is chosen among the hybrid configurations only, as always in that 
 
 ## Which figures take which timers
 
-| Figure | `-t` | Several timers | `--best-for` |
-|---|---|---|---|
-| [Inspect runs](inspect_runs.md) | one timer or sum | no | – |
-| [Speedup](openmp_speedup.md) | yes | yes | yes |
-| [Speedup heatmap](openmp_configs.md) | yes | yes (one panel per timer) | – |
-| [Version speedup](version_speedup.md) | yes | yes (one folder compared with the reference) | yes |
-| [Version evolution](version_evolution.md) | one timer or sum | no | yes |
-| [Strong scaling](strong_scaling.md) | yes | yes | yes |
-| [Weak scaling](weak_scaling.md) | yes | yes | yes |
-| [Combined scaling](scaling_combo.md) | one timer or sum | no (one curve per resolution) | yes |
-| [Time per module](timer_breakdown.md), [speedup per module](openmp_configs.md#speedup-per-module) (`--modules`), [gain decomposition](gain_decomposition.md) | ignored | – | – |
-| [Memory](memory.md) | ignored | – | – |
+| Figure | `-t` | Several timers | `--modules` | `--best-for` |
+|---|---|---|---|---|
+| [Inspect runs](inspect_runs.md) | one timer or sum | no | – | – |
+| [Speedup](openmp_speedup.md) | yes | yes | yes | yes |
+| [OpenMP configurations](openmp_configs.md) | yes | yes (one panel per timer) | yes (one panel per module, then the total time) | – |
+| [Version speedup](version_speedup.md) | yes | yes (one folder compared with the reference) | yes | yes |
+| [Version evolution](version_evolution.md) | one timer or sum | no | – | yes |
+| [Strong scaling](strong_scaling.md) | yes | yes | yes | yes |
+| [Weak scaling](weak_scaling.md) | yes | yes | yes | yes |
+| [Combined scaling](scaling_combo.md) | one timer or sum | no (one curve per resolution) | – | yes |
+| [Gain decomposition](gain_decomposition.md) | yes: the timers to show instead of the modules | yes | default | – |
+| [Time per module](timer_breakdown.md) | ignored | – | always | – |
+| [Memory](memory.md) | ignored | – | – | – |
 
-The module figures show their own list of modules per setup (`SETUP_MODULES` in
-`openmp/timer_breakdown.py`); `-t` has no effect there.
+The time per module figure always shows the modules of the setup (`SETUP_MODULES` in
+`gather/timings.py`); `-t` has no effect there.

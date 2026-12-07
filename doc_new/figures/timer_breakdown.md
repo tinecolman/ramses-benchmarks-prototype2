@@ -74,3 +74,100 @@ simpler timer table, with the time of its only process; it is read as well.
   MPI-only time.
 - The shares only say how the time is divided. For the absolute times, use the
   [strong scaling](strong_scaling.md) figure with `-t`, e.g. `-t 'poisson - phi multigrid'`.
+
+## In a multi-panel figure
+
+The functions of `timer_breakdown.py` can draw the module shares of several benchmark results, or
+of MPI-only and the best configuration, side by side. See
+[making multi-panel figures](multiplots.md) for the `sys.path` lines at the top of the script.
+
+### One panel per setup
+
+The MPI-only shares of sedov, cosmo and galaxy on Leonardo, with one legend, as in the paper:
+
+```python
+from matplotlib import pyplot as plt
+import matplotlib.patches as mpatches
+import timer_breakdown
+from style import save_figure
+
+ARCHIVE = f'{BENCH_ARCHIVE}/RAMSES_bench_SPACE-v1.0'
+setups = {'sedov': '1024', 'cosmo': '1024', 'galaxy': 'highres'}
+
+# load first: the legend holds the modules of all setups, and the panels share the x-axis
+labels, colors, data = {}, {}, {}
+for setup, reso in setups.items():
+    setup_labels, setup_colors = timer_breakdown.module_labels_colors(timer_breakdown.setup_modules(setup))
+    labels.update(setup_labels)
+    colors.update(setup_colors)
+    times = timer_breakdown.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_leonardo_{setup}')[reso]
+    data[setup] = timer_breakdown.mpi_shares(times)
+all_nodes = sorted({n for nodes, shares in data.values() for n in nodes})
+
+with plt.rc_context(timer_breakdown.STYLE):
+    fig, axes = plt.subplots(1, 3, figsize=(11, 3), sharey=True)
+    for ax, (setup, reso) in zip(axes, setups.items()):
+        nodes, shares = data[setup]
+        timer_breakdown.draw(ax, nodes, shares, colors, all_nodes=all_nodes)
+        ax.set_title(f'{setup} {reso}')
+        ax.set_xlabel('number of nodes')
+    axes[0].set_ylabel('% of total time')
+    # one legend for all panels, under them, in the order of MODULE_COLORS ('other' last)
+    order = list(timer_breakdown.MODULE_COLORS)
+    names = sorted(colors, key=lambda name: order.index(name) if name in order else len(order))
+    handles = [mpatches.Patch(color=colors[name], label=labels[name]) for name in names]
+    legend = fig.legend(handles=handles, ncol=4, frameon=False, loc='upper center', bbox_to_anchor=(0.5, 0.02))
+    save_figure(fig, 'multiplot_module_share_leonardo.png', extra_artists=[legend])
+```
+
+![Time per module, MPI-only, sedov 1024, cosmo 1024 and galaxy highres on Leonardo](images/multiplot_module_share_leonardo.png)
+
+- The setups have different modules: the labels and colors of all setups are merged
+  (`module_labels_colors` of every setup), and the legend shows them all. A module has the same
+  color in every panel.
+- `all_nodes` gives all panels the same x-axis, so that a setup with fewer numbers of nodes (here
+  galaxy, up to 64 nodes) stops early instead of being stretched.
+- `timer_breakdown.STYLE` gives the light frame of the single figures.
+
+### MPI-only and the best configuration
+
+The two versions of the figure, `--configs mpi` and `--configs best`, side by side for cosmo 1024
+on LUMI:
+
+```python
+from matplotlib import pyplot as plt
+import matplotlib.patches as mpatches
+import timer_breakdown
+from style import save_figure
+
+ARCHIVE = f'{BENCH_ARCHIVE}/RAMSES_bench_SPACE-v1.0'
+times = timer_breakdown.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo')['1024']
+labels, colors = timer_breakdown.module_labels_colors(timer_breakdown.setup_modules('cosmo'))
+
+mpi_nodes, mpi = timer_breakdown.mpi_shares(times)
+best_nodes, best, configs = timer_breakdown.best_shares(times)
+all_nodes = sorted(set(mpi_nodes) | set(best_nodes))
+
+with plt.rc_context(timer_breakdown.STYLE):
+    fig, axes = plt.subplots(1, 2, figsize=(8, 3), sharey=True)
+    timer_breakdown.draw(axes[0], mpi_nodes, mpi, colors, all_nodes=all_nodes)
+    timer_breakdown.draw(axes[1], best_nodes, best, colors, configs, all_nodes)
+    axes[0].set_title('MPI-only', pad=22)
+    axes[1].set_title('best hybrid configuration (MPI×OMP)', pad=22)   # room for the configurations
+    for ax in axes:
+        ax.set_xlabel('number of nodes')
+    axes[0].set_ylabel('% of total time')
+    # legend right of the panels, the module on top of the stack first
+    handles = [mpatches.Patch(color=colors[name], label=labels[name]) for name in list(mpi)[::-1]]
+    legend = axes[1].legend(handles=handles, frameon=False, loc='upper left', bbox_to_anchor=(1.02, 1))
+    save_figure(fig, 'multiplot_module_share_mpi_best_cosmo_1024_lumi.png', extra_artists=[legend])
+```
+
+![Time per module, MPI-only and best hybrid configuration, cosmo 1024 on LUMI](images/multiplot_module_share_mpi_best_cosmo_1024_lumi.png)
+
+- `mpi_shares` returns the numbers of nodes and the shares; `best_shares` also returns the
+  configurations, which `draw` writes above the axes. The titles get `pad=22` to leave room for
+  them.
+- `best_shares` takes `excluded_threads` and `min_threads`, to leave configurations out, e.g.
+  `best_shares(times, excluded_threads=[64, 128], min_threads=2)`.
+- Both panels come from the same benchmark results, so they have the same modules and one legend.

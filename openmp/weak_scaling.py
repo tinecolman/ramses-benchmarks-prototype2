@@ -63,7 +63,8 @@ import matplotlib.ticker as mticker
 
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
-from results import load_results, resolutions, results_title, figure_name, add_results_arguments  # noqa: E402
+from results import (load_results, resolutions, results_title, figure_name, add_results_arguments,  # noqa: E402
+                     timer_arguments, parse_results_dir)
 from timings import config_times, timer_specs  # noqa: E402
 from style import results_styles, config_colors, save_figure, set_nodes_axis, annotate_point  # noqa: E402
 # the curves are chosen, styled and labelled as in the strong scaling figure
@@ -71,6 +72,7 @@ from strong_scaling import (parse_config, folder_curves, figure_curves, draw_cur
                             compare_title, compare_figure_name, figure_kind, config_name,
                             check_timers, figure_data, timers_name, timer_title, best_for_title, best_for_suffix,
                             BEST_FOR_HELP)
+import strong_scaling  # noqa: E402
 
 IDEAL_COLOR = 'lightgrey'
 # work per node constant: resolution x2 <-> nodes x8 (3D)
@@ -204,6 +206,44 @@ def finish_axes(ax, series, values, annotate=False):
     ax.grid(axis='y', which='major', alpha=0.3)
 
 
+#--------- One panel ----------------------------------------------------------------------------
+# For figures of several panels (see doc_new/figures/multiplots.md): draw the curves of one or more
+# folders in an axes, then finish_panel.
+
+''' Draw the weak scaling efficiencies of one benchmark results folder along its standard series
+    in ax (loaded: load(results_dir), or load(results_dir, timer)). Returns the curves (for
+    finish_panel), none if the folder has no standard series.
+    config, show_mpi, color, label, markers, reference: as in strong_scaling.draw.
+    select: load(results_dir) of the total time, choosing the best configuration when loaded
+    holds the times of a timer. '''
+def draw(ax, loaded, config='best', show_mpi=True, color=None, label=None, markers=None, reference='own',
+         select=None):
+    times, chain = loaded
+    if len(chain)<2:
+        return []
+    curves = strong_scaling.draw(ax, series_times(times, chain), config, None, show_mpi, color, label, markers,
+                                 reference, None if select is None else series_times(select[0], chain),
+                                 values_of=efficiencies_of)
+    # the resolution of every point, for the node labels (finish_panel)
+    for curve in curves:
+        curve['resos'] = {n: reso for reso, n in chain}
+    return curves
+
+
+''' 100% line and axes of a panel (see finish_axes) after draw, from all curves drawn in it (the
+    lists returned by draw, joined); annotate: the efficiency at the end of every curve '''
+def finish_panel(ax, curves, annotate=False):
+    curves = [curve for curve in curves if curve['speedups']]
+    series = {}
+    for curve in curves:
+        for n in curve['speedups']:
+            series.setdefault(n, set()).add(curve['resos'][n])
+    ax.axhline(100., color=IDEAL_COLOR, lw=1.5, zorder=0)
+    if annotate:
+        annotate_ends(ax, curves)
+    finish_axes(ax, series, [v for curve in curves for v in curve['speedups'].values()], annotate)
+
+
 ''' Weak scaling figure of one or more benchmark results folders (standard series), written
     to outdir. Returns the file names (none or one).
     results_dirs: a folder, or a list of folders (a comparison, one color per folder).
@@ -228,7 +268,7 @@ def plot(results_dirs, configs='best', outdir='.', timer='total', runs=None,
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
-    timers = timer_specs(timer)
+    timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
     check_timers(timers, results_dirs, config)
     key = 'the weak scaling series'
     # the times of every configuration along the standard series of every folder (and timer)
@@ -314,7 +354,7 @@ if __name__ == '__main__':
     parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
     args = parser.parse_args()
     try:
-        fig_names = plot(args.results_dir, args.configs, args.outdir, args.timer,
+        fig_names = plot(args.results_dir, args.configs, args.outdir, timer_arguments(args),
                          show_mpi=not args.no_mpi, reference=args.reference, annotate=args.annotate,
                          markers=args.markers, best_for=args.best_for)
     except ValueError as error:
