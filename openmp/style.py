@@ -166,8 +166,16 @@ def set_log_speedup_ticks(ax):
 
     decades = 10.**np.arange(np.floor(np.log10(low)), np.ceil(np.log10(high))+1)
     coefficients = np.concatenate([np.arange(1., 2., 0.1), np.arange(2., 10., 0.5)])
-    fine = sorted({round(decade*c, 10) for decade in decades for c in coefficients
-                   if low<=decade*c<=high} - {round(tick, 10) for tick in labelled})
+    candidates = sorted({round(decade*c, 10) for decade in decades for c in coefficients if low<=decade*c<=high})
+    # an empty band at the top or bottom, wider than the largest step between the labels
+    # (e.g. from 1 to 1.3 above 0.5, 0.6, ..., 1): labelled with the fine ticks in it
+    if len(labelled)>=2:
+        step = max(b/a for a, b in zip(labelled, labelled[1:]))
+        if high/labelled[-1]>step:
+            labelled += [tick for tick in candidates if tick>labelled[-1]*1.0001 and tick<=high/1.02]
+        if labelled[0]/low>step:
+            labelled = [tick for tick in candidates if tick<labelled[0]/1.0001 and tick>=low*1.02] + labelled
+    fine = sorted(set(candidates) - {round(tick, 10) for tick in labelled})
 
     ax.yaxis.set_major_locator(mticker.FixedLocator(labelled))
     ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda value, pos: f'{value:g}'))

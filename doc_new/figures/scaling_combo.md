@@ -25,7 +25,7 @@ folder, and the figure shows one curve per resolution, for the configuration cho
 
 - [How to make it](#how-to-make-it)
 - [Example 1: best configuration](#example-1-best-configuration)
-- [Example 2: MPI-only versus best configuration](#example-2-mpi-only-versus-best-configuration)
+- [Example 2: MPI-only to compare to best configuration](#example-2-mpi-only-to-compare-to-best-configuration)
 - [Example 3: more resolutions, with circle markers](#example-3-more-resolutions-with-circle-markers)
 - [How to interpret combined scaling figures](#how-to-interpret-combined-scaling-figures)
 
@@ -85,7 +85,7 @@ Elements in the figure:
   (legend at the lower right). With `--markers circle`, all points would be plain circles.
 - **Vertical axis range:** it covers the times of all configurations of the benchmark results, not
   only those plotted, so that the figures of the same folder for different `--configs` have the
-  same axes (see [example 2](#example-2-mpi-only-versus-best-configuration)).
+  same axes (see [example 2](#example-2-mpi-only-to-compare-to-best-configuration)).
 
 
 ## Example 2: MPI-only to compare to best configuration

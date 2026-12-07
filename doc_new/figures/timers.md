@@ -1,0 +1,173 @@
+# Working with timers
+
+By default, the figures use the total time of the runs. With `-t`, they use the time of one part
+of the code instead: a timer of RAMSES, a module made of several timers, or your own sum of
+timers. Some figures can also show several timers at once, one curve each. This page explains how
+to choose the timers. The figure pages show examples:
+[speedup](speedup.md#example-4-several-timers),
+[strong scaling](strong_scaling.md#example-6-several-timers) and
+[weak scaling](weak_scaling.md#example-6-several-timers).
+
+
+## Contents
+
+- [Timer names](#timer-names)
+- [Modules: predefined sums of timers](#modules-predefined-sums-of-timers)
+- [Your own sums of timers](#your-own-sums-of-timers)
+- [Several timers in one figure](#several-timers-in-one-figure)
+- [Best configuration for the total time or for every timer](#best-configuration-for-the-total-time-or-for-every-timer)
+- [Which figures take which timers](#which-figures-take-which-timers)
+
+
+## Timer names
+
+At the end of its log, RAMSES writes a table of timers. For example, cosmo 1024 on 16 nodes of
+LUMI (MPI-only):
+
+```
+     minimum       average       maximum  standard dev        std/av       %   rmn   rmx  TIMER
+       0.009         0.128         0.211         0.034         0.266     0.8   144 650    coarse levels
+       0.464         0.465         0.466         0.001         0.001     3.0  1127 900    particles - make tree
+       0.076         0.085         0.091         0.002         0.024     0.5  16821197    poisson - save phi
+       0.964         0.970         0.979         0.002         0.002     6.3  1197 963    poisson - rho
+       0.068         0.072         0.077         0.001         0.019     0.5   7001158    particles - kill tree
+      11.464        11.469        11.474         0.002         0.000    74.0   955 536    poisson - phi multigrid
+       0.426         0.429         0.432         0.001         0.002     2.8   541 643    poisson - force
+       0.727         0.816         0.967         0.040         0.050     5.3   6501144    particles - synchro
+       0.125         0.277         0.365         0.040         0.146     1.8  1144 650    courant
+       0.712         0.795         0.914         0.034         0.043     5.1   650 144    particles - move
+      15.507     100.0    TOTAL
+```
+
+The figures use the **average** over the MPI processes (second column), and the name in the last
+column, e.g. `-t 'poisson - phi multigrid'`. `total` is the total time (the `TOTAL` line).
+Put names with spaces in quotes on the command line.
+
+RAMSES only writes the timers it used, so the names depend on the setup. In SPACE-v1.0:
+
+| Setup | Timers |
+|---|---|
+| sedov | `hydro - godunov`, `hydro - ghostzones`, `hydro - rev ghostzones`, `hydro - set unew`, `hydro - set uold`, `courant`, `coarse levels`, `refine`, `particles - make tree`, `cooling`, `feedback` |
+| cosmo | `poisson - phi multigrid`, `poisson - rho`, `poisson - force`, `poisson - save phi`, `particles - move`, `particles - synchro`, `particles - make tree`, `particles - kill tree`, `hydro - set unew`, `courant`, `coarse levels`, `refine`, `cooling`, `feedback` |
+| galaxy | those of sedov and cosmo, and `flag`, `load balance`, `hydro upload fine`, `poisson - boundaries`, `poisson - hydro` |
+
+The names also depend on the version of RAMSES: older versions have coarser timers. In
+dev2024-10, for example, cosmo has only `poisson`, `particles`, `rho`, `courant` and
+`coarse levels`. To list the timers of a run:
+
+```bash
+awk '/TIMER/{flag=1; next} /TOTAL/{flag=0} flag {print substr($0, 91)}' run_*.log | sort -u
+```
+
+A timer that is in none of the runs gives no data: the script prints that it found no data, and
+writes no figure.
+
+
+## Modules: predefined sums of timers
+
+Some timers are summed into one module, also used by the [time per module](timer_breakdown.md)
+figure. A module name can be used everywhere a timer name can, e.g.
+`-t 'particles - book keeping'`:
+
+| Module | Timers |
+|---|---|
+| `hydro - communication` | `hydro - rev ghostzones`, `hydro - ghostzones` |
+| `hydro - state copy` | `hydro - set uold`, `hydro - set unew` |
+| `particles - update` | `particles - move`, `particles - synchro` |
+| `particles - book keeping` | `particles - make tree`, `particles - merge tree`, `particles - kill tree` |
+
+The modules are defined in `TIMER_GROUPS` in `gather/timings.py`. A module added there is
+available in all figures.
+
+
+## Your own sums of timers
+
+On the command line, a sum of timers is written `'label=timer a+timer b'`: the label is the name
+in the legend, title and file name, followed by the timers to add, separated by `+`. The timers
+can be timer names or modules:
+
+```bash
+python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+    -t total 'gravity=poisson - phi multigrid+poisson - rho+poisson - force' \
+       'particles=particles - update+particles - book keeping'
+```
+
+`'label=timer'` gives one timer another label, e.g. `'multigrid=poisson - phi multigrid'`.
+
+From Python, give a dict {label: timer name or list of timer names}, a list being summed:
+
+```python
+strong_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
+                    timer={'total': 'total',
+                           'gravity': ['poisson - phi multigrid', 'poisson - rho', 'poisson - force'],
+                           'particles': ['particles - update', 'particles - book keeping']})
+```
+
+The text form also works from Python, e.g. `timer=['total', 'gravity=poisson - phi multigrid+poisson - rho']`.
+
+![Strong scaling of the total time, gravity and particles, cosmo 1024 on LUMI](images/strong_best_total+gravity+particles_cosmo_1024_lumi_f5b7b39b.png)
+
+In the example, the gravity solver scales like the total time, with MPI-only (dashed) and with the
+best configuration; the particles scale well even with MPI-only, so OpenMP helps the scaling of
+cosmo through the gravity solver.
+
+A timer that is missing from a log counts as 0 in a sum (RAMSES does not write the timers it did
+not use); a run has no value only if all the timers of the sum are missing. A sum can therefore
+list the timers of several versions of RAMSES, to compare versions with different timers, e.g.
+`'gravity=poisson+rho+poisson - phi multigrid+poisson - rho+poisson - force'` for dev2024-10 and
+SPACE-v1.0. Check that the timers cover the same parts of the code in both versions.
+
+
+## Several timers in one figure
+
+The [speedup](speedup.md), [version speedup](version_speedup.md#example-2-several-timers),
+[strong scaling](strong_scaling.md) and [weak scaling](weak_scaling.md) figures can show several
+timers, one curve each: give several timers after `-t` (or a list or a dict in Python).
+
+- One benchmark results folder only (for the version speedup: one folder compared with the
+  reference), and not with `--configs all`: one curve per timer.
+- The modules have the colors of the [time per module](timer_breakdown.md) figure (also for a
+  sum whose label, first timer or timers belong to one module); the total time is black, the
+  other timers get the remaining colors.
+- The legend shows the labels; the file name lists them, joined by `+`. With one timer, the title
+  shows it instead.
+- With `--configs best`, strong scaling, weak scaling and version speedup also draw the MPI-only
+  curve of every timer: with more than two or three timers, leave it out with `--no-mpi`.
+
+
+## Best configuration for the total time or for every timer
+
+With `--configs best`, the curve of a timer follows the best configuration on every number of
+nodes. `--best-for` chooses for which time it is the best:
+
+- `--best-for total` (default): the configuration fastest for the *total time*, the same for all
+  timers. This is the configuration of the run you would choose, and the figure shows how every
+  part of the code behaves in that run. A module that is slower with OpenMP can then look bad,
+  because the run is set up for the modules that gain.
+- `--best-for timer`: the configuration fastest for *every timer* on its own. This shows the best
+  each part of the code could do, although a run uses one configuration for all of them.
+
+Comparing the two shows which parts of the code lose because the run is set up for the total
+time. The legend title says which one is used ("best: fastest for the total time" or "best:
+fastest for every timer"), and `--best-for timer` adds `_besttimer` to the file name. With the
+total time only, the option changes nothing. In the [speedup](speedup.md) figure, the best
+configuration is chosen among the hybrid configurations only, as always in that figure.
+
+
+## Which figures take which timers
+
+| Figure | `-t` | Several timers | `--best-for` |
+|---|---|---|---|
+| [Inspect runs](inspect_runs.md) | one timer or sum | no | – |
+| [Speedup](speedup.md) | yes | yes | yes |
+| [Speedup heatmap](speedup_heatmap.md) | one timer or sum | no | – |
+| [Version speedup](version_speedup.md) | yes | yes (one folder compared with the reference) | yes |
+| [Version evolution](version_evolution.md) | one timer or sum | no | yes |
+| [Strong scaling](strong_scaling.md) | yes | yes | yes |
+| [Weak scaling](weak_scaling.md) | yes | yes | yes |
+| [Combined scaling](scaling_combo.md) | one timer or sum | no (one curve per resolution) | yes |
+| [Time per module](timer_breakdown.md), [speedup per module](module_speedup.md), [gain decomposition](gain_decomposition.md) | ignored | – | – |
+| [Memory](memory.md) | ignored | – | – |
+
+The module figures show their own list of modules per setup (`SETUP_MODULES` in
+`openmp/timer_breakdown.py`); `-t` has no effect there.

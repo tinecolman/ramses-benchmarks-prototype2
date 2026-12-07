@@ -37,7 +37,7 @@ For example, the Sedov setup at resolution 1024 on 1 to 8 nodes on LUMI, MPI-onl
 ```bash
 ./launch_benchmark_suite.sh -c lumi -b sedov -r 1024 -n "1 2 4 8" -i 3
 ```
-For more launch options, see [Launch script options](launch_script_details.md#options). For more details on how to run with different OpenMP threads and MPI ranks, see [MPI and OpenMP configurations](launch_script_details.md#MPI-and-OpenMP-configurations)
+For more launch options, see [Launch script options](launch_script_details.md#options). For more details on how to run with different OpenMP threads and MPI ranks, see [MPI and OpenMP configurations](launch_script_details.md#mpi-and-openmp-configurations)
 
 This script will compile the code, create run directories, write job scripts and launch the jobs. For more details, see [What the launcher does](launch_script_details.md#what-the-launcher-does).
 
