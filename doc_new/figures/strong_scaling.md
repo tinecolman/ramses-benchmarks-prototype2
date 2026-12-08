@@ -27,6 +27,7 @@ The script has three main uses, illustrated in the examples below:
 - [Example 5: comparison of clusters](#example-5-comparison-of-clusters)
 - [Example 6: several timers](#example-6-several-timers)
 - [Example 7: several timers, best configuration per timer](#example-7-several-timers-best-configuration-per-timer)
+- [Example 8: table of the efficiencies](#example-8-table-of-the-efficiencies)
 - [In a multi-panel figure](#in-a-multi-panel-figure)
 - [How to interpret strong scaling figures](#how-to-interpret-strong-scaling-figures)
 
@@ -63,6 +64,7 @@ that are useful.
 | `-t` | total time | One or more timers instead of the total time: timer names, modules (e.g. `'particles - book keeping'`) or sums of timers (`'label=timer a+timer b'`), see [working with timers](timers.md). Several timers: one folder only, one curve per timer, not with `--configs all`. |
 | `--modules` | off | Adds the modules of the setup and `other` to the timers: a shortcut for `-t total <modules> other`, see [working with timers](timers.md#the-modules-of-a-setup---modules). |
 | `--best-for` | `total` | With `--configs best` and a timer: `total`, the configuration fastest for the total time; `timer`, the configuration fastest for every timer. See [working with timers](timers.md#best-configuration-for-the-total-time-or-for-every-timer). |
+| `--table` | no table | `markdown`, `latex` or `csv`: also write the efficiency of every curve as a table next to the figure (same name, `.md`, `.tex` or `.csv`), see [example 8](#example-8-table-of-the-efficiencies). |
 
 From a Python script, with the same options (one folder, or a list of folders):
 
@@ -72,12 +74,13 @@ strong_scaling.plot(results_dirs, configs='best', resos=None,
                     outdir='.', timer='total',
                     show_mpi=True, reference='own', 
                     efficiency=True, annotate=False,
-                    markers='config', best_for='total')
+                    markers='config', best_for='total', table=None)
 ```
 
 `resos` is a list of resolutions, `['all']`, or `None` for the default one. `timer` is a timer
 name or a list of timer names. The function returns the
-names of the figures.
+names of the figures. `strong_scaling.table(...)`, with the same arguments as far as they apply,
+gives the tables without drawing the figures (see [example 8](#example-8-table-of-the-efficiencies)).
 
 
 
@@ -256,6 +259,54 @@ the best each part of the code could do on its own.
 
 In the example, `poisson - rho` and the particle book keeping are the fastest with MPI-only
 (crosses) up to 32 or 64 nodes, and then scale better than in example 6. This shows that these modules have significant overhead with OpenMP in their current implementation.
+
+## Example 8: table of the efficiencies
+
+```bash
+python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi --table markdown
+```
+
+```python
+import glob
+strong_scaling.plot(sorted(glob.glob(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo')),
+                    show_mpi=False, table='markdown')
+```
+
+This makes the figure of [example 5](#example-5-comparison-of-clusters), and writes next to it
+`strong_compare_best_nompi_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.md`:
+
+| nodes | Leonardo | LUMI | MareNostrum 5 |
+|---|---|---|---|
+| 1 | 100% (16×7) | 100% | 100% |
+| 2 | 99% | 97% (32×4) | 94% (16×7) |
+| 4 | 98% | 98% (32×4) | 94% (16×7) |
+| 8 | 95% | 101% (64×2) | 94% (16×7) |
+| 16 | 88% (16×7) | 104% (32×4) | 92% (16×7) |
+| 32 | 80% (16×7) | 104% (32×4) | 85% (16×7) |
+| 64 | 47% (8×14) | 95% (16×8) | 72% (16×7) |
+| 128 | 25% (56×2) | 72% (16×8) | 55% (16×7) |
+
+The table has one row per number of nodes and one column per curve of the figure. It gives the
+strong scaling efficiency of the curve, relative to its own smallest number of nodes (the values
+of the efficiency panel, whatever `--reference`), and for the best curve the configuration in
+brackets when it is not MPI-only. A `-` means that the curve has no run on that number of
+nodes. The columns are named after the curves: `MPI-only`, `best` or the configuration for one
+folder; the folder (what differs between the folder names) or the timer when there are several,
+with `MPI-only` or `best` added when a folder has both.
+
+`--table latex` writes a `tabular` environment (`.tex`, no LaTeX package needed) to include in a
+document with `\input`, and `--table csv` a `.csv` file. From Python, `strong_scaling.table`
+returns the tables without drawing the figures, `{reso: (columns, rows)}`, and
+`tables.format_table(columns, rows, fmt)` (in `gather/`) formats one of them:
+
+```python
+import strong_scaling, tables
+results = strong_scaling.table(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo')
+print(tables.format_table(*results['1024'], 'markdown'))
+```
+
+The table replaces `table_strong_scaling` of `visu/scaling_strong.py`, which gave the
+efficiency of several versions as a fraction (0.870 instead of 87%).
 
 ## In a multi-panel figure
 

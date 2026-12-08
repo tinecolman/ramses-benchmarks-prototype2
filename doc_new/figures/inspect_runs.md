@@ -6,7 +6,7 @@ tells you which runs to redo.
 ## How to make it
 
 ```bash
-python openmp/inspect_runs.py <results folder>
+python openmp/inspect_runs.py <results folder> [options]
 ```
 
 This writes one figure per resolution of the benchmark results,
