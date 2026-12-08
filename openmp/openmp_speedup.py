@@ -23,6 +23,10 @@ with all. With best, the
 configuration is the fastest for the total time (--best-for total, default: the configuration
 of the run you would choose) or for every timer (--best-for timer).
 
+--table markdown|latex|csv also writes the speedup of every curve on every number of nodes as a
+table next to the figure (same name, .md, .tex or .csv), with the configuration of the best
+curve.
+
 A configuration keeps the same marker and color in all figures of the benchmark results. Only
 the runs filling the whole node are compared. Repeats more than 15% slower than
 the fastest one are left out (gather/timings.py, remove_outliers).
@@ -40,6 +44,7 @@ Examples (from any folder):
 import os
 import sys
 
+import numpy as np
 from matplotlib import pyplot as plt
 import matplotlib.lines as mlines
 
@@ -55,7 +60,9 @@ from style import (results_styles, config_colors, plot_config_markers, add_confi
 from strong_scaling import (parse_config, differing_fields, compare_label, compare_title,  # noqa: E402
                             compare_figure_name, figure_kind, config_name, check_timers,
                             figure_data, timers_name, timer_title, best_for_title, best_for_suffix,
+                            curves_table, entry_names,
                             COMPARE_CMAP, COMPARE_CMAP_RANGE, CIRCLE_SIZE, BEST_FOR_HELP)
+from tables import write_table, add_table_argument  # noqa: E402
 
 
 ''' Speedup of every hybrid configuration with respect to MPI-only on the same
@@ -221,6 +228,60 @@ def finish_axes(ax, nodes, values, ylabel='speedup w.r.t. MPI-only', reference_s
     ax.set_box_aspect(1)
 
 
+''' The configuration, timers and data of a figure (see strong_scaling.figure_data, with the
+    speedups of load), the folders without data left out with a message:
+    (config, timers, data, select, labels) '''
+def figure_inputs(results_dirs, configs, timer, runs, best_for):
+    config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
+    if config=='mpi':
+        raise ValueError('configuration mpi: MPI-only is the reference (speedup 1), use best, all or MPIxOMP')
+    timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
+    check_timers(timers, results_dirs, config)
+    data, select, labels = figure_data(results_dirs, timers, config, best_for, runs, load)
+    for d in [d for d, results in data.items() if not results]:
+        print('[openmp speedup] no data in', d)
+        del data[d]
+    return config, timers, data, select, labels
+
+
+#--------- Table ----------------------------------------------------------------------------
+
+''' Cells of the table of a curve {nodes: speedup}, e.g. '1.35'; a timer at 0 s gives no finite
+    speedup, left out ('-') as in the figure (strong_scaling.make_curve) '''
+def speedup_cells(speedups):
+    return {n: f'{s:.2f}' for n, s in speedups.items() if np.isfinite(s) and s>0}
+
+
+''' Table of the curves of the figure at one resolution (strong_scaling.curves_table): one row
+    per number of nodes, one column per curve (folder_curves of every entry of data, as in
+    draw), with the speedup with respect to MPI-only on the same number of nodes and the
+    configuration of the best curve, e.g. '1.35 (16×7)'; '-' where a curve has no value. With
+    several folders or timers, the columns are named after the folder (what differs between the
+    folder names) or timer. '''
+def table_rows(data, reso, config, select=None, labels=None):
+    def select_of(d):
+        return None if select is None else select[d].get(reso)
+    entries = {d: folder_curves(data[d][reso], config, select_of(d)) for d in data if reso in data[d]}
+    entries = {d: curves for d, curves in entries.items() if curves}
+    return curves_table(entries, entry_names(list(data), labels, len(data)>1), speedup_cells)
+
+
+''' Tables of the speedup figures (see plot for the arguments), without drawing them:
+    {reso: (columns, rows)} (table_rows), e.g. for tables.format_table '''
+def table(results_dirs, configs='best', resos=None, timer='total', runs=None, best_for='total'):
+    if isinstance(results_dirs, str):
+        results_dirs = [results_dirs]
+    config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
+    available = sorted({reso for results in data.values() for reso in results},
+                       key=lambda r: (not r.isdigit(), int(r) if r.isdigit() else r))
+    tables = {}
+    for reso in choose_resolutions(available, resos):
+        columns, rows = table_rows(data, reso, config, select, labels)
+        if rows:
+            tables[reso] = (columns, rows)
+    return tables
+
+
 ''' Speedup figures of one or more benchmark results folders, one per resolution (resos: list,
     ['all'] for all resolutions, None for the default one, see results.choose_resolutions),
     written to outdir. Returns the file names.
@@ -232,21 +293,15 @@ def finish_axes(ax, nodes, values, ylabel='speedup w.r.t. MPI-only', reference_s
       colors of the time per module figure).
     best_for: with best and a timer, 'total', the configuration fastest for the total time, or
       'timer', the configuration fastest for every timer.
+    table: 'markdown', 'latex' or 'csv': also write the speedups as a table next to the figure
+      (see table_rows), None: no table.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read (one folder only). '''
 def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None, markers='config',
-         best_for='total'):
+         best_for='total', table=None):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
-    config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
-    if config=='mpi':
-        raise ValueError('configuration mpi: MPI-only is the reference (speedup 1), use best, all or MPIxOMP')
-    timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
-    check_timers(timers, results_dirs, config)
-    data, select, labels = figure_data(results_dirs, timers, config, best_for, runs, load)
-    for d in [d for d, results in data.items() if not results]:
-        print('[openmp speedup] no data in', d)
-        del data[d]
+    config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
     if not data:
         return []
     compare = len(data)>1 and labels is None
@@ -297,6 +352,8 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
             fig_name = figure_name(results_dir, kind, reso, timers_name(timers), outdir)
         save_figure(fig, fig_name, legends)
         fig_names.append(fig_name)
+        if table is not None:
+            write_table(*table_rows(data, reso, config, select, labels), table, fig_name)
     return fig_names
 
 
@@ -314,10 +371,11 @@ if __name__ == '__main__':
                         help='config: the marker shows the MPI×OMP configuration of every point (default); '
                              'circle: simple circles')
     parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
+    add_table_argument(parser)
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, timer_arguments(args),
-                         markers=args.markers, best_for=args.best_for)
+                         markers=args.markers, best_for=args.best_for, table=args.table)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)

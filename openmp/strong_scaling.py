@@ -37,6 +37,10 @@ with all. With best, the
 configuration is the fastest for the total time (--best-for total, default: the configuration
 of the run you would choose) or for every timer (--best-for timer).
 
+--table markdown|latex|csv also writes the efficiency of every curve on every number of nodes
+as a table next to the figure (same name, .md, .tex or .csv), with the configuration of the
+best curve when it is not MPI-only.
+
 Only the runs filling the whole node are used. Repeats more than 15% slower than
 the fastest one are left out (gather/timings.py, remove_outliers).
 
@@ -68,6 +72,7 @@ from timings import config_times, best_time, is_mpi_only, timer_specs, Other, Mo
 from style import (results_styles, config_colors, add_config_legend, save_figure, set_nodes_axis,  # noqa: E402
                    config_handles, config_label, mpi_best_handles, plot_config_markers, annotate_point,
                    MPI_COLOR, BEST_COLOR)
+from tables import write_table, add_table_argument  # noqa: E402
 
 IDEAL_COLOR = 'lightgrey'
 # colormap of the curves of a comparison of benchmark results, in the order given, and the
@@ -549,6 +554,101 @@ def figure_data(results_dirs, timers, config, best_for, runs, load):
     return data, select, timer_labels(timers)
 
 
+''' The configuration, timers (timer_specs) and data of a figure (see figure_data), the
+    folders (or with several timers, the timers) without data left out with a message:
+    (config, timers, data, select, labels) '''
+def figure_inputs(results_dirs, configs, timer, runs, best_for):
+    config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
+    timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
+    check_timers(timers, results_dirs, config)
+    data, select, labels = figure_data(results_dirs, timers, config, best_for, runs, load)
+    # a folder (or with several timers, a timer) without data is left out
+    for d in [d for d, results in data.items() if not results]:
+        print('[strong scaling] no data in', d) if labels is None else print('[strong scaling] no data for timer', d)
+        del data[d]
+        for other in (select, labels):
+            if other is not None:
+                other.pop(d, None)
+    return config, timers, data, select, labels
+
+
+#--------- Table ----------------------------------------------------------------------------
+
+''' Cells of the efficiency table of a curve {nodes: time}: the strong scaling efficiency
+    (own_efficiencies, relative to the smallest number of nodes of the curve), e.g. '87%' '''
+def efficiency_cells(times):
+    # a timer at 0 s has no finite speedup (see make_curve)
+    speedups = {n: s for n, s in own_scaling(times).items() if np.isfinite(s) and s>0}
+    return {n: f'{e:.0f}%' for n, e in (own_efficiencies(speedups) if speedups else {}).items()}
+
+
+''' Table of curves: (columns, rows), one row per number of nodes, one column per curve.
+    entries: {key: [(kind, values {nodes: value}, configs {nodes: config})]} (e.g. folder_curves
+    of every folder), kind 'mpi', 'best' or a configuration; names: {key: name}, the name of the
+    entry (folder or timer), or None for a single entry. cells_of(values) gives the cells of a
+    curve as text, {nodes: text}; the configuration is added for the best curve when it is not
+    MPI-only, e.g. '87% (16×7)'; '-' where a curve has no value. The columns are named after the
+    curve (MPI-only, best, the configuration), preceded by the name of the entry if any (only the
+    name if the entry has one curve); unit, if given, is added to every name, e.g. 'best [s]'. '''
+def curves_table(entries, names, cells_of, unit=None):
+    columns, values = ['nodes'], []
+    for key, curves in entries.items():
+        name = names.get(key)
+        for kind, curve_values, configs in curves:
+            kind_name = {'mpi': 'MPI-only', 'best': 'best'}.get(kind) if isinstance(kind, str) else config_label(kind)
+            column = kind_name if name is None else f'{name}, {kind_name}' if len(curves)>1 else name
+            columns.append(column if unit is None else f'{column} [{unit}]')
+            cells = cells_of(curve_values)
+            for n in cells:
+                if kind=='best' and not is_mpi_only(configs[n]):
+                    cells[n] += f' ({config_label(configs[n])})'
+            values.append(cells)
+    nodes = sorted({n for cells in values for n in cells})
+    rows = [[str(n)] + [cells.get(n, '-') for cells in values] for n in nodes]
+    return columns, rows
+
+
+''' Names of the entries of a table (see curves_table): None for a single folder; the label of
+    every timer (labels: {timer label: (label, color)}); or what differs between the folder
+    names (compare_label, differences among all_dirs, by default the keys of data) '''
+def entry_names(keys, labels=None, several=False, all_dirs=None):
+    if labels is not None:
+        return {k: labels[k][0] for k in keys}
+    if not several:
+        return {}
+    differ, same = differing_fields(list(all_dirs if all_dirs is not None else keys))
+    return {k: compare_label(k, differ) for k in keys}
+
+
+''' Table of the curves of the figure at one resolution (curves_table): one column per curve
+    (folder_curves of every entry of data, as in figure_curves), the cells given by
+    cells_of(times {nodes: time}), by default the strong scaling efficiency (efficiency_cells).
+    With several folders or timers, the columns are named after the folder (what differs
+    between the folder names) or timer. '''
+def table_rows(data, reso, config, show_mpi=True, select=None, labels=None, cells_of=efficiency_cells, unit=None):
+    def select_of(d):
+        return None if select is None else select[d].get(reso)
+    entries = {d: folder_curves(data[d][reso], config, show_mpi, select_of(d)) for d in data if reso in data[d]}
+    entries = {d: curves for d, curves in entries.items() if curves}
+    names = entry_names(list(data), labels, len(data)>1)
+    return curves_table(entries, names, cells_of, unit)
+
+
+''' Tables of the strong scaling figures (see plot for the arguments), without drawing them:
+    {reso: (columns, rows)} (table_rows), e.g. for tables.format_table '''
+def table(results_dirs, configs='best', resos=None, timer='total', runs=None, show_mpi=True, best_for='total'):
+    if isinstance(results_dirs, str):
+        results_dirs = [results_dirs]
+    config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
+    available = sorted({reso for results in data.values() for reso in results}, key=int)
+    tables = {}
+    for reso in choose_resolutions(available, resos):
+        columns, rows = table_rows(data, reso, config, show_mpi, select, labels)
+        if rows:
+            tables[reso] = (columns, rows)
+    return tables
+
+
 #--------- Figure ---------------------------------------------------------------------------
 
 ''' Figure and axes: a square speedup panel, and below it the efficiency panel if
@@ -581,10 +681,11 @@ def draw_ideal(ax, ax_eff, nodes):
 ''' Legends inside the speedup panel, where the curves leave room: the curves (with the
     ideal line, under the title if any) at the upper left, and, if 'configs' and the markers
     show the configurations (markers given), the configurations on the curves at the lower
-    right (locs: the positions of the two legends). Returns the legends. '''
-def draw_legends(ax, legend_spec, curves, markers, core_configs, locs=('upper left', 'lower right')):
-    ideal = mlines.Line2D([], [], color=IDEAL_COLOR, lw=1.5, label='ideal')
-    legends = [ax.legend(handles=legend_spec['curves']+[ideal], title=legend_spec.get('title'), loc=locs[0],
+    right (locs: the positions of the two legends); ideal: with the ideal line in the legend of the
+    curves. Returns the legends. '''
+def draw_legends(ax, legend_spec, curves, markers, core_configs, locs=('upper left', 'lower right'), ideal=True):
+    extra = [mlines.Line2D([], [], color=IDEAL_COLOR, lw=1.5, label='ideal')] if ideal else []
+    legends = [ax.legend(handles=legend_spec['curves']+extra, title=legend_spec.get('title'), loc=locs[0],
                          fontsize=8, title_fontsize=8, labelspacing=0.4)]
     if legend_spec.get('configs') and markers is not None:
         ax.add_artist(legends[0])
@@ -686,25 +787,17 @@ def finish_panel(ax, curves, ax_eff=None, annotate=False):
       colors of the time per module figure).
     best_for: with best and a timer, 'total', the configuration fastest for the total time, or
       'timer', the configuration fastest for every timer.
+    table: 'markdown', 'latex' or 'csv': also write the table of the figure next to it (see
+      table_rows), None: no table.
     All other combinations are allowed, even those that make little sense.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read (one folder only). '''
 def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None,
          show_mpi=True, reference='own', efficiency=True, annotate=False, markers='config',
-         best_for='total'):
+         best_for='total', table=None):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
-    config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
-    timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
-    check_timers(timers, results_dirs, config)
-    data, select, labels = figure_data(results_dirs, timers, config, best_for, runs, load)
-    # a folder (or with several timers, a timer) without data is left out
-    for d in [d for d, results in data.items() if not results]:
-        print('[strong scaling] no data in', d) if labels is None else print('[strong scaling] no data for timer', d)
-        del data[d]
-        for other in (select, labels):
-            if other is not None:
-                other.pop(d, None)
+    config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
     if not data:
         return []
     compare = len(data)>1 and labels is None
@@ -754,6 +847,8 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
             fig_name = figure_name(results_dir, kind, reso, timers_name(timers), outdir)
         save_figure(fig, fig_name, legends)
         fig_names.append(fig_name)
+        if table is not None:
+            write_table(*table_rows(data, reso, config, show_mpi, select, labels), table, fig_name)
     return fig_names
 
 
@@ -780,12 +875,13 @@ if __name__ == '__main__':
                         help='config: the marker shows the MPI×OMP configuration of every point (default); '
                              'circle: simple circles')
     parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
+    add_table_argument(parser)
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, timer_arguments(args),
                          show_mpi=not args.no_mpi, reference=args.reference,
                          efficiency=not args.no_efficiency, annotate=args.annotate,
-                         markers=args.markers, best_for=args.best_for)
+                         markers=args.markers, best_for=args.best_for, table=args.table)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)

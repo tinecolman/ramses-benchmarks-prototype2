@@ -27,6 +27,7 @@ The script has three main uses, illustrated in the examples below:
 - [Example 3: comparison of clusters](#example-3-comparison-of-clusters)
 - [Example 4: several timers](#example-4-several-timers)
 - [Example 5: several timers, best configuration per timer](#example-5-several-timers-best-configuration-per-timer)
+- [Example 6: table of the speedups](#example-6-table-of-the-speedups)
 - [In a multi-panel figure](#in-a-multi-panel-figure)
 - [How to interpret speedup figures](#how-to-interpret-speedup-figures)
 
@@ -59,6 +60,7 @@ demonstrate the combinations that are useful.
 | `-t` | total time | One or more timers instead of the total time: timer names, modules (e.g. `'particles - book keeping'`) or sums of timers (`'label=timer a+timer b'`), see [working with timers](timers.md). Several timers: one folder only, one curve per timer, not with `--configs all`. |
 | `--modules` | off | Adds the modules of the setup and `other` to the timers: a shortcut for `-t total <modules> other`, see [working with timers](timers.md#the-modules-of-a-setup---modules). |
 | `--best-for` | `total` | With `--configs best` and a timer: `total`, the configuration fastest for the total time; `timer`, the configuration fastest for every timer. See [working with timers](timers.md#best-configuration-for-the-total-time-or-for-every-timer). |
+| `--table` | no table | `markdown`, `latex` or `csv`: also write the speedup of every curve as a table next to the figure (same name, `.md`, `.tex` or `.csv`), see [example 6](#example-6-table-of-the-speedups). |
 
 From a Python script, with the same options (one folder, or a list of folders):
 
@@ -66,12 +68,13 @@ From a Python script, with the same options (one folder, or a list of folders):
 import openmp_speedup
 openmp_speedup.plot(results_dirs, configs='best', resos=None,
              outdir='.', timer='total',
-             markers='config', best_for='total')
+             markers='config', best_for='total', table=None)
 ```
 
 `resos` is a list of resolutions, `['all']`, or `None` for the default one. `timer` is a timer
 name or a list of timer names. The function returns the
-names of the figures.
+names of the figures. `openmp_speedup.table(...)`, with the same arguments as far as they apply,
+gives the tables without drawing the figures (see [example 6](#example-6-table-of-the-speedups)).
 
 
 ## Example 1: best MPI x OMP configuration
@@ -199,6 +202,51 @@ configuration (mostly 128×1), and gains from 64 nodes on with 64×2: in example
 because the run uses more threads, chosen for the multigrid solver. `poisson - rho` stays below 1
 up to 64 nodes even on its best configuration: no number of threads makes it faster than
 MPI-only.
+
+## Example 6: table of the speedups
+
+```bash
+python openmp/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --table markdown
+```
+
+```python
+import glob
+openmp_speedup.plot(sorted(glob.glob(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo')),
+                    table='markdown')
+```
+
+This makes the figure of [example 3](#example-3-comparison-of-clusters), and writes next to it
+`openmp_speedup_compare_best_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.md`:
+
+| nodes | Leonardo | LUMI | MareNostrum 5 |
+|---|---|---|---|
+| 1 | 1.00 (16×7) | 1.00 (64×2) | 1.00 (16×7) |
+| 2 | 1.00 (16×7) | 1.03 (32×4) | 1.03 (16×7) |
+| 4 | 0.97 (16×7) | 1.01 (32×4) | 1.08 (16×7) |
+| 8 | 0.99 (16×7) | 1.02 (64×2) | 1.13 (16×7) |
+| 16 | 1.05 (16×7) | 1.07 (32×4) | 1.13 (16×7) |
+| 32 | 1.12 (16×7) | 1.20 (32×4) | 1.18 (16×7) |
+| 64 | 1.03 (8×14) | 1.83 (16×8) | 1.64 (16×7) |
+| 128 | 1.30 (56×2) | 3.42 (16×8) | 2.97 (16×7) |
+
+The table has one row per number of nodes and one column per curve of the figure, named as the
+curves in the legend: the folder (what differs between the folder names) or the timer when there
+are several, otherwise `best` or the configuration. Every cell gives the speedup with respect to
+MPI-only on the same number of nodes and, for the best curve, its configuration in brackets. A
+`-` means that the curve has no value on that number of nodes (no run, or a timer at 0 s).
+The tables of the [strong scaling](strong_scaling.md#example-8-table-of-the-efficiencies) and
+[execution time](execution_time.md#example-3-comparison-of-clusters-with-a-table) figures have the
+same layout.
+
+`--table latex` writes a `tabular` environment (`.tex`) and `--table csv` a `.csv` file. From
+Python, `openmp_speedup.table` returns the tables without drawing the figures, `{reso: (columns,
+rows)}`, and `tables.format_table(columns, rows, fmt)` (in `gather/`) formats one of them:
+
+```python
+import openmp_speedup, tables
+results = openmp_speedup.table(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo', configs='all')
+print(tables.format_table(*results['1024'], 'markdown'))
+```
 
 ## In a multi-panel figure
 

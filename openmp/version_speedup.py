@@ -24,6 +24,10 @@ timer, not with all); with best, the configuration is the fastest for the total 
 (default) gives every point the marker of its MPI×OMP configuration, MPI-only a cross;
 --markers circle simple circles. The legends are right of the axes.
 
+--table markdown|latex|csv also writes the speedup of every curve on every number of nodes as a
+table next to the figure (same name, .md, .tex or .csv), with the configuration of the compared
+folder on the best curve when it is not MPI-only.
+
 Only the runs filling the whole node are used. Repeats more than 15% slower than the fastest one
 are left out (gather/timings.py, remove_outliers).
 
@@ -54,7 +58,9 @@ from strong_scaling import (load, parse_config, folder_curves, curve_style, make
                             timers_name, timer_labels, folder_runs,
                             COMPARE_CMAP, COMPARE_CMAP_RANGE, MPI_MARKER_SCALE, BEST_FOR_HELP)
 # the axes and legends are those of the speedup figure
-from openmp_speedup import finish_axes, add_legends  # noqa: E402
+from openmp_speedup import finish_axes, add_legends, speedup_cells  # noqa: E402
+from strong_scaling import curves_table, entry_names  # noqa: E402
+from tables import write_table, add_table_argument  # noqa: E402
 
 # line at 1, the reference version (not dashed: MPI-only is dashed)
 REFERENCE_STYLE = {'color': 'lightgrey', 'linewidth': 1.5}
@@ -190,22 +196,11 @@ def finish_panel(ax, curves, ylabel='speedup w.r.t. the reference'):
                 [s for curve in curves for s in curve['speedups'].values()], ylabel, REFERENCE_STYLE)
 
 
-''' Version speedup figures, one per resolution (resos: list, ['all'] for all resolutions, None
-    for the default one, see results.choose_resolutions), written to outdir. Returns the file
-    names.
-    results_dirs: the reference folder, then one or more folders compared with it.
-    configs: 'best', 'all', 'mpi' or a configuration, e.g. '16x7' or (16, 7).
-    show_mpi: with best and all, also compare MPI-only with MPI-only.
-    markers: 'config', the marker of every point shows its configuration, or 'circle', simple
-      circles.
-    timer: a timer, or several timers (one folder compared with the reference, not with all: one
-      curve per timer), see timings.timer_specs.
-    best_for: with best and a timer, 'total', the configuration fastest for the total time, or
-      'timer', the configuration fastest for every timer.
-    runs: not used (several folders: the logs are always read), for the same call as the other
-    figures. '''
-def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None,
-         show_mpi=True, markers='config', best_for='total'):
+''' The folders (duplicates removed), configuration, timers and data of a figure: (results_dirs,
+    config, timers, data, select, labels), data {timer label: {results_dir: {reso: config_times}}},
+    select {results_dir: {reso: config_times}} of the total time choosing the best configuration
+    (or None), labels {timer label: (label, color)} with several timers (or None) '''
+def figure_inputs(results_dirs, configs, timer, best_for):
     results_dirs = list(dict.fromkeys(results_dirs))
     if len(results_dirs)<2:
         raise ValueError('give the reference folder, then at least one folder to compare with it')
@@ -220,6 +215,73 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
     select = ({d: load(d, 'total', runs_of[d]) for d in results_dirs}
               if best_for_total(timers, config, best_for) else None)
     labels = timer_labels(timers) if len(timers)>1 else None
+    return results_dirs, config, timers, data, select, labels
+
+
+#--------- Table ----------------------------------------------------------------------------
+
+''' Table of the curves of the figure at one resolution (strong_scaling.curves_table): one row
+    per number of nodes, one column per curve (paired_curves of every compared folder, or with
+    several timers of every timer, as in figure_curves), with the speedup with respect to the
+    reference and, on the best curve, the configuration of the compared folder when it is not
+    MPI-only, e.g. '1.35 (16×7)'; '-' where a curve has no value. With several compared folders
+    or timers, the columns are named after the folder (what differs between the folder names)
+    or timer. '''
+def table_rows(data, results_dirs, reso, config, show_mpi=True, select=None, labels=None):
+    ref_dir, others = results_dirs[0], results_dirs[1:]
+    def select_of(d):
+        return None if select is None else select[d].get(reso)
+    # the entries: (timer label, compared folder), named after the timer or the folder
+    if labels is not None:
+        keys = {t: (t, others[0]) for t in data}
+    else:
+        timer = next(iter(data))
+        keys = {d: (timer, d) for d in others}
+    entries = {}
+    for key, (t, d) in keys.items():
+        ref_times, times = data[t][ref_dir].get(reso), data[t][d].get(reso)
+        if ref_times and times:
+            curves = paired_curves(ref_times, times, config, show_mpi, select_of(ref_dir), select_of(d))
+            if curves:
+                entries[key] = curves
+    names = entry_names(list(keys), labels, len(others)>1, all_dirs=results_dirs)
+    return curves_table(entries, names, speedup_cells)
+
+
+''' Tables of the version speedup figures (see plot for the arguments), without drawing them:
+    {reso: (columns, rows)} (table_rows), e.g. for tables.format_table '''
+def table(results_dirs, configs='best', resos=None, timer='total', runs=None, show_mpi=True, best_for='total'):
+    results_dirs, config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, best_for)
+    ref_dir = results_dirs[0]
+    available = sorted({reso for t in data for reso in data[t][ref_dir]},
+                       key=lambda r: (not r.isdigit(), int(r) if r.isdigit() else r))
+    tables = {}
+    for reso in choose_resolutions(available, resos):
+        columns, rows = table_rows(data, results_dirs, reso, config, show_mpi, select, labels)
+        if rows:
+            tables[reso] = (columns, rows)
+    return tables
+
+
+''' Version speedup figures, one per resolution (resos: list, ['all'] for all resolutions, None
+    for the default one, see results.choose_resolutions), written to outdir. Returns the file
+    names.
+    results_dirs: the reference folder, then one or more folders compared with it.
+    configs: 'best', 'all', 'mpi' or a configuration, e.g. '16x7' or (16, 7).
+    show_mpi: with best and all, also compare MPI-only with MPI-only.
+    markers: 'config', the marker of every point shows its configuration, or 'circle', simple
+      circles.
+    timer: a timer, or several timers (one folder compared with the reference, not with all: one
+      curve per timer), see timings.timer_specs.
+    best_for: with best and a timer, 'total', the configuration fastest for the total time, or
+      'timer', the configuration fastest for every timer.
+    table: 'markdown', 'latex' or 'csv': also write the speedups as a table next to the figure
+      (see table_rows), None: no table.
+    runs: not used (several folders: the logs are always read), for the same call as the other
+    figures. '''
+def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None,
+         show_mpi=True, markers='config', best_for='total', table=None):
+    results_dirs, config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, best_for)
     ref_dir = results_dirs[0]
     if not any(data[t][ref_dir] for t in data):
         print('[version speedup] no data in the reference', ref_dir)
@@ -268,6 +330,8 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
         fig_name = compare_figure_name(results_dirs, kind, reso, timers_name(timers), outdir)
         save_figure(fig, fig_name, legends)
         fig_names.append(fig_name)
+        if table is not None:
+            write_table(*table_rows(data, results_dirs, reso, config, show_mpi, select, labels), table, fig_name)
     return fig_names
 
 
@@ -286,10 +350,11 @@ if __name__ == '__main__':
                         help='config: the marker shows the MPI×OMP configuration of every point (default); '
                              'circle: simple circles')
     parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
+    add_table_argument(parser)
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, timer_arguments(args),
-                         show_mpi=not args.no_mpi, markers=args.markers, best_for=args.best_for)
+                         show_mpi=not args.no_mpi, markers=args.markers, best_for=args.best_for, table=args.table)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)

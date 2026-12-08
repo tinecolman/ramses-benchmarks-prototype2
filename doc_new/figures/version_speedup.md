@@ -25,6 +25,7 @@ compared; it is up to you to make sure the comparison makes sense (the same clus
 - [How to make it](#how-to-make-it)
 - [Example 1: code improvements with/without OpenMP](#example-1-code-improvements-withwithout-openmp)
 - [Example 2: several timers](#example-2-several-timers)
+- [Example 3: table of the speedups](#example-3-table-of-the-speedups)
 - [In a multi-panel figure](#in-a-multi-panel-figure)
 - [How to interpret version speedup figures](#how-to-interpret-version-speedup-figures)
 
@@ -52,6 +53,7 @@ that are useful.
 | `-t` | total time | One or more timers instead of the total time, e.g. `-t 'hydro - godunov'`, modules or sums of timers, see [working with timers](timers.md). Several timers: one folder compared with the reference, one curve per timer, not with `--configs all`. Older versions can have other timer names: a sum can list the names of both versions. |
 | `--modules` | off | Adds the modules of the setup and `other` to the timers: a shortcut for `-t total <modules> other`, see [working with timers](timers.md#the-modules-of-a-setup---modules). |
 | `--best-for` | `total` | With `--configs best` and a timer: `total`, the configuration fastest for the total time; `timer`, the configuration fastest for every timer. See [working with timers](timers.md#best-configuration-for-the-total-time-or-for-every-timer). |
+| `--table` | no table | `markdown`, `latex` or `csv`: also write the speedup of every curve as a table next to the figure (same name, `.md`, `.tex` or `.csv`), see [example 3](#example-3-table-of-the-speedups). |
 
 From a Python script, with the same options (a list of folders, the reference first):
 
@@ -60,12 +62,14 @@ import version_speedup
 version_speedup.plot(results_dirs, configs='best', resos=None,
                      outdir='.', timer='total',
                      show_mpi=True, markers='config',
-                     best_for='total')
+                     best_for='total', table=None)
 ```
 
 `resos` is a list of resolutions, `['all']`, or `None` for the default one. `timer` is a timer, a
 list of timers or a dict of sums of timers (see [working with timers](timers.md)). The function
-returns the names of the figures.
+returns the names of the figures. `version_speedup.table(...)`, with the same arguments as far as
+they apply, gives the tables without drawing the figures (see
+[example 3](#example-3-table-of-the-speedups)).
 
 
 ## Example 1: code improvements with/without OpenMP
@@ -126,6 +130,47 @@ for the total time, in each version: MPI-only for 2024, 16×7 or 8×14 for 2026.
 In the example, the Godunov solver is 25 to 40% faster in the 2026 version, both with MPI-only and with OpenMP: this gain comes from optimisations in the solver code, not from OpenMP. Contrary, most of the speedup in the communication comes from OpenMP. With fewer MPI processes, there are fewer ghost zones to exchange.
 The gain of OpenMP in example 1 comes from the communication.
 
+
+## Example 3: table of the speedups
+
+```bash
+python openmp/version_speedup.py \
+    $ARCHIVE_DEV2024/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov \
+    $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov \
+    --table markdown
+```
+
+```python
+version_speedup.plot([f'{ARCHIVE_DEV2024}/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov',
+                      f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov'],
+                     table='markdown')
+```
+
+This makes the figure of [example 1](#example-1-code-improvements-withwithout-openmp), and writes
+next to it `version_speedup_best_sedov_1024_marenostrum_7308417b-f5b7b39b.md`:
+
+| nodes | MPI-only | best |
+|---|---|---|
+| 1 | 1.29 | 1.35 (16×7) |
+| 2 | 1.31 | 1.40 (16×7) |
+| 4 | 1.25 | 1.39 (16×7) |
+| 8 | 1.30 | 1.46 (16×7) |
+| 16 | 1.28 | 1.39 (16×7) |
+| 32 | 1.21 | 1.44 (16×7) |
+| 64 | 1.23 | 1.58 (8×14) |
+
+The table has one row per number of nodes and one column per curve of the figure: `MPI-only`
+(compared with MPI-only of the reference) and `best` (compared with the best of the reference),
+or the configuration. With several compared folders or timers, the columns are named after the
+folder (what differs between the folder names) or the timer, with `MPI-only` or `best` added when
+both are shown. Every cell gives the speedup with respect to the reference on the same number of
+nodes and, for the best curve, the configuration of the compared version in brackets when it is
+not MPI-only. A `-` means that the curve has no value on that number of nodes (no run in one of
+the versions, or a timer at 0 s). The other tables have the same layout, see
+[OpenMP speedup](openmp_speedup.md#example-6-table-of-the-speedups).
+
+`--table latex` writes a `tabular` environment (`.tex`) and `--table csv` a `.csv` file;
+`version_speedup.table` returns the tables from Python, as for the other figures.
 
 ## In a multi-panel figure
 
