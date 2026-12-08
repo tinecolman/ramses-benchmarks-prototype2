@@ -258,17 +258,18 @@ def speedup_cells(speedups):
     configuration of the best curve, e.g. '1.35 (16×7)'; '-' where a curve has no value. With
     several folders or timers, the columns are named after the folder (what differs between the
     folder names) or timer. '''
-def table_rows(data, reso, config, select=None, labels=None):
+def table_rows(data, reso, config, select=None, labels=None, with_configs=True):
     def select_of(d):
         return None if select is None else select[d].get(reso)
     entries = {d: folder_curves(data[d][reso], config, select_of(d)) for d in data if reso in data[d]}
     entries = {d: curves for d, curves in entries.items() if curves}
-    return curves_table(entries, entry_names(list(data), labels, len(data)>1), speedup_cells)
+    return curves_table(entries, entry_names(list(data), labels, len(data)>1), speedup_cells,
+                        with_configs=with_configs)
 
 
 ''' Tables of the speedup figures (see plot for the arguments), without drawing them:
     {reso: (columns, rows)} (table_rows), e.g. for tables.format_table '''
-def table(results_dirs, configs='best', resos=None, timer='total', runs=None, best_for='total'):
+def table(results_dirs, configs='best', resos=None, timer='total', runs=None, best_for='total', with_configs=True):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
@@ -276,7 +277,7 @@ def table(results_dirs, configs='best', resos=None, timer='total', runs=None, be
                        key=lambda r: (not r.isdigit(), int(r) if r.isdigit() else r))
     tables = {}
     for reso in choose_resolutions(available, resos):
-        columns, rows = table_rows(data, reso, config, select, labels)
+        columns, rows = table_rows(data, reso, config, select, labels, with_configs)
         if rows:
             tables[reso] = (columns, rows)
     return tables
@@ -294,11 +295,11 @@ def table(results_dirs, configs='best', resos=None, timer='total', runs=None, be
     best_for: with best and a timer, 'total', the configuration fastest for the total time, or
       'timer', the configuration fastest for every timer.
     table: 'markdown', 'latex' or 'csv': also write the speedups as a table next to the figure
-      (see table_rows), None: no table.
+      (see table_rows), None: no table; table_configs: with the configurations of the best curve.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read (one folder only). '''
 def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None, markers='config',
-         best_for='total', table=None):
+         best_for='total', table=None, table_configs=True):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
@@ -353,7 +354,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
         save_figure(fig, fig_name, legends)
         fig_names.append(fig_name)
         if table is not None:
-            write_table(*table_rows(data, reso, config, select, labels), table, fig_name)
+            write_table(*table_rows(data, reso, config, select, labels, table_configs), table, fig_name)
     return fig_names
 
 
@@ -375,7 +376,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, timer_arguments(args),
-                         markers=args.markers, best_for=args.best_for, table=args.table)
+                         markers=args.markers, best_for=args.best_for, table=args.table,
+                         table_configs=not args.no_table_configs)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)

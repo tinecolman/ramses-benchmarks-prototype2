@@ -60,3 +60,6 @@ def add_table_argument(parser):
     parser.add_argument('--table', choices=list(TABLE_FORMATS), default=None,
                         help='also write the numbers of the figure as a table next to it: '
                              'markdown (.md), latex (.tex) or csv (.csv)')
+    parser.add_argument('--no-table-configs', action='store_true',
+                        help='with --table: leave out the MPI×OMP configuration of the best curve, e.g. '
+                             '1.35 instead of 1.35 (16×7)')

@@ -117,14 +117,15 @@ def finish_panel(ax, curves, ylabel='time [s]'):
 ''' Tables of the times of the figures (see plot for the arguments), without drawing them:
     {reso: (columns, rows)} (strong_scaling.table_rows, in seconds), e.g. for
     tables.format_table '''
-def table(results_dirs, configs='best', resos=None, timer='total', runs=None, show_mpi=True, best_for='total'):
+def table(results_dirs, configs='best', resos=None, timer='total', runs=None, show_mpi=True, best_for='total',
+          with_configs=True):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
     available = sorted({reso for results in data.values() for reso in results}, key=int)
     tables = {}
     for reso in choose_resolutions(available, resos):
-        columns, rows = table_rows(data, reso, config, show_mpi, select, labels, time_cells, 's')
+        columns, rows = table_rows(data, reso, config, show_mpi, select, labels, time_cells, 's', with_configs)
         if rows:
             tables[reso] = (columns, rows)
     return tables
@@ -143,11 +144,11 @@ def table(results_dirs, configs='best', resos=None, timer='total', runs=None, sh
     best_for: with best and a timer, 'total', the configuration fastest for the total time, or
       'timer', the configuration fastest for every timer.
     table: 'markdown', 'latex' or 'csv': also write the times as a table next to the figure,
-      None: no table.
+      None: no table; table_configs: with the configurations of the best curve.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read (one folder only). '''
 def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None,
-         show_mpi=True, markers='config', best_for='total', table=None):
+         show_mpi=True, markers='config', best_for='total', table=None, table_configs=True):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
@@ -198,7 +199,8 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
         save_figure(fig, fig_name, legends)
         fig_names.append(fig_name)
         if table is not None:
-            write_table(*table_rows(data, reso, config, show_mpi, select, labels, time_cells, 's'), table, fig_name)
+            write_table(*table_rows(data, reso, config, show_mpi, select, labels, time_cells, 's', table_configs),
+                        table, fig_name)
     return fig_names
 
 
@@ -222,7 +224,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, timer_arguments(args),
-                         show_mpi=not args.no_mpi, markers=args.markers, best_for=args.best_for, table=args.table)
+                         show_mpi=not args.no_mpi, markers=args.markers, best_for=args.best_for, table=args.table,
+                         table_configs=not args.no_table_configs)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)

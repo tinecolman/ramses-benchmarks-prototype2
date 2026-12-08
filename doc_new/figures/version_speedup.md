@@ -53,7 +53,7 @@ that are useful.
 | `-t` | total time | One or more timers instead of the total time, e.g. `-t 'hydro - godunov'`, modules or sums of timers, see [working with timers](timers.md). Several timers: one folder compared with the reference, one curve per timer, not with `--configs all`. Older versions can have other timer names: a sum can list the names of both versions. |
 | `--modules` | off | Adds the modules of the setup and `other` to the timers: a shortcut for `-t total <modules> other`, see [working with timers](timers.md#the-modules-of-a-setup---modules). |
 | `--best-for` | `total` | With `--configs best` and a timer: `total`, the configuration fastest for the total time; `timer`, the configuration fastest for every timer. See [working with timers](timers.md#best-configuration-for-the-total-time-or-for-every-timer). |
-| `--table` | no table | `markdown`, `latex` or `csv`: also write the speedup of every curve as a table next to the figure (same name, `.md`, `.tex` or `.csv`), see [example 3](#example-3-table-of-the-speedups). |
+| `--table` | no table | `markdown`, `latex` or `csv`: also write the speedup of every curve as a table next to the figure (same name, `.md`, `.tex` or `.csv`), see [example 3](#example-3-table-of-the-speedups). `--no-table-configs` leaves out the configurations, for narrower tables. |
 
 From a Python script, with the same options (a list of folders, the reference first):
 

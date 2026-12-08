@@ -227,7 +227,7 @@ def figure_inputs(results_dirs, configs, timer, best_for):
     MPI-only, e.g. '1.35 (16×7)'; '-' where a curve has no value. With several compared folders
     or timers, the columns are named after the folder (what differs between the folder names)
     or timer. '''
-def table_rows(data, results_dirs, reso, config, show_mpi=True, select=None, labels=None):
+def table_rows(data, results_dirs, reso, config, show_mpi=True, select=None, labels=None, with_configs=True):
     ref_dir, others = results_dirs[0], results_dirs[1:]
     def select_of(d):
         return None if select is None else select[d].get(reso)
@@ -245,19 +245,20 @@ def table_rows(data, results_dirs, reso, config, show_mpi=True, select=None, lab
             if curves:
                 entries[key] = curves
     names = entry_names(list(keys), labels, len(others)>1, all_dirs=results_dirs)
-    return curves_table(entries, names, speedup_cells)
+    return curves_table(entries, names, speedup_cells, with_configs=with_configs)
 
 
 ''' Tables of the version speedup figures (see plot for the arguments), without drawing them:
     {reso: (columns, rows)} (table_rows), e.g. for tables.format_table '''
-def table(results_dirs, configs='best', resos=None, timer='total', runs=None, show_mpi=True, best_for='total'):
+def table(results_dirs, configs='best', resos=None, timer='total', runs=None, show_mpi=True, best_for='total',
+          with_configs=True):
     results_dirs, config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, best_for)
     ref_dir = results_dirs[0]
     available = sorted({reso for t in data for reso in data[t][ref_dir]},
                        key=lambda r: (not r.isdigit(), int(r) if r.isdigit() else r))
     tables = {}
     for reso in choose_resolutions(available, resos):
-        columns, rows = table_rows(data, results_dirs, reso, config, show_mpi, select, labels)
+        columns, rows = table_rows(data, results_dirs, reso, config, show_mpi, select, labels, with_configs)
         if rows:
             tables[reso] = (columns, rows)
     return tables
@@ -276,11 +277,11 @@ def table(results_dirs, configs='best', resos=None, timer='total', runs=None, sh
     best_for: with best and a timer, 'total', the configuration fastest for the total time, or
       'timer', the configuration fastest for every timer.
     table: 'markdown', 'latex' or 'csv': also write the speedups as a table next to the figure
-      (see table_rows), None: no table.
+      (see table_rows), None: no table; table_configs: with the configurations of the best curve.
     runs: not used (several folders: the logs are always read), for the same call as the other
     figures. '''
 def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None,
-         show_mpi=True, markers='config', best_for='total', table=None):
+         show_mpi=True, markers='config', best_for='total', table=None, table_configs=True):
     results_dirs, config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, best_for)
     ref_dir = results_dirs[0]
     if not any(data[t][ref_dir] for t in data):
@@ -331,7 +332,8 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
         save_figure(fig, fig_name, legends)
         fig_names.append(fig_name)
         if table is not None:
-            write_table(*table_rows(data, results_dirs, reso, config, show_mpi, select, labels), table, fig_name)
+            write_table(*table_rows(data, results_dirs, reso, config, show_mpi, select, labels, table_configs),
+                        table, fig_name)
     return fig_names
 
 
@@ -354,7 +356,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, timer_arguments(args),
-                         show_mpi=not args.no_mpi, markers=args.markers, best_for=args.best_for, table=args.table)
+                         show_mpi=not args.no_mpi, markers=args.markers, best_for=args.best_for, table=args.table,
+                         table_configs=not args.no_table_configs)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)
