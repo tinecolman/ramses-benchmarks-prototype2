@@ -18,6 +18,7 @@ Use these to verify what problem size to run on how many nodes for your producti
 
 | Figure | Script | What it shows |
 |---|---|---|
+| [Execution time](execution_time.md) | `execution_time.py` | Time of a fixed problem as a function of the number of nodes. |
 | [Strong scaling](strong_scaling.md) | `strong_scaling.py` | Speedup of a fixed problem with the number of nodes, compared with ideal scaling, with the parallel efficiency. | 
 | [Weak scaling](weak_scaling.md) | `weak_scaling.py` | Efficiency when resolution and number of nodes grow together (2× resolution on 8× nodes), from 1 node. Also compares several benchmark results folders (commits, clusters). | 
 | [Combined scaling](scaling_combo.md) | `scaling_combo.py` | Performance 1/t of all resolutions, with all strong and weak scaling series, in one plot. Gives an overview of what resolutions were benchmarked. |
