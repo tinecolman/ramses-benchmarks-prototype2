@@ -13,7 +13,8 @@ and the legend shows what differs between the folder names (branch, date, commit
 setup). Nothing checks that the comparison makes sense: any folders can be compared.
 
 --markers config (default) gives every point the marker of its MPI×OMP configuration; --markers
-circle simple circles. The legends are right of the axes.
+circle simple circles. The legends are inside the axes, in the corner where they cover the least
+data; --legend outside puts them right of the axes.
 
 -t gives one or more timers instead of the total time: timer names, modules of
 timings.TIMER_GROUPS (e.g. 'particles - book keeping') or sums 'label=timer a+timer b' (in
@@ -62,6 +63,7 @@ from strong_scaling import (parse_config, differing_fields, compare_label, compa
                             figure_data, timers_name, timer_title, best_for_title, best_for_suffix,
                             curves_table, entry_names,
                             COMPARE_CMAP, COMPARE_CMAP_RANGE, CIRCLE_SIZE, BEST_FOR_HELP)
+from style import place_legends_inside, LEGEND_PLACES, LEGEND_HELP  # noqa: E402
 from tables import write_table, add_table_argument  # noqa: E402
 
 
@@ -195,23 +197,32 @@ def draw(ax, data, reso, config, colors, markers, select=None, labels=None):
     return all_nodes, all_values, handles, title, shown
 
 
-''' Legends right of the axes: the curves (if any handles) at the top, the configurations on
-    the curves below them (if markers is given and they are not already in the legend of the
-    curves). Returns the legends. '''
-def add_legends(ax, handles, title, shown, markers, core_configs, configs_legend):
+''' Legends of the curves (if any handles) and of the configurations on the curves (if markers is
+    given and they are not already in the legend of the curves): right of the axes, the curves at
+    the top, or inside the axes if inside (style.place_legends_inside; the axes must be final).
+    Returns the legends. '''
+def add_legends(ax, handles, title, shown, markers, core_configs, configs_legend, inside=False):
     legends = []
     style = dict(fontsize=8, title_fontsize=8, labelspacing=0.4)
     if handles:
-        legends.append(ax.legend(handles=handles, title=title, loc='upper left', bbox_to_anchor=(1.02, 1.), **style))
+        legends.append(ax.legend(handles=handles, title=title, loc='upper left',
+                                 bbox_to_anchor=None if inside else (1.02, 1.), **style))
     if configs_legend and markers is not None:
-        if legends:
-            ax.add_artist(legends[0])
-            ax.figure.canvas.draw()
-            y0 = ax.transAxes.inverted().transform(legends[0].get_window_extent().get_points())[0][1]
         groups = {cores: [c for c in group if c in shown] for cores, group in core_configs.items()
                   if any(c in shown for c in group)}
-        legends.append(add_config_legend(ax, groups, markers, loc='upper left',
-                                         bbox_to_anchor=(1.02, y0-0.02 if legends else 1.)))
+        if inside:
+            if legends:
+                ax.add_artist(legends[0])
+            legends.append(add_config_legend(ax, groups, markers, loc='upper left'))
+        else:
+            if legends:
+                ax.add_artist(legends[0])
+                ax.figure.canvas.draw()
+                y0 = ax.transAxes.inverted().transform(legends[0].get_window_extent().get_points())[0][1]
+            legends.append(add_config_legend(ax, groups, markers, loc='upper left',
+                                             bbox_to_anchor=(1.02, y0-0.02 if legends else 1.)))
+    if inside:
+        place_legends_inside(ax, legends)
     return legends
 
 
@@ -297,10 +308,12 @@ def table(results_dirs, configs='best', resos=None, timer='total', runs=None, be
       'timer', the configuration fastest for every timer.
     table: 'markdown', 'latex' or 'csv': also write the speedups as a table next to the figure
       (see table_rows), None: no table; table_configs: with the configurations of the best curve.
+    legend: 'inside', the legends inside the axes, in the corner where they cover the least data,
+      or 'outside', right of the axes.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read (one folder only). '''
 def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None, markers='config',
-         best_for='total', table=None, table_configs=True):
+         best_for='total', table=None, table_configs=True, legend='inside'):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
@@ -343,7 +356,8 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
             handles = [mlines.Line2D([], [], color=BEST_COLOR, label='best configuration')]
         title = title or best_title
         legends = add_legends(ax, handles, title, shown, point_markers, core_configs,
-                              configs_legend=compare or labels is not None or config=='best')
+                              configs_legend=compare or labels is not None or config=='best',
+                              inside=legend=='inside')
         if compare:
             ax.set_title(compare_title(list(data), reso, config, timer_title(timers)))
             fig_name = compare_figure_name(list(data), kind, reso, timer_title(timers), outdir)
@@ -373,12 +387,13 @@ if __name__ == '__main__':
                         help='config: the marker shows the MPI×OMP configuration of every point (default); '
                              'circle: simple circles')
     parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
+    parser.add_argument('--legend', choices=LEGEND_PLACES, default='inside', help=LEGEND_HELP)
     add_table_argument(parser)
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, timer_arguments(args),
                          markers=args.markers, best_for=args.best_for, table=args.table,
-                         table_configs=not args.no_table_configs)
+                         table_configs=not args.no_table_configs, legend=args.legend)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)

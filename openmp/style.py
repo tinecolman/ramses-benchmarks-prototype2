@@ -211,6 +211,93 @@ def side_legend(ax, handles, title=None):
                      fontsize=8, title_fontsize=8, labelspacing=0.4)
 
 
+# where the legends go: inside the axes (place_legends_inside) or right of them
+LEGEND_PLACES = ['inside', 'outside']
+LEGEND_HELP = ('inside: the legends inside the axes, in the corner where they cover the least data '
+               '(default); outside: right of the axes')
+# distance of the legends to the edges of the axes and between them, in pixels
+LEGEND_PAD = 6
+# spacing of the points sampled on the lines and bars to find the free corner, in pixels
+LEGEND_SAMPLING = 3
+
+
+''' Points (display coordinates) covered by the data of ax: lines and their markers sampled every
+    LEGEND_SAMPLING pixels, bars and other patches filled with a grid of that spacing '''
+def data_points(ax):
+    points = []
+    for line in ax.lines:
+        if not line.get_visible():
+            continue
+        xy = line.get_transform().transform(line.get_xydata())
+        xy = xy[np.all(np.isfinite(xy), axis=1)]
+        if line.get_linestyle() not in ('None', '', ' ', 'none') and len(xy)>1:
+            for a, b in zip(xy[:-1], xy[1:]):
+                n = max(int(np.hypot(*(b-a))/LEGEND_SAMPLING), 1)
+                points.append(a + np.outer(np.linspace(0., 1., n+1), b-a))
+        else:
+            points.append(xy)
+    for patch in ax.patches:
+        if not patch.get_visible():
+            continue
+        box = patch.get_window_extent()
+        xs = np.arange(box.x0, box.x1+LEGEND_SAMPLING, LEGEND_SAMPLING)
+        ys = np.arange(box.y0, box.y1+LEGEND_SAMPLING, LEGEND_SAMPLING)
+        points.append(np.array(np.meshgrid(xs, ys)).reshape(2, -1).T)
+    return np.concatenate(points) if points else np.zeros((0, 2))
+
+
+''' Put the legends (made with ax.legend, in order) inside ax, stacked in one column or side by side
+    in a row, in the corner and arrangement where they cover the fewest data points (data_points).
+    The axes limits must be final. '''
+def place_legends_inside(ax, legends):
+    legends = [legend for legend in legends if legend is not None]
+    if not legends:
+        return
+    for legend in legends[:-1]:
+        ax.add_artist(legend)
+    fig = ax.figure
+    fig.canvas.draw()
+    sizes = [(legend.get_window_extent().width, legend.get_window_extent().height) for legend in legends]
+    box = ax.get_window_extent()
+    points = data_points(ax)
+
+    # lower left corner of every legend in display coordinates, for a corner and an arrangement
+    def positions(corner, arrangement):
+        top, right = corner.startswith('upper'), corner.endswith('right')
+        x, y, result = (box.x1 if right else box.x0), (box.y1 if top else box.y0), []
+        step = (1 if arrangement=='row' and not right or arrangement=='column' and not top else -1)
+        # the first legend at the corner, the next ones away from it
+        x, y = x + (-LEGEND_PAD if right else LEGEND_PAD), y + (-LEGEND_PAD if top else LEGEND_PAD)
+        for w, h in sizes:
+            x0 = x - w if right else x
+            y0 = y - h if top else y
+            result.append((x0, y0))
+            if arrangement=='column':
+                y += step*(h + LEGEND_PAD)
+            else:
+                x += step*(w + LEGEND_PAD)
+        return result
+
+    def covered(places):
+        count = 0
+        for (x0, y0), (w, h) in zip(places, sizes):
+            count += np.sum((points[:, 0]>=x0) & (points[:, 0]<=x0+w) & (points[:, 1]>=y0) & (points[:, 1]<=y0+h))
+            # a legend sticking out of the axes counts as covering everything
+            if x0<box.x0 or y0<box.y0 or x0+w>box.x1 or y0+h>box.y1:
+                count += len(points)+1
+        return count
+
+    corners = ['upper left', 'upper right', 'lower left', 'lower right']
+    choices = [(corner, arrangement) for arrangement in ('column', 'row') for corner in corners]
+    best = min(choices, key=lambda choice: covered(positions(*choice)))
+    to_axes = ax.transAxes.inverted()
+    for legend, (x0, y0) in zip(legends, positions(*best)):
+        legend.set_loc('lower left')
+        legend.borderaxespad = 0.
+        legend.set_bbox_to_anchor(to_axes.transform((x0, y0)), transform=ax.transAxes)
+        legend.get_frame().set_alpha(0.9)
+
+
 ''' Save and close a figure, the legends outside of the axes included '''
 def save_figure(fig, fig_name, extra_artists=(), dpi=200):
     os.makedirs(os.path.dirname(fig_name) or '.', exist_ok=True)

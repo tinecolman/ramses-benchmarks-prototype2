@@ -22,6 +22,7 @@ Options:
 | Option | Default | Meaning |
 |--------|---------|---------|
 | `--exclude-threads` | none | Numbers of OpenMP threads not considered for the fastest configuration, e.g. `--exclude-threads 64 128`. |
+| `--legend` | `inside` | `inside`: the legends inside the axes, in the corner where they cover the fewest bars; `outside`: right of the axes. |
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
 | `-o` | current folder | Folder for the figures. |
 | `-t` | the modules | The timers to show instead of the modules of the setup: other groupings of the timers, or a subset, e.g. `-t 'gravity=poisson - phi multigrid+poisson - rho'`. `other` is then the rest of the total time, so that the contributions still add up to the net gain. See [working with timers](timers.md). |
@@ -46,7 +47,7 @@ gain_decomposition.plot(results_dir, resos='all', outdir='figures', excluded_thr
   [time per module](timer_breakdown.md) figure. Modules that save time are stacked upwards from
   zero, modules that lose time downwards.
 - **Black marker:** the net gain, the sum of all contributions. Its shape shows which configuration
-  is the fastest on that number of nodes (legend at the bottom right). The fastest configuration is
+  is the fastest on that number of nodes (legend of the configurations). The fastest configuration is
   chosen among the hybrid ones only, in total time. A configuration has the same marker as in the
   [OpenMP speedup](openmp_speedup.md) figure of the same benchmark results.
 - **Right axis:** the speedup S = t<sub>MPI</sub>/t<sub>hybrid</sub> = 1/(1 − gain) corresponding to

@@ -60,6 +60,7 @@ demonstrate the combinations that are useful.
 | `-t` | total time | One or more timers instead of the total time: timer names, modules (e.g. `'particles - book keeping'`) or sums of timers (`'label=timer a+timer b'`), see [working with timers](timers.md). Several timers: one folder only, one curve per timer, not with `--configs all`. |
 | `--modules` | off | Adds the modules of the setup and `other` to the timers: a shortcut for `-t total <modules> other`, see [working with timers](timers.md#the-modules-of-a-setup---modules). |
 | `--best-for` | `total` | With `--configs best` and a timer: `total`, the configuration fastest for the total time; `timer`, the configuration fastest for every timer. See [working with timers](timers.md#best-configuration-for-the-total-time-or-for-every-timer). |
+| `--legend` | `inside` | `inside`: the legends inside the axes, in the corner where they cover the least data (lines and markers); `outside`: right of the axes. |
 | `--table` | no table | `markdown`, `latex` or `csv`: also write the speedup of every curve as a table next to the figure (same name, `.md`, `.tex` or `.csv`), see [example 6](#example-6-table-of-the-speedups). `--no-table-configs` leaves out the configurations, for narrower tables. |
 
 From a Python script, with the same options (one folder, or a list of folders):
@@ -98,7 +99,7 @@ Elements in the figure:
   hybrid configurations only, so the line *can* go below 1 when every hybrid configuration is slower
   than MPI-only.
 - **Markers:** the marker shape shows which MPI×OMP configuration is the fastest on that number of
-  nodes; the legend on the right lists only the configurations that appear. With
+  nodes; the legend lists only the configurations that appear. With
   `--markers circle`, all points would be plain circles.
 
 In the example, OpenMP brings little up to 16 nodes, and makes cosmo 1024 more than 3 times faster
@@ -118,7 +119,7 @@ openmp_speedup.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo'
 
 The same data as example 1, with one line per hybrid configuration. The color follows the number of
 OpenMP threads (dark for few threads, light for many), and the marker shape the configuration. The
-legend on the right lists the configurations as `MPI processes per node × OpenMP threads per process`.
+legend lists the configurations as `MPI processes per node × OpenMP threads per process`.
 A configuration keeps the same marker and color in all figures of the benchmark results, so the
 figures can be compared side by side.
 

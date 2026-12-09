@@ -40,7 +40,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from results import (load_results, resolutions, parse_results_dir, choose_resolutions, results_title,  # noqa: E402
                      figure_name, add_results_arguments, timer_arguments)
 from timings import config_times, timer_specs, Other  # noqa: E402
-from style import assign_config_markers, results_styles, add_config_legend, marker_size, save_figure  # noqa: E402
+from style import (assign_config_markers, results_styles, add_config_legend, marker_size, save_figure,  # noqa: E402
+                   place_legends_inside, LEGEND_PLACES, LEGEND_HELP)
 from openmp_speedup import config_speedups  # noqa: E402
 import timer_breakdown  # noqa: E402
 from timer_breakdown import setup_modules, module_names, best_hybrid_configs, STYLE  # noqa: E402
@@ -176,9 +177,11 @@ def set_gain_axes(ax, low, high, right_ax=None, tick_size=7.5):
     outdir. The configurations with a number of threads in excluded_threads are left
     out. timer: None (or 'total', 'modules') for the modules of the setup, otherwise the timers to
     show (see timings.timer_specs), with 'other' the rest of the total time.
+    legend: 'inside', the legends inside the axes, where they cover the fewest bars, or 'outside',
+    right of the axes.
     Returns the file names.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
-def plot(results_dir, resos=None, outdir='.', runs=None, excluded_threads=(), timer=None):
+def plot(results_dir, resos=None, outdir='.', runs=None, excluded_threads=(), timer=None, legend='inside'):
     setup = parse_results_dir(results_dir)['setup']
     texts = [] if timer is None else ([timer] if isinstance(timer, str) else list(timer))
     texts = [text for text in texts if text not in ('total', 'modules')] if not isinstance(timer, dict) else timer
@@ -220,17 +223,22 @@ def plot(results_dir, resos=None, outdir='.', runs=None, excluded_threads=(), ti
             ax.set_xlabel('number of nodes')
             ax.set_ylabel('gain w.r.t. MPI-only\n[% of MPI-only time]')
             ax.set_title(results_title(results_dir, reso))
-            # legends right of the axes: the modules (top of the stack first), and the
-            # configurations of the markers shown under it
+            # legends: the modules (top of the stack first), and the configurations of the markers;
+            # inside the axes where they cover the fewest bars, or right of the axes
             handles = [mpatches.Patch(color=colors[name], label=labels[name]) for name in list(gains)[::-1]]
-            legends = [fig.legend(handles=handles, frameon=False, fontsize=8, loc='upper left',
-                                  bbox_to_anchor=(1.02, 0.9))]
             shown = set(configs)
-            legends.append(add_config_legend(fig, {cores: [c for c in group if c in shown]
-                                                   for cores, group in core_configs.items()
-                                                   if any(c in shown for c in group)},
-                                             markers, loc='lower left', frameon=False,
-                                             bbox_to_anchor=(1.02, 0.1)))
+            groups = {cores: [c for c in group if c in shown] for cores, group in core_configs.items()
+                      if any(c in shown for c in group)}
+            if legend=='inside':
+                legends = [ax.legend(handles=handles, fontsize=8)]
+                ax.add_artist(legends[0])
+                legends.append(add_config_legend(ax, groups, markers))
+                place_legends_inside(ax, legends)
+            else:
+                legends = [fig.legend(handles=handles, frameon=False, fontsize=8, loc='upper left',
+                                      bbox_to_anchor=(1.02, 0.9))]
+                legends.append(add_config_legend(fig, groups, markers, loc='lower left', frameon=False,
+                                                 bbox_to_anchor=(1.02, 0.1)))
             fig_name = figure_name(results_dir, 'gain_decomposition', reso,
                                    'total' if timers is None else '+'.join(timers), outdir)
             save_figure(fig, fig_name, legends)
@@ -248,7 +256,8 @@ if __name__ == '__main__':
     add_results_arguments(parser, several_timers=True)
     parser.add_argument('--exclude-threads', nargs='+', type=int, default=[],
                         help='numbers of OpenMP threads to leave out, e.g. 64 128')
+    parser.add_argument('--legend', choices=LEGEND_PLACES, default='inside', help=LEGEND_HELP)
     args = parser.parse_args()
     fig_names = plot(args.results_dir, args.resolutions, args.outdir, excluded_threads=args.exclude_threads,
-                     timer=timer_arguments(args))
+                     timer=timer_arguments(args), legend=args.legend)
     sys.exit(0 if fig_names else 1)
