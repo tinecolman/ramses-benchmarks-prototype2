@@ -10,6 +10,7 @@ nstepmax=10
 
 &OUTPUT_PARAMS
 foutput=0
+noutput=3 !for legacy
 /
 
 &INIT_PARAMS
