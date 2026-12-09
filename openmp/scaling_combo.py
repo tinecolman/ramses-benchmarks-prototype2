@@ -225,6 +225,9 @@ def plot(results_dir, configs='best', outdir='.', timer='total', runs=None, mark
     config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
     if config=='all':
         raise ValueError('configuration all: one curve per resolution, use best, mpi or MPIxOMP, e.g. 16x7')
+    if timer=='modules' or (isinstance(timer, (list, tuple)) and 'modules' in timer):
+        raise ValueError("modules: one curve per resolution, give one timer or module (it can be a sum of "
+                         "timers, label=a+b)")
     timers = timer_specs(timer)
     if len(timers)>1:
         raise ValueError('several timers: one curve per resolution, give one timer (it can be a sum of timers, label=a+b)')

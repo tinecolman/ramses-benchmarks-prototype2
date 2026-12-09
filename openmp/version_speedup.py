@@ -69,7 +69,8 @@ REFERENCE_STYLE = {'color': 'lightgrey', 'linewidth': 1.5}
 ''' Speedup t_ref/t of a curve {nodes: time} with respect to the reference curve, on the numbers
     of nodes both have: {nodes: S} '''
 def ratio(ref_times, times):
-    return {n: ref_times[n]/t for n, t in times.items() if n in ref_times}
+    # a timer at 0 s (not written in the log) has no speedup
+    return {n: ref_times[n]/t for n, t in times.items() if n in ref_times and t>0}
 
 
 ''' Curves of one folder compared with the reference, at one resolution (times, ref_times:

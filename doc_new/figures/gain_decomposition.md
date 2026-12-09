@@ -47,7 +47,8 @@ gain_decomposition.plot(results_dir, resos='all', outdir='figures', excluded_thr
   zero, modules that lose time downwards.
 - **Black marker:** the net gain, the sum of all contributions. Its shape shows which configuration
   is the fastest on that number of nodes (legend at the bottom right). The fastest configuration is
-  chosen among the hybrid ones only, in total time.
+  chosen among the hybrid ones only, in total time. A configuration has the same marker as in the
+  [OpenMP speedup](openmp_speedup.md) figure of the same benchmark results.
 - **Right axis:** the speedup S = t<sub>MPI</sub>/t<sub>hybrid</sub> = 1/(1 − gain) corresponding to
   a net gain.
 

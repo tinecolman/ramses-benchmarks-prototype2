@@ -500,8 +500,10 @@ def timers_name(timers):
     if only_total(timers):
         return 'total'
     labels = []
+    # 'other' is part of 'modules' only with the modules (an Other given alone keeps its label)
+    with_modules = any(isinstance(timer, ModuleTimer) for timer in timers.values())
     for label, timer in timers.items():
-        name = 'modules' if isinstance(timer, (ModuleTimer, Other)) else label
+        name = 'modules' if isinstance(timer, ModuleTimer) or (isinstance(timer, Other) and with_modules) else label
         if name not in labels:
             labels.append(name)
     return '+'.join(labels)

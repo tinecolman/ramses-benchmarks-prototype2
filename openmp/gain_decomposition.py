@@ -40,7 +40,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from results import (load_results, resolutions, parse_results_dir, choose_resolutions, results_title,  # noqa: E402
                      figure_name, add_results_arguments, timer_arguments)
 from timings import config_times, timer_specs, Other  # noqa: E402
-from style import assign_config_markers, add_config_legend, marker_size, save_figure  # noqa: E402
+from style import assign_config_markers, results_styles, add_config_legend, marker_size, save_figure  # noqa: E402
+from openmp_speedup import config_speedups  # noqa: E402
 import timer_breakdown  # noqa: E402
 from timer_breakdown import setup_modules, module_names, best_hybrid_configs, STYLE  # noqa: E402
 
@@ -182,6 +183,7 @@ def plot(results_dir, resos=None, outdir='.', runs=None, excluded_threads=(), ti
     texts = [] if timer is None else ([timer] if isinstance(timer, str) else list(timer))
     texts = [text for text in texts if text not in ('total', 'modules')] if not isinstance(timer, dict) else timer
     timers = timer_specs(texts, setup) if len(texts)>0 else None
+    runs = runs if runs is not None else load_results(results_dir)
     results = load(results_dir, runs, excluded_threads, timers)
     if len(results)==0:
         print('[gain decomposition] no data in', results_dir)
@@ -194,8 +196,13 @@ def plot(results_dir, resos=None, outdir='.', runs=None, excluded_threads=(), ti
         labels = {label: styles[label][0] for label in timers}
         colors = {label: styles[label][1] for label in timers}
         labels['other'], colors['other'] = 'other', timer_breakdown.OTHER_COLOR
-    # the same marker for a configuration in the figures of all resolutions
-    markers, core_configs = assign_config_markers([result[1] for result in results.values()])
+    # the same marker for a configuration in the figures of all resolutions, and as in the OpenMP
+    # speedup figure: from all hybrid configurations compared with MPI-only (openmp_speedup.py); with
+    # too many configurations for the marker shapes, from the best configurations only
+    markers, core_configs, _ = results_styles(
+        [list(config_speedups(config_times(runs, reso))) for reso in resolutions(runs)])
+    if markers is None:
+        markers, core_configs = assign_config_markers([result[1] for result in results.values()])
     if markers is None:
         return []
 

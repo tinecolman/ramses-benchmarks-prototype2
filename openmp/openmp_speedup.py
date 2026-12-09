@@ -66,7 +66,8 @@ from tables import write_table, add_table_argument  # noqa: E402
 
 
 ''' Speedup of every hybrid configuration with respect to MPI-only on the same
-    number of nodes, from config_times: {(mpi_procs_per_node, omp_threads): {nodes: speedup}} '''
+    number of nodes, from config_times: {(mpi_procs_per_node, omp_threads): {nodes: speedup}}.
+    Times of 0 s (a timer the setup does not use, e.g. gravity in sedov) are left out. '''
 def config_speedups(times):
     mpi_times = next((values for config, values in times.items() if is_mpi_only(config)), {})
     speedups = {}
@@ -74,7 +75,7 @@ def config_speedups(times):
         if is_mpi_only(config):
             continue
         for nnodes, time in values.items():
-            if nnodes in mpi_times:
+            if time>0 and mpi_times.get(nnodes, 0)>0:
                 speedups.setdefault(config, {})[nnodes] = mpi_times[nnodes]/time
     return speedups
 

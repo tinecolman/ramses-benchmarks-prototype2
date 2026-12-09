@@ -6,6 +6,15 @@ the launcher (key: value lines between two lines of #), followed by the header o
 RAMSES (compile command, last commit, ...), and ends with the timers.
 '''
 
+''' Whether a text is a number (a column of the timer table) '''
+def is_number(text):
+    try:
+        float(text)
+        return True
+    except ValueError:
+        return False
+
+
 ''' Value of a "Used memory" line in MB, from its unit. '''
 def memory_in_mb(value, unit):
     value = float(value)
@@ -121,12 +130,16 @@ def read_log(logfile):
                 continue
             if 'TOTAL' in line:
                 in_timers = False
+            # other ranks can print in the middle of the table (e.g. 'npart= ... for PE= ...'):
+            # only the lines starting with a number and with a timer name are read
             if in_timers and single_rank:
                 columns = line.split(None, 2)
-                if len(columns)==3:
+                if len(columns)==3 and is_number(columns[0]):
                     timers[columns[2].strip()] = float(columns[0])
             elif in_timers:
-                timers[line[90:].strip()] = float(line.split()[1])
+                columns = line.split()
+                if len(columns)>1 and is_number(columns[0]) and line[90:].strip():
+                    timers[line[90:].strip()] = float(columns[1])
 
     # 'Level 10 has  134217728 grids (...)'
     mesh_grids = None if mesh_lines is None else sum(int(line.split()[3]) for line in mesh_lines)
