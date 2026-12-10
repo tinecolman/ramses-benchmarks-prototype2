@@ -53,7 +53,7 @@ demonstrate the combinations that are useful.
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `--configs` | `best` | The curves of every folder: `best` (the fastest hybrid configuration on every number of nodes), `all` (every hybrid configuration, one line each) or one specific configuration, e.g. `16x7`. MPI-only is the reference (the dashed line at 1), so `mpi` is not accepted. |
+| `--configs` | `best` | The curves of every folder: `best` (the fastest hybrid configuration on every number of nodes), `all` (every hybrid configuration, one line each) one specific configuration, e.g. `16x7`, or several, e.g. `--configs 4x28 28x4` (one line each). MPI-only is the reference (the dashed line at 1), so `mpi` is not accepted. |
 | `--markers` | `config` | `config`: the marker of every point shows its MPI×OMP configuration; `circle`: simple circles. |
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
 | `-o` | current folder | Folder for the figures. |

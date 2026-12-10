@@ -244,13 +244,46 @@ def parse_config(configs):
     return (int(match.group(1)), int(match.group(2)))
 
 
+''' Sort key of the resolutions: the numbers in increasing order, then the names (e.g. galaxy 'highres') '''
+def reso_key(reso):
+    return (not reso.isdigit(), int(reso) if reso.isdigit() else reso)
+
+
+''' The configurations of a figure: one value of --configs as parse_config ('best', 'all', 'mpi' or
+    (MPI per node, threads)), or with several values (e.g. ['4x28', '28x4'], 'mpi' allowed) a list
+    of configurations, drawn as with 'all' but only those (see folder_curves). configs: a text,
+    a configuration (tuple), or a list of texts or configurations. '''
+def parse_configs(configs):
+    if isinstance(configs, str):
+        return parse_config(configs)
+    if isinstance(configs, tuple) and len(configs)==2 and all(isinstance(v, int) for v in configs):
+        return configs
+    values = [parse_config(c) if isinstance(c, str) else tuple(c) for c in configs]
+    if len(values)==1:
+        return values[0]
+    if any(v in ('best', 'all') for v in values):
+        raise ValueError('several configurations: give only MPIxOMP configurations (or mpi), e.g. 4x28 28x4')
+    return list(dict.fromkeys(values))
+
+
+''' Whether config gives several configurations (a list, see parse_configs) '''
+def is_several(config):
+    return isinstance(config, list)
+
+
+''' config as used where several configurations behave as 'all' (styles, titles) '''
+def config_kind(config):
+    return 'all' if is_several(config) else config
+
+
 ''' Curves of one benchmark results folder at one resolution (times: config_times), chosen
     by config, as a list of (kind, times {nodes: time}, configs {nodes: config}), kind being
     'mpi', 'best' or the configuration:
       'best': the fastest configuration on every number of nodes (MPI-only included), and
               MPI-only if show_mpi; without OpenMP runs, MPI-only only (it is the fastest);
       'all': every configuration, MPI-only if show_mpi;
-      'mpi' or (MPI per node, threads): that configuration only.
+      'mpi' or (MPI per node, threads): that configuration only;
+      a list of configurations (parse_configs): those, MPI-only if show_mpi or 'mpi' is in it.
     select: config_times choosing the best configuration (e.g. of the total time when times
     are those of a timer), None for times itself. MPI-only comes first. '''
 def folder_curves(times, config, show_mpi=True, select=None):
@@ -262,6 +295,10 @@ def folder_curves(times, config, show_mpi=True, select=None):
     if isinstance(config, tuple):
         return [curve(config)] if config in times else []
     curves = []
+    if is_several(config):
+        if mpi_config and (show_mpi or 'mpi' in config):
+            curves.append(curve(mpi_config))
+        return curves + [curve(c) for c in config if c!='mpi' and c in times and not is_mpi_only(c)]
     if mpi_config and (show_mpi or not has_openmp(times)):
         curves.append(curve(mpi_config))
     if config=='best' and has_openmp(times):
@@ -277,7 +314,7 @@ def folder_curves(times, config, show_mpi=True, select=None):
     the other configurations with all; the single configurations thinner than best '''
 def curve_style(kind, config, alone=False):
     if kind=='mpi':
-        return {} if alone else {'best': {'lw': 1.2, 'ls': '--'}, 'all': {'lw': 1, 'zorder': 3}}.get(config, {})
+        return {} if alone else {'best': {'lw': 1.2, 'ls': '--'}, 'all': {'lw': 1, 'zorder': 3}}.get(config_kind(config), {})
     if kind=='best':
         return {}
     return {'lw': 1.2, 'alpha': 0.9}
@@ -366,7 +403,7 @@ def figure_curves(data, reso, config, reference='own', show_mpi=True, colors=Non
     # their markers if given), no separate legend of the markers
     shown = [c['configs'][min(c['configs'])] for c in curves]
     handles = config_handles(shown, markers or {}, colors, with_markers=markers is not None)
-    return curves, {'curves': handles, 'title': 'MPI×OMP' if config=='all' else None, 'configs': False}
+    return curves, {'curves': handles, 'title': 'MPI×OMP' if config_kind(config)=='all' else None, 'configs': False}
 
 
 ''' Fields of the folder names that differ between the benchmark results, and those that are the same:
@@ -386,6 +423,8 @@ def compare_label(results_dir, differ):
 
 ''' Name of the chosen curves in titles and file names '''
 def config_name(config, for_file=False):
+    if is_several(config):
+        return ('-' if for_file else ', ').join(config_name(c, for_file) for c in config)
     if isinstance(config, tuple):
         return f'{config[0]}x{config[1]}' if for_file else config_label(config)
     if for_file:
@@ -415,7 +454,7 @@ def compare_title(results_dirs, reso, config, timer='total', extra=None):
 ''' Kind of figure in the file name: <prefix>[_compare]_<config>[_nompi][_common] '''
 def figure_kind(config, compare, show_mpi, reference, prefix='strong'):
     kind = prefix + '_' + ('compare_' if compare else '') + config_name(config, for_file=True)
-    if not show_mpi and config in ('best', 'all'):
+    if not show_mpi and config_kind(config) in ('best', 'all'):
         kind += '_nompi'
     if reference=='common':
         kind += '_common'
@@ -442,7 +481,7 @@ def compare_figure_name(results_dirs, kind, reso, timer='total', outdir='.'):
 def check_timers(timers, results_dirs, config):
     if len(timers)>1 and len(results_dirs)>1:
         raise ValueError('several timers: one benchmark results folder only')
-    if len(timers)>1 and config=='all':
+    if len(timers)>1 and config_kind(config)=='all':
         raise ValueError('several timers: one curve per timer, use --configs best or one configuration')
 
 
@@ -560,7 +599,7 @@ def figure_data(results_dirs, timers, config, best_for, runs, load):
     folders (or with several timers, the timers) without data left out with a message:
     (config, timers, data, select, labels) '''
 def figure_inputs(results_dirs, configs, timer, runs, best_for):
-    config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
+    config = parse_configs(configs)
     timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
     check_timers(timers, results_dirs, config)
     data, select, labels = figure_data(results_dirs, timers, config, best_for, runs, load)
@@ -644,7 +683,7 @@ def table(results_dirs, configs='best', resos=None, timer='total', runs=None, sh
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
-    available = sorted({reso for results in data.values() for reso in results}, key=int)
+    available = sorted({reso for results in data.values() for reso in results}, key=reso_key)
     tables = {}
     for reso in choose_resolutions(available, resos):
         columns, rows = table_rows(data, reso, config, show_mpi, select, labels, with_configs=with_configs)
@@ -751,7 +790,7 @@ def finish_axes(ax, ax_eff, nodes, values, efficiencies, annotate=False):
     configuration (e.g. load(results_dir) of the total time when times are those of a timer). '''
 def draw(ax, times, config='best', ax_eff=None, show_mpi=True, color=None, label=None, markers=None,
          reference='own', select=None, values_of=speedups_of):
-    config = parse_config(config) if isinstance(config, str) else tuple(config)
+    config = parse_configs(config)
     entries = folder_curves(times, config, show_mpi, select)
     ref_curve = None if reference=='own' else reference_curve(times)
     if markers=='config':
@@ -828,7 +867,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
     point_markers = style_markers if markers=='config' else None
     kind = figure_kind(config, compare, show_mpi, reference) + best_for_suffix(timers, config, best_for)
 
-    available = sorted({reso for results in data.values() for reso in results}, key=int)
+    available = sorted({reso for results in data.values() for reso in results}, key=reso_key)
     fig_names = []
     for reso in choose_resolutions(available, resos):
         if reso not in available:
@@ -850,7 +889,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
             ax.set_title(compare_title(list(data), reso, config, timer_title(timers)))
             fig_name = compare_figure_name(list(data), kind, reso, timer_title(timers), outdir)
         else:
-            extra = None if config in ('best', 'all') else config_name(config)
+            extra = None if config_kind(config) in ('best', 'all') else config_name(config)
             # several timers: in the legend, not in the title
             ax.set_title(results_title(results_dir, reso, timer_title(timers), extra))
             fig_name = figure_name(results_dir, kind, reso, timers_name(timers), outdir)
@@ -870,9 +909,9 @@ if __name__ == '__main__':
     # results_dir (one or more), -r/--resolutions, -o/--outdir and -t/--timer, shared by the
     # figures of the benchmark results
     add_results_arguments(parser, several=True, several_timers=True)
-    parser.add_argument('--configs', default='best',
-                        help='curves of every folder: best (default), all, mpi or a configuration '
-                             'MPIxOMP, e.g. 16x7')
+    parser.add_argument('--configs', nargs='+', default='best',
+                        help='curves of every folder: best (default), all, mpi or one or more configurations '
+                             'MPIxOMP, e.g. 16x7, or 4x28 28x4')
     parser.add_argument('--no-mpi', action='store_true',
                         help='best and all: do not draw MPI-only')
     parser.add_argument('--reference', choices=['own', 'common'], default='own',

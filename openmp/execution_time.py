@@ -65,6 +65,7 @@ from strong_scaling import (figure_inputs, figure_curves, folder_curves, draw_cu
                             table_rows, compare_title, compare_figure_name, figure_kind, config_name,
                             timer_title, timers_name, best_for_title, best_for_suffix, BEST_FOR_HELP)
 import strong_scaling  # noqa: E402
+from strong_scaling import reso_key  # noqa: E402
 
 
 # line width of the total time when it is drawn with other timers (e.g. the modules)
@@ -136,7 +137,7 @@ def draw_ideal(ax, curves, per_color=False):
     lw: the line width of all curves (e.g. TOTAL_LW for the total time among modules), None for
     the usual ones. '''
 def draw(ax, times, config='best', show_mpi=True, color=None, label=None, markers=None, select=None, lw=None):
-    config = strong_scaling.parse_config(config) if isinstance(config, str) else tuple(config)
+    config = strong_scaling.parse_configs(config)
     if markers=='config':
         markers = results_styles([list(times)])[0]
     curves = strong_scaling.entry_curves(folder_curves(times, config, show_mpi, select), config, times_of,
@@ -166,7 +167,7 @@ def table(results_dirs, configs='best', resos=None, timer='total', runs=None, sh
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
-    available = sorted({reso for results in data.values() for reso in results}, key=int)
+    available = sorted({reso for results in data.values() for reso in results}, key=reso_key)
     tables = {}
     for reso in choose_resolutions(available, resos):
         columns, rows = table_rows(data, reso, config, show_mpi, select, labels, time_cells, 's', with_configs)
@@ -217,7 +218,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
     point_markers = style_markers if markers=='config' else None
     kind = figure_kind(config, compare, show_mpi, 'own', prefix='time') + best_for_suffix(timers, config, best_for)
 
-    available = sorted({reso for results in data.values() for reso in results}, key=int)
+    available = sorted({reso for results in data.values() for reso in results}, key=reso_key)
     fig_names = []
     for reso in choose_resolutions(available, resos):
         if reso not in available:
@@ -252,7 +253,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
             ax.set_title(compare_title(list(data), reso, config, timer_title(timers)))
             fig_name = compare_figure_name(list(data), kind, reso, timer_title(timers), outdir)
         else:
-            extra = None if config in ('best', 'all') else config_name(config)
+            extra = None if strong_scaling.config_kind(config) in ('best', 'all') else config_name(config)
             # several timers: in the legend, not in the title
             ax.set_title(results_title(results_dir, reso, timer_title(timers), extra))
             fig_name = figure_name(results_dir, kind, reso, timers_name(timers), outdir)
@@ -272,9 +273,9 @@ if __name__ == '__main__':
     # results_dir (one or more), -r/--resolutions, -o/--outdir, -t/--timer and --modules, shared by
     # the figures of the benchmark results
     add_results_arguments(parser, several=True, several_timers=True)
-    parser.add_argument('--configs', default='best',
-                        help='curves of every folder: best (default), all, mpi or a configuration '
-                             'MPIxOMP, e.g. 16x7')
+    parser.add_argument('--configs', nargs='+', default='best',
+                        help='curves of every folder: best (default), all, mpi or one or more configurations '
+                             'MPIxOMP, e.g. 16x7, or 4x28 28x4')
     parser.add_argument('--no-mpi', action='store_true', help='best and all: do not draw MPI-only')
     parser.add_argument('--markers', choices=['config', 'circle'], default='config',
                         help='config: the marker shows the MPI×OMP configuration of every point (default); '

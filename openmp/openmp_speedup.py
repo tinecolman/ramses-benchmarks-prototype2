@@ -58,7 +58,7 @@ from style import (results_styles, config_colors, plot_config_markers, add_confi
                    save_figure, set_nodes_axis, set_log_speedup_ticks, pad_limits, config_label,
                    BEST_COLOR)
 # the comparisons are labelled and named as in the strong scaling figure
-from strong_scaling import (parse_config, differing_fields, compare_label, compare_title,  # noqa: E402
+from strong_scaling import (parse_config, parse_configs, config_kind, is_several, differing_fields, compare_label, compare_title,  # noqa: E402
                             compare_figure_name, figure_kind, config_name, check_timers,
                             figure_data, timers_name, timer_title, best_for_title, best_for_suffix,
                             curves_table, entry_names,
@@ -127,12 +127,14 @@ def best_config_by(speedups, select):
     by config, as a list of (kind, speedups {nodes: S}, configs {nodes: config}), kind being
     'best' or the configuration: 'best', the fastest hybrid configuration on every number of
     nodes (of select if given, e.g. the speedups of the total time); 'all', every hybrid
-    configuration (by number of threads); or one configuration. '''
+    configuration (by number of threads); one configuration; or a list of configurations
+    (strong_scaling.parse_configs). '''
 def folder_curves(speedups, config, select=None):
     if config=='best':
         nodes, values, configs = best_config(speedups) if select is None else best_config_by(speedups, select)
         return [('best', dict(zip(nodes, values)), dict(zip(nodes, configs)))] if nodes else []
-    chosen = sorted(speedups, key=lambda c: (c[1], c[0])) if config=='all' else [config]
+    chosen = (sorted(speedups, key=lambda c: (c[1], c[0])) if config=='all'
+              else config if is_several(config) else [config])
     return [(c, speedups[c], {n: c for n in speedups[c]}) for c in chosen if c in speedups]
 
 
@@ -233,8 +235,8 @@ def finish_axes(ax, nodes, values, ylabel='speedup w.r.t. MPI-only', reference_s
     speedups of load), the folders without data left out with a message:
     (config, timers, data, select, labels) '''
 def figure_inputs(results_dirs, configs, timer, runs, best_for):
-    config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
-    if config=='mpi':
+    config = parse_configs(configs)
+    if config=='mpi' or (is_several(config) and 'mpi' in config):
         raise ValueError('configuration mpi: MPI-only is the reference (speedup 1), use best, all or MPIxOMP')
     timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
     check_timers(timers, results_dirs, config)
@@ -351,7 +353,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
             ax.set_title(compare_title(list(data), reso, config, timer_title(timers)))
             fig_name = compare_figure_name(list(data), kind, reso, timer_title(timers), outdir)
         else:
-            extra = None if config in ('best', 'all') else config_label(config)
+            extra = None if config_kind(config) in ('best', 'all') else config_name(config)
             # several timers: in the legend, not in the title
             ax.set_title(results_title(results_dir, reso, timer_title(timers), extra))
             fig_name = figure_name(results_dir, kind, reso, timers_name(timers), outdir)
@@ -370,8 +372,9 @@ if __name__ == '__main__':
     # results_dir (one or more), -r/--resolutions, -o/--outdir and -t/--timer, shared by the
     # figures of the benchmark results
     add_results_arguments(parser, several=True, several_timers=True)
-    parser.add_argument('--configs', default='best',
-                        help='curves of every folder: best (default), all or a configuration MPIxOMP, e.g. 16x7')
+    parser.add_argument('--configs', nargs='+', default='best',
+                        help='curves of every folder: best (default), all, or one or more configurations MPIxOMP, '
+                             'e.g. 16x7, or 4x28 28x4')
     parser.add_argument('--markers', choices=['config', 'circle'], default='config',
                         help='config: the marker shows the MPI×OMP configuration of every point (default); '
                              'circle: simple circles')

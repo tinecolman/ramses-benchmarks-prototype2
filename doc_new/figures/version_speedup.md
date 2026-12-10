@@ -45,7 +45,7 @@ that are useful.
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `--configs` | `best` | The curves, every one compared with the same curve of the reference: `best` (the fastest configuration of every folder on every number of nodes, MPI-only included), `all` (every configuration that both folders have, one line each), `mpi` (MPI-only) or one configuration, e.g. `16x7`. |
+| `--configs` | `best` | The curves, every one compared with the same curve of the reference: `best` (the fastest configuration of every folder on every number of nodes, MPI-only included), `all` (every configuration that both folders have, one line each), `mpi` (MPI-only), one configuration, e.g. `16x7`, or several, e.g. `--configs 4x28 28x4` (one line each, as with `all`; MPI-only too unless `--no-mpi`). |
 | `--no-mpi` | MPI-only drawn | With `best` and `all`: leave out the MPI-only curve. |
 | `--markers` | `config` | `config`: the marker of every point shows the MPI×OMP configuration of the compared folder (a cross for MPI-only); `circle`: simple circles. |
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |

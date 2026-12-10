@@ -53,7 +53,7 @@ that are useful.
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `--configs` | `best` | The curves of every folder: `best` (the fastest configuration on every number of nodes, MPI-only included), `all` (every configuration, one line each), `mpi` (MPI-only) or one configuration, e.g. `16x7`. |
+| `--configs` | `best` | The curves of every folder: `best` (the fastest configuration on every number of nodes, MPI-only included), `all` (every configuration, one line each), `mpi` (MPI-only), one configuration, e.g. `16x7`, or several, e.g. `--configs 4x28 28x4` (one line each, as with `all`; MPI-only too unless `--no-mpi`). |
 | `--no-mpi` | MPI-only drawn | With `best` and `all`: leave out the MPI-only comparison curve. Without OpenMP runs, `best` still draws MPI-only, as it is the fastest. |
 | `--reference` | `own` | `own`: every curve relative to its own smallest number of nodes so that it starts at 1, which shows pure scaling; `common`: all curves relative to the same reference time so that the figure also encodes speedup. |
 | `--no-efficiency` | panel drawn | Leave out the efficiency panel. The efficiency is always relative to each curve's own smallest number of nodes, whatever `--reference`. |

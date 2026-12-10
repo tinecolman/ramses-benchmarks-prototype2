@@ -52,7 +52,7 @@ from timings import timer_specs  # noqa: E402
 from style import (results_styles, config_colors, config_handles, mpi_best_handles, save_figure,  # noqa: E402
                    MPI_COLOR, BEST_COLOR)
 # the curves are chosen, styled and labelled as in the strong scaling figure
-from strong_scaling import (load, parse_config, folder_curves, curve_style, make_curve, draw_curves,  # noqa: E402
+from strong_scaling import (load, parse_config, parse_configs, config_kind, folder_curves, curve_style, make_curve, draw_curves,  # noqa: E402
                             differing_fields, compare_label, compare_title, compare_figure_name, figure_kind,
                             config_name, best_for_total, best_for_suffix, best_for_title, timer_title,
                             timers_name, timer_labels, folder_runs,
@@ -163,7 +163,7 @@ def figure_curves(data, results_dirs, reso, config, show_mpi, colors, markers, s
     else:
         shown = [c['configs'][min(c['configs'])] for c in curves]
         handles = config_handles(shown, markers or {}, colors, with_markers=markers is not None)
-        title = 'MPI×OMP' if config=='all' else None
+        title = 'MPI×OMP' if config_kind(config)=='all' else None
     return curves, handles, title
 
 
@@ -180,7 +180,7 @@ def figure_curves(data, results_dirs, reso, config, show_mpi, colors, markers, s
     reference and of the folder, when the times are those of a timer. '''
 def draw(ax, ref_times, times, config='best', show_mpi=True, color=None, label=None, markers=None,
          ref_select=None, select=None):
-    config = parse_config(config) if isinstance(config, str) else tuple(config)
+    config = parse_configs(config)
     entries = paired_curves(ref_times, times, config, show_mpi, ref_select, select)
     all_configs = [list(ref_times), list(times)]
     if markers=='config':
@@ -206,11 +206,11 @@ def figure_inputs(results_dirs, configs, timer, best_for):
     results_dirs = list(dict.fromkeys(results_dirs))
     if len(results_dirs)<2:
         raise ValueError('give the reference folder, then at least one folder to compare with it')
-    config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
+    config = parse_configs(configs)
     timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
     if len(timers)>1 and len(results_dirs)>2:
         raise ValueError('several timers: one folder compared with the reference only')
-    if len(timers)>1 and config=='all':
+    if len(timers)>1 and config_kind(config)=='all':
         raise ValueError('several timers: one curve per timer, use --configs best or one configuration')
     runs_of = folder_runs(results_dirs)
     data = {label: {d: load(d, spec, runs_of[d]) for d in results_dirs} for label, spec in timers.items()}
@@ -350,8 +350,9 @@ if __name__ == '__main__':
     # results_dir (the reference, then one or more), -r/--resolutions, -o/--outdir and -t/--timer,
     # shared by the figures of the benchmark results
     add_results_arguments(parser, several=True, several_timers=True)
-    parser.add_argument('--configs', default='best',
-                        help='curves: best (default), all, mpi or a configuration MPIxOMP, e.g. 16x7')
+    parser.add_argument('--configs', nargs='+', default='best',
+                        help='curves: best (default), all, mpi or one or more configurations MPIxOMP, e.g. 16x7, '
+                             'or 4x28 28x4')
     parser.add_argument('--no-mpi', action='store_true', help='best and all: do not compare MPI-only')
     parser.add_argument('--markers', choices=['config', 'circle'], default='config',
                         help='config: the marker shows the MPI×OMP configuration of every point (default); '
