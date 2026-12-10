@@ -797,7 +797,7 @@ def finish_panel(ax, curves, ax_eff=None, annotate=False):
     table: 'markdown', 'latex' or 'csv': also write the table of the figure next to it (see
       table_rows), None: no table; table_configs: with the configurations of the best curve.
     legend: 'inside', the legends inside the axes, in the corner where they cover the least data,
-      or 'outside', right of the axes.
+      'outside', right of the axes, or 'none', no legend.
     All other combinations are allowed, even those that make little sense.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read (one folder only). '''

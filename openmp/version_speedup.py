@@ -281,7 +281,7 @@ def table(results_dirs, configs='best', resos=None, timer='total', runs=None, sh
     table: 'markdown', 'latex' or 'csv': also write the speedups as a table next to the figure
       (see table_rows), None: no table; table_configs: with the configurations of the best curve.
     legend: 'inside', the legends inside the axes, in the corner where they cover the least data,
-      or 'outside', right of the axes.
+      'outside', right of the axes, or 'none', no legend.
     runs: not used (several folders: the logs are always read), for the same call as the other
     figures. '''
 def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None,

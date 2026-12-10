@@ -67,7 +67,7 @@ from results import (load_results, resolutions, results_title, figure_name, add_
                      timer_arguments, parse_results_dir)
 from timings import config_times, timer_specs  # noqa: E402
 from style import (results_styles, config_colors, save_figure, set_nodes_axis, annotate_point,  # noqa: E402
-                   place_legends_outside, LEGEND_PLACES)
+                   place_legends_outside, hide_legends, LEGEND_PLACES)
 # the curves are chosen, styled and labelled as in the strong scaling figure
 from strong_scaling import (parse_config, folder_curves, figure_curves, draw_curves, draw_legends,  # noqa: E402
                             compare_title, compare_figure_name, figure_kind, config_name,
@@ -262,7 +262,7 @@ def finish_panel(ax, curves, annotate=False):
     best_for: with best and a timer, 'total', the configuration fastest for the total time, or
       'timer', the configuration fastest for every timer.
     legend: 'inside', the legends at the bottom left, the y-axis lowered so that they cover no
-      point, or 'outside', right of the axes.
+      point, 'outside', right of the axes, or 'none', no legend.
     All other combinations are allowed, even those that make little sense.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read (one folder only). '''
@@ -319,7 +319,9 @@ def plot(results_dirs, configs='best', outdir='.', timer='total', runs=None,
         annotate_ends(ax, curves)
     finish_axes(ax, series, values, annotate)
     legends = draw_legends(ax, legend_spec, curves, point_markers, core_configs, locs=('lower left', 'lower left'))
-    if legend=='outside':
+    if legend=='none':
+        hide_legends(legends)
+    elif legend=='outside':
         place_legends_outside(ax, legends)
     else:
         # the legends at the bottom, below the curves
@@ -360,7 +362,7 @@ if __name__ == '__main__':
     parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
     parser.add_argument('--legend', choices=LEGEND_PLACES, default='inside',
                         help='inside: the legends at the bottom left, the axis lowered so that they cover no '
-                             'point (default); outside: right of the axes')
+                             'point (default); outside: right of the axes; none: no legend')
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.outdir, timer_arguments(args),

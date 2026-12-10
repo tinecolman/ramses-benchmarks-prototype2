@@ -50,7 +50,7 @@ there is no `-r` option.
 | `-o` | current folder | Folder for the figures. |
 | `-t` | total time | A timer of the RAMSES timer table instead of the total time, e.g. `-t 'poisson - phi multigrid'`, a module or a sum of timers, see [working with timers](timers.md). One timer only: the figure already has one curve per resolution (for several timers, see the [strong](strong_scaling.md#example-6-several-timers) and [weak](weak_scaling.md#example-6-several-timers) scaling figures). |
 | `--best-for` | `total` | With `--configs best` and a timer: `total`, the configuration fastest for the total time; `timer`, the configuration fastest for the timer. See [working with timers](timers.md#best-configuration-for-the-total-time-or-for-every-timer). |
-| `--legend` | `inside` | `inside`: the legends in the corners left free by the curves, the y-axis extended so that they cover no point; `outside`: right of the axes. |
+| `--legend` | `inside` | `inside`: the legends in the corners left free by the curves, the y-axis extended so that they cover no point; `outside`: right of the axes; `none`: no legend. |
 
 From a Python script, with the same options:
 

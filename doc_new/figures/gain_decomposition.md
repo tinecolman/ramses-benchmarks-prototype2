@@ -23,7 +23,7 @@ Options:
 |--------|---------|---------|
 | `--configs` | `best` | `best`: the fastest hybrid configuration on every number of nodes; or one configuration, e.g. `--configs 4x28`, on the numbers of nodes where it has runs. |
 | `--exclude-threads` | none | Numbers of OpenMP threads not considered for the fastest configuration, e.g. `--exclude-threads 64 128`. |
-| `--legend` | `inside` | `inside`: the legends inside the axes, in the corner where they cover the fewest bars; `outside`: right of the axes. |
+| `--legend` | `inside` | `inside`: the legends inside the axes, in the corner where they cover the fewest bars; `outside`: right of the axes; `none`: no legend. |
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
 | `-o` | current folder | Folder for the figures. |
 | `-t` | the modules | The timers to show instead of the modules of the setup: other groupings of the timers, or a subset, e.g. `-t 'gravity=poisson - phi multigrid+poisson - rho'`. `other` is then the rest of the total time, so that the contributions still add up to the net gain. See [working with timers](timers.md). |

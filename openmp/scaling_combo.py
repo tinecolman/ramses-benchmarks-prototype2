@@ -47,7 +47,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from results import load_results, resolutions, results_title, figure_name, add_results_arguments  # noqa: E402
 from timings import config_times, timer_specs  # noqa: E402
 from style import (results_styles, add_config_legend, save_figure, set_nodes_axis, plot_config_markers,  # noqa: E402
-                   place_legends_outside, LEGEND_PLACES)
+                   place_legends_outside, hide_legends, LEGEND_PLACES)
 from weak_scaling import series_from, RESO_FACTOR, NODES_FACTOR  # noqa: E402
 # the curve of every resolution is chosen as in the strong scaling figure
 from strong_scaling import (parse_config, folder_curves, config_name, best_for_total, best_for_suffix,  # noqa: E402
@@ -220,7 +220,7 @@ def make_room(ax, bottom, top, points, margin=0.03):
     best_for: with best and a timer, 'total', the configuration fastest for the total time, or
       'timer', the configuration fastest for the timer.
     legend: 'inside', the legends in the corners left free by the curves, the y-axis extended so
-      that they cover no point, or 'outside', right of the axes.
+      that they cover no point, 'outside', right of the axes, or 'none', no legend.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read. '''
 def plot(results_dir, configs='best', outdir='.', timer='total', runs=None, markers='config',
@@ -267,11 +267,14 @@ def plot(results_dir, configs='best', outdir='.', timer='total', runs=None, mark
     legends = bottom+[top]
     # the points of all configurations, so that the figures for every --configs have the same axes
     points = [(n, 1./t) for values in times.values() for curve in values.values() for n, t in curve.items()]
-    if legend=='outside':
+    if legend in ('outside', 'none'):
         # the same factor along both axes (ideal strong scaling on the diagonal), as in make_room
         (x0, x1), (y0, y1) = ax.get_xlim(), ax.get_ylim()
         ax.set_box_aspect(math.log(y1/y0)/math.log(x1/x0))
-        place_legends_outside(ax, [top]+bottom[::-1])
+        if legend=='none':
+            hide_legends(legends)
+        else:
+            place_legends_outside(ax, [top]+bottom[::-1])
     else:
         make_room(ax, bottom, top, points)
     ax.set_title(results_title(results_dir, timer=timer_title(timers), extra=config_name(config)))
@@ -296,7 +299,7 @@ if __name__ == '__main__':
     parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
     parser.add_argument('--legend', choices=LEGEND_PLACES, default='inside',
                         help='inside: the legends in the corners left free by the curves, the axis extended so '
-                             'that they cover no point (default); outside: right of the axes')
+                             'that they cover no point (default); outside: right of the axes; none: no legend')
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.outdir, args.timer, markers=args.markers,

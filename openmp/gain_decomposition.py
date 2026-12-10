@@ -43,7 +43,7 @@ from results import (load_results, resolutions, parse_results_dir, choose_resolu
                      figure_name, add_results_arguments, timer_arguments)
 from timings import config_times, timer_specs, Other  # noqa: E402
 from style import (assign_config_markers, results_styles, add_config_legend, marker_size, save_figure, config_label,  # noqa: E402
-                   place_legends_inside, LEGEND_PLACES, LEGEND_HELP)
+                   place_legends_inside, hide_legends, LEGEND_PLACES, LEGEND_HELP)
 from openmp_speedup import config_speedups  # noqa: E402
 from strong_scaling import parse_config  # noqa: E402
 import timer_breakdown  # noqa: E402
@@ -187,8 +187,8 @@ def set_gain_axes(ax, low, high, right_ax=None, tick_size=7.5):
     show (see timings.timer_specs), with 'other' the rest of the total time.
     configs: 'best', the fastest hybrid configuration on every number of nodes, or one
       configuration, e.g. '4x28' or (4, 28) (excluded_threads then plays no role).
-    legend: 'inside', the legends inside the axes, where they cover the fewest bars, or 'outside',
-    right of the axes.
+    legend: 'inside', the legends inside the axes, where they cover the fewest bars, 'outside',
+    right of the axes, or 'none', no legend.
     Returns the file names.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
 def plot(results_dir, resos=None, outdir='.', runs=None, excluded_threads=(), timer=None, legend='inside',
@@ -244,7 +244,9 @@ def plot(results_dir, resos=None, outdir='.', runs=None, excluded_threads=(), ti
             shown = set(configs)
             groups = {cores: [c for c in group if c in shown] for cores, group in core_configs.items()
                       if any(c in shown for c in group)}
-            if legend=='inside':
+            if legend=='none':
+                legends = []
+            elif legend=='inside':
                 legends = [ax.legend(handles=handles, fontsize=8)]
                 ax.add_artist(legends[0])
                 legends.append(add_config_legend(ax, groups, markers))

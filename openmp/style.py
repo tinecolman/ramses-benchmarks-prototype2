@@ -212,10 +212,10 @@ def side_legend(ax, handles, title=None):
                      fontsize=8, title_fontsize=8, labelspacing=0.4)
 
 
-# where the legends go: inside the axes (place_legends_inside) or right of them
-LEGEND_PLACES = ['inside', 'outside']
+# where the legends go: inside the axes (place_legends_inside), right of them, or nowhere
+LEGEND_PLACES = ['inside', 'outside', 'none']
 LEGEND_HELP = ('inside: the legends inside the axes, in the corner where they cover the least data '
-               '(default); outside: right of the axes')
+               '(default); outside: right of the axes; none: no legend')
 # distance of the legends to the edges of the axes and between them, in pixels
 LEGEND_PAD = 6
 # spacing of the points sampled on the lines and bars to find the free corner, in pixels
@@ -330,10 +330,20 @@ def place_legends_outside(ax, legends):
         top = ax.transAxes.inverted().transform(legend.get_window_extent().get_points())[0][1] - 0.02
 
 
-''' Legends of ax at their place: 'inside' (place_legends_inside) or 'outside' (place_legends_outside).
-    The axes limits must be final. '''
+''' Remove the legends (a list, emptied, so that the legends are not passed to save_figure either) '''
+def hide_legends(legends):
+    for legend in legends:
+        if legend is not None:
+            legend.remove()
+    legends.clear()
+
+
+''' Legends of ax at their place: 'inside' (place_legends_inside), 'outside' (place_legends_outside)
+    or 'none' (hide_legends: the list is emptied). The axes limits must be final. '''
 def arrange_legends(ax, legends, place='inside'):
-    if place=='outside':
+    if place=='none':
+        hide_legends(legends)
+    elif place=='outside':
         place_legends_outside(ax, legends)
     else:
         place_legends_inside(ax, legends)

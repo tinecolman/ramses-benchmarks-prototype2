@@ -190,7 +190,7 @@ def table(results_dirs, configs='best', resos=None, timer='total', runs=None, sh
     table: 'markdown', 'latex' or 'csv': also write the times as a table next to the figure,
       None: no table; table_configs: with the configurations of the best curve.
     legend: 'inside', the legends inside the axes, in the corner where they cover the least data,
-      or 'outside', right of the axes.
+      'outside', right of the axes, or 'none', no legend.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read (one folder only). '''
 def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None,

@@ -198,7 +198,8 @@ def finish_axes(ax, ax_s, labels, times, speedups, ylabel_speedup):
     best_for: with best and a timer, 'total', the configuration fastest for the total time, or
       'timer', the configuration fastest for the timer.
     legend: 'outside', the legends right of the time panel, or 'inside', inside it, in the corner
-      where they cover the least data (the lines of the numbers of nodes usually fill the panel).
+      where they cover the least data (the lines of the numbers of nodes usually fill the panel), or
+      'none', no legend.
     runs: not used (several folders: the logs are always read), for the same call as the other
     figures. '''
 def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None,
@@ -285,7 +286,7 @@ if __name__ == '__main__':
     parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
     parser.add_argument('--legend', choices=LEGEND_PLACES, default='outside',
                         help='outside: the legends right of the time panel (default); inside: inside it, in '
-                             'the corner where they cover the least data')
+                             'the corner where they cover the least data; none: no legend')
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, args.timer,
