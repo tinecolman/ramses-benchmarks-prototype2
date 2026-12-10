@@ -5,6 +5,7 @@ configurations, their legend, and the axes (number of nodes, speedup).
 Moved from visu/openmp_best_speedup.py and visu/openmp_nthreads_execution_time.py (pad_limits).
 '''
 
+import itertools
 import os
 
 import numpy as np
@@ -246,23 +247,26 @@ def data_points(ax):
     return np.concatenate(points) if points else np.zeros((0, 2))
 
 
-''' Put the legends (made with ax.legend, in order) inside ax, stacked in one column or side by side
-    in a row, in the corner and arrangement where they cover the fewest data points (data_points).
-    The axes limits must be final. '''
+''' Put the legends (made with ax.legend, in order) inside ax where they cover the fewest data points
+    (data_points): all in one corner, stacked in a column or side by side in a row, or each in its
+    own corner. The axes limits must be final. '''
 def place_legends_inside(ax, legends):
     legends = [legend for legend in legends if legend is not None]
     if not legends:
         return
+    # all legends but the last (ax.legend_) as artists, so that they all stay
     for legend in legends[:-1]:
-        ax.add_artist(legend)
+        if legend not in ax.artists:
+            ax.add_artist(legend)
     fig = ax.figure
     fig.canvas.draw()
     sizes = [(legend.get_window_extent().width, legend.get_window_extent().height) for legend in legends]
     box = ax.get_window_extent()
     points = data_points(ax)
 
-    # lower left corner of every legend in display coordinates, for a corner and an arrangement
-    def positions(corner, arrangement):
+    # lower left corner of every legend in display coordinates, all in one corner (arrangement
+    # 'column' or 'row')
+    def stacked(corner, arrangement):
         top, right = corner.startswith('upper'), corner.endswith('right')
         x, y, result = (box.x1 if right else box.x0), (box.y1 if top else box.y0), []
         step = (1 if arrangement=='row' and not right or arrangement=='column' and not top else -1)
@@ -278,24 +282,61 @@ def place_legends_inside(ax, legends):
                 x += step*(w + LEGEND_PAD)
         return result
 
+    # every legend in its own corner (corners: one per legend)
+    def spread(corners):
+        result = []
+        for corner, (w, h) in zip(corners, sizes):
+            top, right = corner.startswith('upper'), corner.endswith('right')
+            result.append((box.x1-LEGEND_PAD-w if right else box.x0+LEGEND_PAD,
+                           box.y1-LEGEND_PAD-h if top else box.y0+LEGEND_PAD))
+        return result
+
     def covered(places):
         count = 0
-        for (x0, y0), (w, h) in zip(places, sizes):
-            count += np.sum((points[:, 0]>=x0) & (points[:, 0]<=x0+w) & (points[:, 1]>=y0) & (points[:, 1]<=y0+h))
-            # a legend sticking out of the axes counts as covering everything
-            if x0<box.x0 or y0<box.y0 or x0+w>box.x1 or y0+h>box.y1:
+        boxes = [(x0, y0, x0+w, y0+h) for (x0, y0), (w, h) in zip(places, sizes)]
+        for i, (x0, y0, x1, y1) in enumerate(boxes):
+            count += np.sum((points[:, 0]>=x0) & (points[:, 0]<=x1) & (points[:, 1]>=y0) & (points[:, 1]<=y1))
+            # a legend sticking out of the axes, or overlapping another legend, counts as covering everything
+            if x0<box.x0 or y0<box.y0 or x1>box.x1 or y1>box.y1:
                 count += len(points)+1
+            for a0, b0, a1, b1 in boxes[:i]:
+                if x0<a1 and a0<x1 and y0<b1 and b0<y1:
+                    count += len(points)+1
         return count
 
     corners = ['upper left', 'upper right', 'lower left', 'lower right']
-    choices = [(corner, arrangement) for arrangement in ('column', 'row') for corner in corners]
-    best = min(choices, key=lambda choice: covered(positions(*choice)))
+    choices = [stacked(corner, arrangement) for arrangement in ('column', 'row') for corner in corners]
+    if 1<len(legends)<=len(corners):
+        choices += [spread(chosen) for chosen in itertools.permutations(corners, len(legends))]
+    best = min(choices, key=covered)
     to_axes = ax.transAxes.inverted()
-    for legend, (x0, y0) in zip(legends, positions(*best)):
+    for legend, (x0, y0) in zip(legends, best):
         legend.set_loc('lower left')
         legend.borderaxespad = 0.
         legend.set_bbox_to_anchor(to_axes.transform((x0, y0)), transform=ax.transAxes)
         legend.get_frame().set_alpha(0.9)
+
+
+''' Legends (made with ax.legend, in order) right of ax, one under the other from the top '''
+def place_legends_outside(ax, legends):
+    legends = [legend for legend in legends if legend is not None]
+    top = 1.
+    for i, legend in enumerate(legends):
+        if i<len(legends)-1 and legend not in ax.artists:
+            ax.add_artist(legend)
+        legend.set_loc('upper left')
+        legend.set_bbox_to_anchor((1.02, top), transform=ax.transAxes)
+        ax.figure.canvas.draw()
+        top = ax.transAxes.inverted().transform(legend.get_window_extent().get_points())[0][1] - 0.02
+
+
+''' Legends of ax at their place: 'inside' (place_legends_inside) or 'outside' (place_legends_outside).
+    The axes limits must be final. '''
+def arrange_legends(ax, legends, place='inside'):
+    if place=='outside':
+        place_legends_outside(ax, legends)
+    else:
+        place_legends_inside(ax, legends)
 
 
 ''' Save and close a figure, the legends outside of the axes included '''

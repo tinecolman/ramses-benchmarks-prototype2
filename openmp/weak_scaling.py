@@ -66,7 +66,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from results import (load_results, resolutions, results_title, figure_name, add_results_arguments,  # noqa: E402
                      timer_arguments, parse_results_dir)
 from timings import config_times, timer_specs  # noqa: E402
-from style import results_styles, config_colors, save_figure, set_nodes_axis, annotate_point  # noqa: E402
+from style import (results_styles, config_colors, save_figure, set_nodes_axis, annotate_point,  # noqa: E402
+                   place_legends_outside, LEGEND_PLACES)
 # the curves are chosen, styled and labelled as in the strong scaling figure
 from strong_scaling import (parse_config, folder_curves, figure_curves, draw_curves, draw_legends,  # noqa: E402
                             compare_title, compare_figure_name, figure_kind, config_name,
@@ -260,11 +261,13 @@ def finish_panel(ax, curves, annotate=False):
       colors of the time per module figure).
     best_for: with best and a timer, 'total', the configuration fastest for the total time, or
       'timer', the configuration fastest for every timer.
+    legend: 'inside', the legends at the bottom left, the y-axis lowered so that they cover no
+      point, or 'outside', right of the axes.
     All other combinations are allowed, even those that make little sense.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read (one folder only). '''
 def plot(results_dirs, configs='best', outdir='.', timer='total', runs=None,
-         show_mpi=True, reference='own', annotate=False, markers='config', best_for='total'):
+         show_mpi=True, reference='own', annotate=False, markers='config', best_for='total', legend='inside'):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
@@ -315,10 +318,13 @@ def plot(results_dirs, configs='best', outdir='.', timer='total', runs=None,
     if annotate:
         annotate_ends(ax, curves)
     finish_axes(ax, series, values, annotate)
-    # the legends at the bottom, below the curves
     legends = draw_legends(ax, legend_spec, curves, point_markers, core_configs, locs=('lower left', 'lower left'))
-    place_legends(ax, legends)
-    make_room_below(ax, legends, points)
+    if legend=='outside':
+        place_legends_outside(ax, legends)
+    else:
+        # the legends at the bottom, below the curves
+        place_legends(ax, legends)
+        make_room_below(ax, legends, points)
     kind = figure_kind(config, compare, show_mpi, reference, prefix='weak') + best_for_suffix(timers, config, best_for)
     if compare:
         ax.set_title(compare_title(list(data), None, config, timer_title(timers), extra='weak scaling'))
@@ -352,11 +358,14 @@ if __name__ == '__main__':
                         help='config: the marker shows the MPI×OMP configuration of every point (default); '
                              'circle: simple circles')
     parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
+    parser.add_argument('--legend', choices=LEGEND_PLACES, default='inside',
+                        help='inside: the legends at the bottom left, the axis lowered so that they cover no '
+                             'point (default); outside: right of the axes')
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.outdir, timer_arguments(args),
                          show_mpi=not args.no_mpi, reference=args.reference, annotate=args.annotate,
-                         markers=args.markers, best_for=args.best_for)
+                         markers=args.markers, best_for=args.best_for, legend=args.legend)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)

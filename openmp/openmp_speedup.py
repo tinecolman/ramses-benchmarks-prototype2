@@ -63,7 +63,7 @@ from strong_scaling import (parse_config, differing_fields, compare_label, compa
                             figure_data, timers_name, timer_title, best_for_title, best_for_suffix,
                             curves_table, entry_names,
                             COMPARE_CMAP, COMPARE_CMAP_RANGE, CIRCLE_SIZE, BEST_FOR_HELP)
-from style import place_legends_inside, LEGEND_PLACES, LEGEND_HELP  # noqa: E402
+from style import arrange_legends, LEGEND_PLACES, LEGEND_HELP  # noqa: E402
 from tables import write_table, add_table_argument  # noqa: E402
 
 
@@ -198,31 +198,20 @@ def draw(ax, data, reso, config, colors, markers, select=None, labels=None):
 
 
 ''' Legends of the curves (if any handles) and of the configurations on the curves (if markers is
-    given and they are not already in the legend of the curves): right of the axes, the curves at
-    the top, or inside the axes if inside (style.place_legends_inside; the axes must be final).
-    Returns the legends. '''
-def add_legends(ax, handles, title, shown, markers, core_configs, configs_legend, inside=False):
+    given and they are not already in the legend of the curves), placed by style.arrange_legends:
+    place 'inside', in the corner where they cover the least data, or 'outside', right of the axes,
+    the curves at the top (the axes must be final). Returns the legends. '''
+def add_legends(ax, handles, title, shown, markers, core_configs, configs_legend, place='outside'):
     legends = []
-    style = dict(fontsize=8, title_fontsize=8, labelspacing=0.4)
     if handles:
-        legends.append(ax.legend(handles=handles, title=title, loc='upper left',
-                                 bbox_to_anchor=None if inside else (1.02, 1.), **style))
+        legends.append(ax.legend(handles=handles, title=title, fontsize=8, title_fontsize=8, labelspacing=0.4))
     if configs_legend and markers is not None:
+        if legends:
+            ax.add_artist(legends[0])
         groups = {cores: [c for c in group if c in shown] for cores, group in core_configs.items()
                   if any(c in shown for c in group)}
-        if inside:
-            if legends:
-                ax.add_artist(legends[0])
-            legends.append(add_config_legend(ax, groups, markers, loc='upper left'))
-        else:
-            if legends:
-                ax.add_artist(legends[0])
-                ax.figure.canvas.draw()
-                y0 = ax.transAxes.inverted().transform(legends[0].get_window_extent().get_points())[0][1]
-            legends.append(add_config_legend(ax, groups, markers, loc='upper left',
-                                             bbox_to_anchor=(1.02, y0-0.02 if legends else 1.)))
-    if inside:
-        place_legends_inside(ax, legends)
+        legends.append(add_config_legend(ax, groups, markers))
+    arrange_legends(ax, legends, place)
     return legends
 
 
@@ -357,7 +346,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
         title = title or best_title
         legends = add_legends(ax, handles, title, shown, point_markers, core_configs,
                               configs_legend=compare or labels is not None or config=='best',
-                              inside=legend=='inside')
+                              place=legend)
         if compare:
             ax.set_title(compare_title(list(data), reso, config, timer_title(timers)))
             fig_name = compare_figure_name(list(data), kind, reso, timer_title(timers), outdir)

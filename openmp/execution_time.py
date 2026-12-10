@@ -25,6 +25,12 @@ adds the modules of the setup; several timers: one folder only, one curve per ti
 all. With best, the configuration is the fastest for the total time (--best-for total, default)
 or for every timer (--best-for timer).
 
+With the total time among other timers (e.g. --modules), the total time is a thick line.
+
+A light grey line shows ideal scaling, t(n) = t0 n0/n, from the fastest time on the smallest number
+of nodes; with several folders, one line per folder, in its color; with several timers, only for
+the total time.
+
 --table markdown|latex|csv also writes the times as a table next to the figure (same name, .md,
 .tex or .csv), with the configuration of the best curve when it is not MPI-only.
 
@@ -52,13 +58,17 @@ import matplotlib.ticker as mticker
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 from results import (choose_resolutions, results_title, figure_name, add_results_arguments,  # noqa: E402
                      timer_arguments)
-from style import results_styles, config_colors, save_figure, set_nodes_axis, pad_limits  # noqa: E402
+from style import results_styles, config_colors, save_figure, set_nodes_axis, pad_limits, LEGEND_PLACES, LEGEND_HELP  # noqa: E402
 from tables import write_table, add_table_argument  # noqa: E402
 # the curves are chosen, styled and labelled as in the strong scaling figure
 from strong_scaling import (figure_inputs, figure_curves, folder_curves, draw_curves, draw_legends,  # noqa: E402
                             table_rows, compare_title, compare_figure_name, figure_kind, config_name,
                             timer_title, timers_name, best_for_title, best_for_suffix, BEST_FOR_HELP)
 import strong_scaling  # noqa: E402
+
+
+# line width of the total time when it is drawn with other timers (e.g. the modules)
+TOTAL_LW = 2.8
 
 
 ''' The values of a curve {nodes: time}: the times themselves (for strong_scaling.figure_curves,
@@ -94,24 +104,58 @@ def finish_axes(ax, nodes, values, ylabel='time [s]'):
     ax.set_box_aspect(1)
 
 
+''' Ideal scaling lines t(n) = t0 n0/n, from the fastest time t0 on the smallest number of nodes n0 of
+    the curves (the dicts of strong_scaling.figure_curves or draw): one light grey line for all
+    curves, or with per_color one line per color of the curves (one per folder in a comparison),
+    in that color. Returns the times at the ends of the lines (for the axes limits). '''
+def draw_ideal(ax, curves, per_color=False):
+    groups = {}
+    for curve in curves:
+        if curve['speedups']:
+            groups.setdefault(curve['color'] if per_color else None, []).append(curve['speedups'])
+    ends = []
+    for color, group in groups.items():
+        n0 = min(n for times in group for n in times)
+        t0 = min(times[n0] for times in group if n0 in times)
+        n1 = max(n for times in group for n in times)
+        if n1==n0:
+            continue
+        style = dict(color=strong_scaling.IDEAL_COLOR) if color is None else dict(color=color, alpha=0.35)
+        ax.plot([n0, n1], [t0, t0*n0/n1], lw=1.5, zorder=0, **style)
+        ends += [t0, t0*n0/n1]
+    return ends
+
+
 #--------- One panel ----------------------------------------------------------------------------
 # For figures of several panels (see doc_new/figures/multiplots.md): draw the curves of one or more
 # folders in an axes, then finish_panel.
 
 ''' Draw the execution time of one benchmark results folder at one resolution in ax (times:
     config_times, e.g. strong_scaling.load(results_dir)['1024']). Returns the curves (for
-    finish_panel). config, show_mpi, color, label, markers, select: as in strong_scaling.draw. '''
-def draw(ax, times, config='best', show_mpi=True, color=None, label=None, markers=None, select=None):
-    return strong_scaling.draw(ax, times, config, None, show_mpi, color, label, markers, 'own', select,
-                               values_of=times_of)
+    finish_panel). config, show_mpi, color, label, markers, select: as in strong_scaling.draw;
+    lw: the line width of all curves (e.g. TOTAL_LW for the total time among modules), None for
+    the usual ones. '''
+def draw(ax, times, config='best', show_mpi=True, color=None, label=None, markers=None, select=None, lw=None):
+    config = strong_scaling.parse_config(config) if isinstance(config, str) else tuple(config)
+    if markers=='config':
+        markers = results_styles([list(times)])[0]
+    curves = strong_scaling.entry_curves(folder_curves(times, config, show_mpi, select), config, times_of,
+                                         None, config_colors([list(times)]), color, label)
+    if lw is not None:
+        for curve in curves:
+            curve['style']['lw'] = lw
+    draw_curves(ax, None, curves, markers)
+    return curves
 
 
 ''' Axes of a panel (see finish_axes) after draw, from all curves drawn in it (the lists returned
-    by draw, joined) '''
-def finish_panel(ax, curves, ylabel='time [s]'):
+    by draw, joined), with the ideal scaling line (draw_ideal): ideal 'one' (one grey line),
+    'per_color' (one per color, e.g. per cluster) or None (no line) '''
+def finish_panel(ax, curves, ylabel='time [s]', ideal='one'):
     curves = [curve for curve in curves if curve['speedups']]
+    ends = draw_ideal(ax, curves, ideal=='per_color') if ideal else []
     finish_axes(ax, [n for curve in curves for n in curve['speedups']],
-                [t for curve in curves for t in curve['speedups'].values()], ylabel)
+                [t for curve in curves for t in curve['speedups'].values()] + ends, ylabel)
 
 
 ''' Tables of the times of the figures (see plot for the arguments), without drawing them:
@@ -145,10 +189,12 @@ def table(results_dirs, configs='best', resos=None, timer='total', runs=None, sh
       'timer', the configuration fastest for every timer.
     table: 'markdown', 'latex' or 'csv': also write the times as a table next to the figure,
       None: no table; table_configs: with the configurations of the best curve.
+    legend: 'inside', the legends inside the axes, in the corner where they cover the least data,
+      or 'outside', right of the axes.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read (one folder only). '''
 def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None,
-         show_mpi=True, markers='config', best_for='total', table=None, table_configs=True):
+         show_mpi=True, markers='config', best_for='total', table=None, table_configs=True, legend='inside'):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
@@ -182,12 +228,26 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
         if not curves:
             continue
         legend_spec['title'] = legend_spec.get('title') or best_for_title(timers, config, best_for)
+        if labels is not None and len(labels)>1:
+            # the total time among other timers: a thick line, also in the legend
+            total = {labels[key][0] for key in labels if timers.get(key)=='total'}
+            for curve in curves:
+                if curve['label'] in total:
+                    curve['style']['lw'] = TOTAL_LW
+            for handle in legend_spec['curves']:
+                if handle.get_label() in total:
+                    handle.set_linewidth(TOTAL_LW)
         fig, ax = plt.subplots(figsize=(4.5, 4.5))
         nodes, values, _ = draw_curves(ax, None, curves, point_markers)
-        finish_axes(ax, nodes, values)
-        # the times drop to the right: the legends at the upper right and the lower left
-        legends = draw_legends(ax, legend_spec, curves, point_markers, core_configs,
-                               locs=('upper right', 'lower left'), ideal=False)
+        # ideal scaling from the smallest number of nodes: one line per folder when they are compared;
+        # with several timers, of the total time only (none without it)
+        if labels is not None:
+            total = {labels[key][0] for key in labels if timers.get(key)=='total'}
+            ends = draw_ideal(ax, [curve for curve in curves if curve['label'] in total])
+        else:
+            ends = draw_ideal(ax, curves, per_color=compare)
+        finish_axes(ax, nodes, values + ends)
+        legends = draw_legends(ax, legend_spec, curves, point_markers, core_configs, ideal=bool(ends), place=legend)
         if compare:
             ax.set_title(compare_title(list(data), reso, config, timer_title(timers)))
             fig_name = compare_figure_name(list(data), kind, reso, timer_title(timers), outdir)
@@ -220,12 +280,13 @@ if __name__ == '__main__':
                         help='config: the marker shows the MPI×OMP configuration of every point (default); '
                              'circle: simple circles')
     parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
+    parser.add_argument('--legend', choices=LEGEND_PLACES, default='inside', help=LEGEND_HELP)
     add_table_argument(parser)
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, timer_arguments(args),
                          show_mpi=not args.no_mpi, markers=args.markers, best_for=args.best_for, table=args.table,
-                         table_configs=not args.no_table_configs)
+                         table_configs=not args.no_table_configs, legend=args.legend)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)

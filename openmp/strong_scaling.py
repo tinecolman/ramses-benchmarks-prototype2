@@ -71,7 +71,7 @@ from results import (load_results, resolutions, choose_resolutions, results_titl
 from timings import config_times, best_time, is_mpi_only, timer_specs, Other, ModuleTimer, TIMER_GROUPS  # noqa: E402
 from style import (results_styles, config_colors, add_config_legend, save_figure, set_nodes_axis,  # noqa: E402
                    config_handles, config_label, mpi_best_handles, plot_config_markers, annotate_point,
-                   MPI_COLOR, BEST_COLOR)
+                   MPI_COLOR, BEST_COLOR, arrange_legends, LEGEND_PLACES, LEGEND_HELP)
 from tables import write_table, add_table_argument  # noqa: E402
 
 IDEAL_COLOR = 'lightgrey'
@@ -682,12 +682,13 @@ def draw_ideal(ax, ax_eff, nodes):
         ax_eff.axhline(100, color=IDEAL_COLOR, lw=1.5, zorder=0)
 
 
-''' Legends inside the speedup panel, where the curves leave room: the curves (with the
-    ideal line, under the title if any) at the upper left, and, if 'configs' and the markers
-    show the configurations (markers given), the configurations on the curves at the lower
-    right (locs: the positions of the two legends); ideal: with the ideal line in the legend of the
-    curves. Returns the legends. '''
-def draw_legends(ax, legend_spec, curves, markers, core_configs, locs=('upper left', 'lower right'), ideal=True):
+''' Legends of the speedup panel: the curves (with the ideal line, under the title if any), and, if
+    'configs' and the markers show the configurations (markers given), the configurations on the
+    curves; ideal: with the ideal line in the legend of the curves. place: 'inside', in the corner
+    where they cover the least data, or 'outside', right of the axes (style.arrange_legends; the
+    axes must be final), or None, at the fixed positions locs inside the axes. Returns the legends. '''
+def draw_legends(ax, legend_spec, curves, markers, core_configs, locs=('upper left', 'lower right'), ideal=True,
+                 place=None):
     extra = [mlines.Line2D([], [], color=IDEAL_COLOR, lw=1.5, label='ideal')] if ideal else []
     legends = [ax.legend(handles=legend_spec['curves']+extra, title=legend_spec.get('title'), loc=locs[0],
                          fontsize=8, title_fontsize=8, labelspacing=0.4)]
@@ -698,6 +699,8 @@ def draw_legends(ax, legend_spec, curves, markers, core_configs, locs=('upper le
         groups = {cores: [c for c in group if c in shown] for cores, group in core_configs.items()
                   if any(c in shown for c in group)}
         legends.append(add_config_legend(ax, groups, markers, loc=locs[1]))
+    if place is not None:
+        arrange_legends(ax, legends, place)
     return legends
 
 
@@ -793,12 +796,14 @@ def finish_panel(ax, curves, ax_eff=None, annotate=False):
       'timer', the configuration fastest for every timer.
     table: 'markdown', 'latex' or 'csv': also write the table of the figure next to it (see
       table_rows), None: no table; table_configs: with the configurations of the best curve.
+    legend: 'inside', the legends inside the axes, in the corner where they cover the least data,
+      or 'outside', right of the axes.
     All other combinations are allowed, even those that make little sense.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read (one folder only). '''
 def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None,
          show_mpi=True, reference='own', efficiency=True, annotate=False, markers='config',
-         best_for='total', table=None, table_configs=True):
+         best_for='total', table=None, table_configs=True, legend='inside'):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
@@ -838,9 +843,9 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
         nodes, values, efficiencies = draw_curves(ax, ax_eff, curves, point_markers)
         if annotate:
             annotate_efficiencies(ax, curves)
-        legends = draw_legends(ax, legend_spec, curves, point_markers, core_configs)
         draw_ideal(ax, ax_eff, nodes)
         finish_axes(ax, ax_eff, nodes, values, efficiencies, annotate)
+        legends = draw_legends(ax, legend_spec, curves, point_markers, core_configs, place=legend)
         if compare:
             ax.set_title(compare_title(list(data), reso, config, timer_title(timers)))
             fig_name = compare_figure_name(list(data), kind, reso, timer_title(timers), outdir)
@@ -880,6 +885,7 @@ if __name__ == '__main__':
                         help='config: the marker shows the MPI×OMP configuration of every point (default); '
                              'circle: simple circles')
     parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
+    parser.add_argument('--legend', choices=LEGEND_PLACES, default='inside', help=LEGEND_HELP)
     add_table_argument(parser)
     args = parser.parse_args()
     try:
@@ -887,7 +893,7 @@ if __name__ == '__main__':
                          show_mpi=not args.no_mpi, reference=args.reference,
                          efficiency=not args.no_efficiency, annotate=args.annotate,
                          markers=args.markers, best_for=args.best_for, table=args.table,
-                         table_configs=not args.no_table_configs)
+                         table_configs=not args.no_table_configs, legend=args.legend)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)

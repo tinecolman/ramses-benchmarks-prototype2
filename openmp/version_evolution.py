@@ -47,7 +47,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from results import parse_results_dir, choose_resolutions, add_results_arguments  # noqa: E402
 from timings import timer_specs  # noqa: E402
 from style import (results_styles, add_config_legend, plot_config_markers, save_figure,  # noqa: E402
-                   set_log_speedup_ticks, pad_limits)
+                   set_log_speedup_ticks, pad_limits, arrange_legends, LEGEND_PLACES, LEGEND_HELP)
 # the curves are chosen, labelled and named as in the strong scaling figure
 from strong_scaling import (load, parse_config, folder_curves, compare_title, compare_figure_name,  # noqa: E402
                             figure_kind, config_name, best_for_total, best_for_suffix, best_for_title,
@@ -144,31 +144,26 @@ def draw(ax, ax_s, lines, config, colors, markers):
     return times, speedups
 
 
-''' Legends right of the time panel, one below the other: the numbers of nodes, the line styles
-    (if MPI-only is drawn for comparison), the configurations (if the markers show them).
-    Returns the legends. '''
-def add_legends(ax, colors, lines, config, markers, core_configs):
+''' Legends of the time panel: the numbers of nodes, the line styles (if MPI-only is drawn for
+    comparison), the configurations (if the markers show them), placed by style.arrange_legends:
+    place 'inside', in the corner where they cover the least data, or 'outside', right of the
+    axes, one below the other (the axes must be final). Returns the legends. '''
+def add_legends(ax, colors, lines, config, markers, core_configs, place='outside'):
     style = dict(fontsize=8, title_fontsize=8, labelspacing=0.4)
-    specs = [(dict(handles=[mlines.Line2D([], [], color=colors[n], label=str(n)) for n in sorted(colors)],
-                   title='nodes'), None)]
+    legends = [ax.legend(handles=[mlines.Line2D([], [], color=colors[n], label=str(n)) for n in sorted(colors)],
+                         title='nodes', **style)]
     if config=='best' and any(kind=='mpi' for n, kind in lines):
-        specs.append((dict(handles=[mlines.Line2D([], [], color='grey', lw=1.5, label='best configuration'),
-                                    mlines.Line2D([], [], color='grey', lw=1.2, ls='--', label='MPI-only')]), None))
+        ax.add_artist(legends[-1])
+        legends.append(ax.legend(handles=[mlines.Line2D([], [], color='grey', lw=1.5, label='best configuration'),
+                                          mlines.Line2D([], [], color='grey', lw=1.2, ls='--', label='MPI-only')],
+                                 **style))
     if markers is not None and config=='best':
         shown = {c for points in lines.values() for i, t, c in points}
         groups = {cores: [c for c in group if c in shown] for cores, group in core_configs.items()
                   if any(c in shown for c in group)}
-        specs.append((None, groups))
-    legends, top = [], 1.
-    for spec, groups in specs:
-        if legends:
-            ax.add_artist(legends[-1])
-            ax.figure.canvas.draw()
-            top = ax.transAxes.inverted().transform(legends[-1].get_window_extent().get_points())[0][1] - 0.02
-        if groups is None:
-            legends.append(ax.legend(loc='upper left', bbox_to_anchor=(1.02, top), **spec, **style))
-        else:
-            legends.append(add_config_legend(ax, groups, markers, loc='upper left', bbox_to_anchor=(1.02, top)))
+        ax.add_artist(legends[-1])
+        legends.append(add_config_legend(ax, groups, markers))
+    arrange_legends(ax, legends, place)
     return legends
 
 
@@ -202,10 +197,12 @@ def finish_axes(ax, ax_s, labels, times, speedups, ylabel_speedup):
     timer: one timer, see timings.timer_specs.
     best_for: with best and a timer, 'total', the configuration fastest for the total time, or
       'timer', the configuration fastest for the timer.
+    legend: 'outside', the legends right of the time panel, or 'inside', inside it, in the corner
+      where they cover the least data (the lines of the numbers of nodes usually fill the panel).
     runs: not used (several folders: the logs are always read), for the same call as the other
     figures. '''
 def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None,
-         show_mpi=True, labels=None, markers='config', best_for='total'):
+         show_mpi=True, labels=None, markers='config', best_for='total', legend='outside'):
     results_dirs = list(dict.fromkeys(results_dirs))
     if len(results_dirs)<2:
         raise ValueError('give the folders of at least two versions')
@@ -257,7 +254,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
                                        gridspec_kw={'height_ratios': [1, SPEEDUP_HEIGHT], 'hspace': 0.05})
         times, speedups = draw(ax, ax_s, lines, config, colors, point_markers)
         finish_axes(ax, ax_s, labels, times, speedups, 'speedup w.r.t. first version')
-        legends = add_legends(ax, colors, lines, config, point_markers, core_configs)
+        legends = add_legends(ax, colors, lines, config, point_markers, core_configs, legend)
         title = best_for_title(timers, config, best_for)
         ax.set_title(compare_title(results_dirs, reso, config, timer_title(timers))
                      + (f'\n{title}' if title else ''), fontsize=10)
@@ -286,11 +283,14 @@ if __name__ == '__main__':
                         help='config: the marker shows the MPI×OMP configuration of every point (default); '
                              'circle: simple circles')
     parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
+    parser.add_argument('--legend', choices=LEGEND_PLACES, default='outside',
+                        help='outside: the legends right of the time panel (default); inside: inside it, in '
+                             'the corner where they cover the least data')
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, args.timer,
                          show_mpi=not args.no_mpi, labels=args.labels, markers=args.markers,
-                         best_for=args.best_for)
+                         best_for=args.best_for, legend=args.legend)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)

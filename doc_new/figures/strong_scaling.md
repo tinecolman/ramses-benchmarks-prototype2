@@ -64,6 +64,7 @@ that are useful.
 | `-t` | total time | One or more timers instead of the total time: timer names, modules (e.g. `'particles - book keeping'`) or sums of timers (`'label=timer a+timer b'`), see [working with timers](timers.md). Several timers: one folder only, one curve per timer, not with `--configs all`. |
 | `--modules` | off | Adds the modules of the setup and `other` to the timers: a shortcut for `-t total <modules> other`, see [working with timers](timers.md#the-modules-of-a-setup---modules). |
 | `--best-for` | `total` | With `--configs best` and a timer: `total`, the configuration fastest for the total time; `timer`, the configuration fastest for every timer. See [working with timers](timers.md#best-configuration-for-the-total-time-or-for-every-timer). |
+| `--legend` | `inside` | `inside`: the legends inside the axes, in the corner where they cover the least data; `outside`: right of the axes. |
 | `--table` | no table | `markdown`, `latex` or `csv`: also write the efficiency of every curve as a table next to the figure (same name, `.md`, `.tex` or `.csv`), see [example 8](#example-8-table-of-the-efficiencies). `--no-table-configs` leaves out the configurations, for narrower tables. |
 
 From a Python script, with the same options (one folder, or a list of folders):
@@ -105,7 +106,7 @@ Elements in the figure:
   automatically.
 - **Grey line:** ideal scaling, S = n.
 - **Markers:** every point has a marker whose shape shows the
-  MPI×OMP configuration of the point, a cross for MPI-only (legend at the lower right). With `--markers circle`, all points would be plain circles.
+  MPI×OMP configuration of the point, a cross for MPI-only (legend of the configurations). With `--markers circle`, all points would be plain circles.
 - **Percentages:** the parallel efficiency of every curve at its largest number of nodes
   (`--annotate`). This is the style of the paper Colman et al 2026, without the efficiency panel
   (`--no-efficiency`). Without these two options, the efficiency on every number of nodes is

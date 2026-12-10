@@ -37,6 +37,7 @@ chosen options.
 | `-o` | current folder | Folder for the figures. |
 | `-t` | total time | A timer instead of the total time, a module or a sum of timers, see [working with timers](timers.md). One timer only. Older versions can have other timer names: a sum can list the names of all versions. |
 | `--best-for` | `total` | With `--configs best` and a timer: `total`, the configuration fastest for the total time; `timer`, the configuration fastest for the timer. See [working with timers](timers.md#best-configuration-for-the-total-time-or-for-every-timer). |
+| `--legend` | `outside` | `outside`: the legends right of the time panel; `inside`: inside it, in the corner where they cover the least data (the lines of the numbers of nodes usually fill the panel). |
 
 From a Python script, with the same options (a list of folders, in order):
 

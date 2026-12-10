@@ -59,6 +59,7 @@ from strong_scaling import (load, parse_config, folder_curves, curve_style, make
                             COMPARE_CMAP, COMPARE_CMAP_RANGE, MPI_MARKER_SCALE, BEST_FOR_HELP)
 # the axes and legends are those of the speedup figure
 from openmp_speedup import finish_axes, add_legends, speedup_cells  # noqa: E402
+from style import LEGEND_PLACES, LEGEND_HELP  # noqa: E402
 from strong_scaling import curves_table, entry_names  # noqa: E402
 from tables import write_table, add_table_argument  # noqa: E402
 
@@ -279,10 +280,12 @@ def table(results_dirs, configs='best', resos=None, timer='total', runs=None, sh
       'timer', the configuration fastest for every timer.
     table: 'markdown', 'latex' or 'csv': also write the speedups as a table next to the figure
       (see table_rows), None: no table; table_configs: with the configurations of the best curve.
+    legend: 'inside', the legends inside the axes, in the corner where they cover the least data,
+      or 'outside', right of the axes.
     runs: not used (several folders: the logs are always read), for the same call as the other
     figures. '''
 def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None,
-         show_mpi=True, markers='config', best_for='total', table=None, table_configs=True):
+         show_mpi=True, markers='config', best_for='total', table=None, table_configs=True, legend='inside'):
     results_dirs, config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, best_for)
     ref_dir = results_dirs[0]
     if not any(data[t][ref_dir] for t in data):
@@ -327,7 +330,8 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
         finish_axes(ax, nodes, values, ylabel, REFERENCE_STYLE)
         shown = {c for curve in curves for c in curve['configs'].values()}
         legends = add_legends(ax, handles, title, shown, point_markers, core_configs,
-                              configs_legend=config=='best' or len(results_dirs)>2 or labels is not None)
+                              configs_legend=config=='best' or len(results_dirs)>2 or labels is not None,
+                              place=legend)
         ax.set_title(compare_title(results_dirs, reso, config, timer_title(timers)))
         fig_name = compare_figure_name(results_dirs, kind, reso, timers_name(timers), outdir)
         save_figure(fig, fig_name, legends)
@@ -353,12 +357,13 @@ if __name__ == '__main__':
                         help='config: the marker shows the MPI×OMP configuration of every point (default); '
                              'circle: simple circles')
     parser.add_argument('--best-for', choices=['total', 'timer'], default='total', help=BEST_FOR_HELP)
+    parser.add_argument('--legend', choices=LEGEND_PLACES, default='inside', help=LEGEND_HELP)
     add_table_argument(parser)
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, timer_arguments(args),
                          show_mpi=not args.no_mpi, markers=args.markers, best_for=args.best_for, table=args.table,
-                         table_configs=not args.no_table_configs)
+                         table_configs=not args.no_table_configs, legend=args.legend)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)
