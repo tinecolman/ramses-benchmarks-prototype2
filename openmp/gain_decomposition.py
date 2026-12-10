@@ -12,6 +12,8 @@ speedup S = t_MPI/t_hybrid corresponding to a net gain.
 The modules, their timer groups, labels and colors are those of timer_breakdown.py. With -t,
 the given timers are shown instead (other groupings of the timers, or a subset), and 'other' is
 the rest of the total time, so that the contributions still add up to the net gain.
+--configs 4x28 decomposes the gain of that configuration instead of the fastest one (on the
+numbers of nodes where it has runs).
 Only the runs filling the whole node are used. Repeats more than 15% slower than the
 fastest one are left out (gather/timings.py, remove_outliers), see timer_breakdown.py.
 
@@ -40,9 +42,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from results import (load_results, resolutions, parse_results_dir, choose_resolutions, results_title,  # noqa: E402
                      figure_name, add_results_arguments, timer_arguments)
 from timings import config_times, timer_specs, Other  # noqa: E402
-from style import (assign_config_markers, results_styles, add_config_legend, marker_size, save_figure,  # noqa: E402
+from style import (assign_config_markers, results_styles, add_config_legend, marker_size, save_figure, config_label,  # noqa: E402
                    place_legends_inside, LEGEND_PLACES, LEGEND_HELP)
 from openmp_speedup import config_speedups  # noqa: E402
+from strong_scaling import parse_config  # noqa: E402
 import timer_breakdown  # noqa: E402
 from timer_breakdown import setup_modules, module_names, best_hybrid_configs, STYLE  # noqa: E402
 
@@ -51,13 +54,17 @@ SPEEDUP_TICKS = [1/2., 1/1.5, 1/1.2, 1., 1.2, 1.5, 2., 3., 5.]
 
 
 ''' Fastest hybrid configuration on every number of nodes with an MPI-only run (out
-    of those with a number of threads not in excluded_threads), and the contribution of
+    of those with a number of threads not in excluded_threads), or the given configuration
+    (config, e.g. (4, 28)) instead of the fastest one, and the contribution of
     every module to its gain, in percent of the MPI-only total time, from
     timer_breakdown.config_module_times. Returns the numbers of nodes, the
     configurations, the net gains and {name: list of contributions}. '''
-def decompose(times, excluded_threads=()):
-    mpi = next((values for config, values in times.items() if config[1]==0), {})
-    best = best_hybrid_configs(times, excluded_threads)
+def decompose(times, excluded_threads=(), config='best'):
+    mpi = next((values for c, values in times.items() if c[1]==0), {})
+    if config=='best':
+        best = best_hybrid_configs(times, excluded_threads)
+    else:
+        best = {n: config for n in times.get(config, {})}
     names = module_names(times)
     nodes = [n for n in sorted(mpi) if n in best]
     configs = [best[n] for n in nodes]
@@ -91,7 +98,7 @@ def config_timer_times(runs, reso, timers):
     timers: None for the modules of the setup (timer_breakdown.py), or {label: timer}
     (timings.timer_specs), with 'other' the rest of the total time.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
-def load(results_dir, runs=None, excluded_threads=(), timers=None):
+def load(results_dir, runs=None, excluded_threads=(), timers=None, config='best'):
     results = {}
     if timers is None:
         loaded = timer_breakdown.load(results_dir, runs)
@@ -101,11 +108,12 @@ def load(results_dir, runs=None, excluded_threads=(), timers=None):
     for reso, times in loaded.items():
         if len(times)==0:
             continue
-        result = decompose(times, excluded_threads)
+        result = decompose(times, excluded_threads, config)
         if len(result[0])>0:
             results[reso] = result
         else:
-            print(f'[gain decomposition] no MPI-only and hybrid runs to compare at resolution {reso}')
+            which = 'hybrid' if config=='best' else config_label(config)
+            print(f'[gain decomposition] no MPI-only and {which} runs to compare at resolution {reso}')
     return results
 
 
@@ -177,17 +185,24 @@ def set_gain_axes(ax, low, high, right_ax=None, tick_size=7.5):
     outdir. The configurations with a number of threads in excluded_threads are left
     out. timer: None (or 'total', 'modules') for the modules of the setup, otherwise the timers to
     show (see timings.timer_specs), with 'other' the rest of the total time.
+    configs: 'best', the fastest hybrid configuration on every number of nodes, or one
+      configuration, e.g. '4x28' or (4, 28) (excluded_threads then plays no role).
     legend: 'inside', the legends inside the axes, where they cover the fewest bars, or 'outside',
     right of the axes.
     Returns the file names.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
-def plot(results_dir, resos=None, outdir='.', runs=None, excluded_threads=(), timer=None, legend='inside'):
+def plot(results_dir, resos=None, outdir='.', runs=None, excluded_threads=(), timer=None, legend='inside',
+         configs='best'):
+    config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
+    if config=='all' or config=='mpi' or (config!='best' and config[1]==0):
+        raise ValueError('configuration: best or one hybrid configuration MPIxOMP, e.g. 4x28 '
+                         '(MPI-only is the reference)')
     setup = parse_results_dir(results_dir)['setup']
     texts = [] if timer is None else ([timer] if isinstance(timer, str) else list(timer))
     texts = [text for text in texts if text not in ('total', 'modules')] if not isinstance(timer, dict) else timer
     timers = timer_specs(texts, setup) if len(texts)>0 else None
     runs = runs if runs is not None else load_results(results_dir)
-    results = load(results_dir, runs, excluded_threads, timers)
+    results = load(results_dir, runs, excluded_threads, timers, config)
     if len(results)==0:
         print('[gain decomposition] no data in', results_dir)
         return []
@@ -222,7 +237,7 @@ def plot(results_dir, resos=None, outdir='.', runs=None, excluded_threads=(), ti
             right.set_ylabel('total speedup', color='#555555')
             ax.set_xlabel('number of nodes')
             ax.set_ylabel('gain w.r.t. MPI-only\n[% of MPI-only time]')
-            ax.set_title(results_title(results_dir, reso))
+            ax.set_title(results_title(results_dir, reso, extra=None if config=='best' else config_label(config)))
             # legends: the modules (top of the stack first), and the configurations of the markers;
             # inside the axes where they cover the fewest bars, or right of the axes
             handles = [mpatches.Patch(color=colors[name], label=labels[name]) for name in list(gains)[::-1]]
@@ -239,7 +254,8 @@ def plot(results_dir, resos=None, outdir='.', runs=None, excluded_threads=(), ti
                                       bbox_to_anchor=(1.02, 0.9))]
                 legends.append(add_config_legend(fig, groups, markers, loc='lower left', frameon=False,
                                                  bbox_to_anchor=(1.02, 0.1)))
-            fig_name = figure_name(results_dir, 'gain_decomposition', reso,
+            kind = 'gain_decomposition' + ('' if config=='best' else f'_{config[0]}x{config[1]}')
+            fig_name = figure_name(results_dir, kind, reso,
                                    'total' if timers is None else '+'.join(timers), outdir)
             save_figure(fig, fig_name, legends)
         fig_names.append(fig_name)
@@ -256,8 +272,14 @@ if __name__ == '__main__':
     add_results_arguments(parser, several_timers=True)
     parser.add_argument('--exclude-threads', nargs='+', type=int, default=[],
                         help='numbers of OpenMP threads to leave out, e.g. 64 128')
+    parser.add_argument('--configs', default='best',
+                        help='best: the fastest hybrid configuration on every number of nodes (default); '
+                             'or one configuration MPIxOMP, e.g. 4x28')
     parser.add_argument('--legend', choices=LEGEND_PLACES, default='inside', help=LEGEND_HELP)
     args = parser.parse_args()
-    fig_names = plot(args.results_dir, args.resolutions, args.outdir, excluded_threads=args.exclude_threads,
-                     timer=timer_arguments(args), legend=args.legend)
+    try:
+        fig_names = plot(args.results_dir, args.resolutions, args.outdir, excluded_threads=args.exclude_threads,
+                         timer=timer_arguments(args), legend=args.legend, configs=args.configs)
+    except ValueError as error:
+        parser.error(str(error))
     sys.exit(0 if fig_names else 1)

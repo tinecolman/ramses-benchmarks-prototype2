@@ -21,6 +21,7 @@ Options:
 
 | Option | Default | Meaning |
 |--------|---------|---------|
+| `--configs` | `best` | `best`: the fastest hybrid configuration on every number of nodes; or one configuration, e.g. `--configs 4x28`, on the numbers of nodes where it has runs. |
 | `--exclude-threads` | none | Numbers of OpenMP threads not considered for the fastest configuration, e.g. `--exclude-threads 64 128`. |
 | `--legend` | `inside` | `inside`: the legends inside the axes, in the corner where they cover the fewest bars; `outside`: right of the axes. |
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
@@ -32,7 +33,7 @@ From a Python script:
 ```python
 import gain_decomposition
 gain_decomposition.plot(results_dir, resos='all', outdir='figures', excluded_threads=[64, 128],
-                        timer=None)
+                        timer=None, legend='inside', configs='best')
 ```
 
 ## Example
