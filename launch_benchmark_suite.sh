@@ -304,7 +304,7 @@ fi
 echo "$(date '+%F %T')  benchmarks=${BENCHMARKS_COMMIT}  ${COMMAND_LINE}" >> $LAUNCHES_FILE
 
 # per-rank ngridmax (npartmax) in the namelists for many MPI ranks (adapt_ngridmax),
-# per-rank npartmax from a table of the setup (set_npartmax_by_ranks)
+# per-rank npartmax and ngridmax from tables of the setup (set_alloc_by_ranks)
 source ${RAMSES_BENCHMARK_DIR}/launch_tools/ngridmax_tools.sh
 
 # memory needed per node and node type (estimate_memory, choose_node_type)
@@ -365,8 +365,8 @@ for MPI_PROC in "${MPI_PROC_LIST[@]}"; do
    cp ${RAMSES_BENCHMARK_DIR}/${SETUPS_DIR}/${TEST_NAME}/${TEST_NAMELIST} ${RUN_DIR}/
    # leave room for the ghost zones when there are many MPI ranks
    adapt_ngridmax ${RUN_DIR}/${TEST_NAMELIST} $(( NBNODES * (ACT_MPI > 0 ? ACT_MPI : 1) ))
-   # per-rank npartmax from the table of the setup (concentrated particles)
-   set_npartmax_by_ranks ${RUN_DIR}/${TEST_NAMELIST} ${RESO} $(( NBNODES * (ACT_MPI > 0 ? ACT_MPI : 1) ))
+   # per-rank npartmax and ngridmax from the tables of the setup (galaxy)
+   set_alloc_by_ranks ${RUN_DIR}/${TEST_NAMELIST} ${RESO} $(( NBNODES * (ACT_MPI > 0 ? ACT_MPI : 1) ))
 
    # memory needed per node, and the smallest node type of the cluster with
    # enough memory; skip the configuration if no node type fits

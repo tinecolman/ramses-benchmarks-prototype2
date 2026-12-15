@@ -66,49 +66,65 @@ adapt_ngridmax () {
    done
 }
 
-# Per-rank npartmax from a table of the setup, for setups whose particles are
-# concentrated in a small region. RAMSES places the particles of the initial
-# conditions on the rank that owns their position, before the first load
-# balancing, with equal-volume domains (equal Hilbert key ranges). The rank
-# owning the centre of a galaxy then holds a large part of its particles, and
-# npartmax has to fit that rank: much more than nparttot/nranks, but much less
-# with many ranks than with a few. A single npartmax in the namelist has to
-# fit the run with the fewest ranks, and wastes memory in the runs with many.
+# Per-rank allocation (npartmax, ngridmax) from tables of the setup, for setups
+# whose particles and refinement are concentrated in a small region (galaxy).
 #
-# The table of resolution <reso> is set in scaling_config.sh as
-#    NPARTMAX_BY_RANKS_<reso>=("1:22000000" "4:6000000" "128:2500000")
-# entries "minimum number of ranks:npartmax", by increasing number of ranks.
-# The last entry with at most the number of ranks of the run is used. The
-# value replaces npartmax (or nparttot) of the namelist. Resolutions without a
-# table keep their namelist. tools/init_particle_peak.py computes the
-# particles of the busiest rank at the initial placement, from which the table
-# is set (with a margin).
-set_npartmax_by_ranks () {
-   local namelist=$1
-   local reso=$2
-   local nranks=$3
-   local table="NPARTMAX_BY_RANKS_${reso}[@]"
-   if [[ ! "$reso" =~ ^[A-Za-z0-9_]+$ ]]; then
-      return
-   fi
-   local entries=("${!table}")
-   if (( ${#entries[@]} == 0 )); then
-      return
-   fi
+# npartmax: RAMSES places the particles of the initial conditions on the rank
+# that owns their position, before the first load balancing, with equal-volume
+# domains (equal Hilbert key ranges). The rank owning the centre of a galaxy
+# then holds a large part of its particles, and npartmax has to fit that rank:
+# much more than nparttot/nranks, but much less with many ranks than with a
+# few. A single npartmax in the namelist has to fit the run with the fewest
+# ranks, and wastes memory in the runs with many. tools/init_particle_peak.py
+# computes the particles of the busiest rank at the initial placement.
+#
+# ngridmax: likewise, the ranks owning the refined centre of the galaxy need
+# many more grids than ngridtot/nranks while the initial grid is built, which
+# makes runs with many ranks stop with "Increase ngridmax".
+#
+# The tables of resolution <reso> are set in scaling_config.sh as
+#    NPARTMAX_BY_RANKS_<reso>=("1:22000000" "4:6000000" "128:2400000")
+#    NGRIDMAX_BY_RANKS_<reso>=("1024:180000" "2048:90000")
+# entries "minimum number of ranks:value", by increasing number of ranks. The
+# last entry with at most the number of ranks of the run is used, and replaces
+# npartmax or nparttot (ngridmax or ngridtot) of the namelist. Without a table,
+# or for fewer ranks than its first entry, the namelist is kept.
+
+# Value of the table $1 (name of the array) for $2 ranks (empty if none)
+value_by_ranks () {
+   local table="$1[@]"
+   local nranks=$2
    local entry value=""
-   for entry in "${entries[@]}"; do
+   for entry in "${!table}"; do
       if (( nranks >= ${entry%%:*} )); then
          value=${entry##*:}
       fi
    done
-   if [[ -z "$value" ]]; then
-      log "WARNING: no entry of NPARTMAX_BY_RANKS_${reso} for ${nranks} MPI ranks, npartmax of the namelist kept"
+   echo "$value"
+}
+
+# Replace npartmax (nparttot) and ngridmax (ngridtot) of namelist $1 for
+# resolution $2 and $3 MPI ranks by the values of the tables of the setup
+set_alloc_by_ranks () {
+   local namelist=$1
+   local reso=$2
+   local nranks=$3
+   if [[ ! "$reso" =~ ^[A-Za-z0-9_]+$ ]]; then
       return
    fi
-   if ! grep -qiE "^\s*(npartmax|nparttot)\s*=" $namelist; then
-      log "WARNING: no npartmax or nparttot in $(basename $namelist), NPARTMAX_BY_RANKS_${reso} not applied"
-      return
-   fi
-   sed -i -E "s/^(\s*)(npartmax|nparttot)\s*=.*/\1npartmax=${value} ! for ${nranks} MPI ranks (NPARTMAX_BY_RANKS_${reso} of scaling_config.sh)/I" $namelist
-   log "   npartmax=${value} for ${nranks} MPI ranks"
+   local param total table value
+   for param in npartmax ngridmax; do
+      total=${param/max/tot}
+      table="${param^^}_BY_RANKS_${reso}"
+      value=$(value_by_ranks $table $nranks)
+      if [[ -z "$value" ]]; then
+         continue
+      fi
+      if ! grep -qiE "^\s*(${param}|${total})\s*=" $namelist; then
+         log "WARNING: no ${param} or ${total} in $(basename $namelist), ${table} not applied"
+         continue
+      fi
+      sed -i -E "s/^(\s*)(${param}|${total})\s*=.*/\1${param}=${value} ! for ${nranks} MPI ranks (${table} of scaling_config.sh)/I" $namelist
+      log "   ${param}=${value} for ${nranks} MPI ranks"
+   done
 }

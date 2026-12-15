@@ -69,7 +69,7 @@ MEM_PER_RANK_IN_RUN_KB=12
 | `TEST_TIME` | yes | Time limit of the jobs (`hh:mm:ss`). Long enough for the slowest configuration (the smallest number of nodes at the largest resolution), with some margin. |
 | `ALLOC_GHOST_COEF` | no | Enables the adaptation of the grid allocation per rank. `12` fits the uniform-grid sedov and cosmo setups. AMR setups have more complex domains and load imbalance; leave it out unless it has been determined for the setup. |
 | `ALLOC_OCCUPANCY`, `ALLOC_TARGET` | no | Further parameters of that adaptation (defaults 0.7 and 0.8), see `launch_tools/ngridmax_tools.sh`. |
-| `NPARTMAX_BY_RANKS_<reso>` | no | Table of the per-rank `npartmax` of resolution `<reso>` by number of MPI ranks, for setups with concentrated particles (see below). |
+| `NPARTMAX_BY_RANKS_<reso>`, `NGRIDMAX_BY_RANKS_<reso>` | no | Tables of the per-rank `npartmax` and `ngridmax` of resolution `<reso>` by number of MPI ranks, for setups with concentrated particles and refinement (see below). |
 | `MEM_PER_GRID_KB` | no | Memory per allocated grid (kB). |
 | `MEM_PER_PARTICLE_B` | no | Memory per allocated particle (bytes). |
 | `MEM_PER_RANK_GB` | no | Fixed memory per MPI rank (GB). |
@@ -80,22 +80,26 @@ around each rank's domain take up a growing part of its grids, until the run sto
 ngridmax". With `ALLOC_GHOST_COEF` set, the launcher replaces `ngridtot` by a larger per-rank
 `ngridmax` when needed. The formula is described in `launch_tools/ngridmax_tools.sh`.
 
-**Particle allocation.** RAMSES places the particles of the initial conditions on the rank that
-owns their position, before the first load balancing, with equal-volume domains. In a galaxy
-setup, the rank owning the centre of the galaxy then holds a large part of the particles, so
-`npartmax` has to be much larger than `nparttot`/ranks. That rank holds much less with many ranks
-than with a few, so a single `npartmax` that works for the runs with the fewest ranks wastes
-memory in the runs with many (and can make them need large-memory nodes). A table sets
-`npartmax` per number of MPI ranks instead, entries "minimum number of ranks:npartmax":
+**Particle and grid allocation.** RAMSES places the particles of the initial conditions on the
+rank that owns their position, before the first load balancing, with equal-volume domains. In a
+galaxy setup, the rank owning the centre of the galaxy then holds a large part of the particles,
+so `npartmax` has to be much larger than `nparttot`/ranks. That rank holds much less with many
+ranks than with a few, so a single `npartmax` that works for the runs with the fewest ranks
+wastes memory in the runs with many (and can make them need large-memory nodes). Likewise, the
+ranks owning the refined centre need many more grids than `ngridtot`/ranks while the initial
+grid is built, and runs with many ranks stop with "Increase ngridmax". Tables set `npartmax` and
+`ngridmax` per number of MPI ranks instead, entries "minimum number of ranks:value":
 
 ```bash
 NPARTMAX_BY_RANKS_highres=("1:22000000" "4:6000000" "128:2400000")
+NGRIDMAX_BY_RANKS_highres=("1024:180000" "2048:90000")
 ```
 
-The last entry with at most the number of ranks of the run replaces `npartmax` (or `nparttot`) of
-the namelist. `tools/init_particle_peak.py` computes the particles of the busiest rank at the
-initial placement for every number of ranks, from the initial conditions; add a margin (1.5 for
-the galaxy setup).
+The last entry with at most the number of ranks of the run replaces `npartmax` or `nparttot`
+(`ngridmax` or `ngridtot`) of the namelist. For fewer ranks than the first entry, the namelist is
+kept. `tools/init_particle_peak.py` computes the particles of the busiest rank at the initial
+placement for every number of ranks, from the initial conditions; add a margin (1.5 for the
+galaxy setup). The grids are set from runs that failed and ran.
 
 **Memory estimate.** The `MEM_*` constants let the launcher estimate the memory per node of every
 configuration, and pick a node type with enough memory (see
