@@ -105,6 +105,11 @@ stops with "Increase ngridmax". For setups that set `ALLOC_GHOST_COEF` in their
 ghost zones, when needed. The replaced line is marked with a comment in the namelist of the run
 directory. Namelists that set `ngridmax` themselves are not changed.
 
+Setups with concentrated particles (galaxy) can set a table `NPARTMAX_BY_RANKS_<reso>` in their
+`scaling_config.sh`: the launcher then replaces `npartmax` of the namelist by the value of the
+table for the number of MPI ranks of the run (see
+[Adding a setup](adding_a_setup.md#scaling_configsh)).
+
 ### 6. Memory and node type
 The memory needed per node is estimated for every configuration, from the grids (and particles)
 allocated per rank in the namelist of the run directory, so after the adaptation above. The

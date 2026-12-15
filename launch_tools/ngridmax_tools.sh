@@ -65,3 +65,50 @@ adapt_ngridmax () {
       fi
    done
 }
+
+# Per-rank npartmax from a table of the setup, for setups whose particles are
+# concentrated in a small region. RAMSES places the particles of the initial
+# conditions on the rank that owns their position, before the first load
+# balancing, with equal-volume domains (equal Hilbert key ranges). The rank
+# owning the centre of a galaxy then holds a large part of its particles, and
+# npartmax has to fit that rank: much more than nparttot/nranks, but much less
+# with many ranks than with a few. A single npartmax in the namelist has to
+# fit the run with the fewest ranks, and wastes memory in the runs with many.
+#
+# The table of resolution <reso> is set in scaling_config.sh as
+#    NPARTMAX_BY_RANKS_<reso>=("1:22000000" "4:6000000" "128:2500000")
+# entries "minimum number of ranks:npartmax", by increasing number of ranks.
+# The last entry with at most the number of ranks of the run is used. The
+# value replaces npartmax (or nparttot) of the namelist. Resolutions without a
+# table keep their namelist. tools/init_particle_peak.py computes the
+# particles of the busiest rank at the initial placement, from which the table
+# is set (with a margin).
+set_npartmax_by_ranks () {
+   local namelist=$1
+   local reso=$2
+   local nranks=$3
+   local table="NPARTMAX_BY_RANKS_${reso}[@]"
+   if [[ ! "$reso" =~ ^[A-Za-z0-9_]+$ ]]; then
+      return
+   fi
+   local entries=("${!table}")
+   if (( ${#entries[@]} == 0 )); then
+      return
+   fi
+   local entry value=""
+   for entry in "${entries[@]}"; do
+      if (( nranks >= ${entry%%:*} )); then
+         value=${entry##*:}
+      fi
+   done
+   if [[ -z "$value" ]]; then
+      log "WARNING: no entry of NPARTMAX_BY_RANKS_${reso} for ${nranks} MPI ranks, npartmax of the namelist kept"
+      return
+   fi
+   if ! grep -qiE "^\s*(npartmax|nparttot)\s*=" $namelist; then
+      log "WARNING: no npartmax or nparttot in $(basename $namelist), NPARTMAX_BY_RANKS_${reso} not applied"
+      return
+   fi
+   sed -i -E "s/^(\s*)(npartmax|nparttot)\s*=.*/\1npartmax=${value} ! for ${nranks} MPI ranks (NPARTMAX_BY_RANKS_${reso} of scaling_config.sh)/I" $namelist
+   log "   npartmax=${value} for ${nranks} MPI ranks"
+}
