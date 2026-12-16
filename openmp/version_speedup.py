@@ -18,7 +18,7 @@ between the folder names. Nothing checks that the comparison makes sense: any fo
 compared, but only folders of the same cluster and setup give a meaningful result.
 
 -t gives one or more timers instead of the total time (modules, sums of timers 'label=a+b', see
-doc_new/figures/timers.md; several timers: one folder compared with the reference, one color per
+doc/figures/timers.md; several timers: one folder compared with the reference, one color per
 timer, not with all); with best, the configuration is the fastest for the total time
 (--best-for total, default) or for every timer (--best-for timer). --markers config
 (default) gives every point the marker of its MPI×OMP configuration, MPI-only a cross;
@@ -168,7 +168,7 @@ def figure_curves(data, results_dirs, reso, config, show_mpi, colors, markers, s
 
 
 #--------- One panel ----------------------------------------------------------------------------
-# For figures of several panels (see doc_new/figures/multiplots.md): draw the curves of one folder
+# For figures of several panels (see doc/figures/multiplots.md): draw the curves of one folder
 # compared with the reference at one resolution, possibly several in the same axes, then
 # finish_panel.
 

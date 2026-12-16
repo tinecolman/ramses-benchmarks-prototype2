@@ -16,7 +16,7 @@ the numbers of nodes the first version was not run on).
 The versions are labelled by their tag (the RAMSES version in the logs, e.g. SPACE-v1.0) if the
 logs have one, otherwise by the version of the archive folder holding them (RAMSES_bench_<version>),
 otherwise by the branch, date and commit of the folder name; --labels gives other labels. -t gives one timer instead of the total time (a module or a sum of timers 'label=a+b',
-see doc_new/figures/timers.md); with best, the configuration is the fastest for the total time
+see doc/figures/timers.md); with best, the configuration is the fastest for the total time
 (--best-for total, default) or for the timer (--best-for timer). --markers config (default) gives
 every point the marker of its MPI×OMP configuration, MPI-only a cross; --markers circle simple
 circles. The legends are right of the axes.

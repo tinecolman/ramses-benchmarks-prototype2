@@ -19,7 +19,7 @@ The vertical axis covers the times of all configurations of the benchmark result
 the figures of one folder for different --configs can be compared side by side.
 --markers config (default) gives every point the marker of its MPI×OMP configuration, MPI-only
 a cross; --markers circle simple circles.
--t gives one timer, module or sum of timers (see doc_new/figures/timers.md; one curve per
+-t gives one timer, module or sum of timers (see doc/figures/timers.md; one curve per
 resolution: no several timers, as in strong_scaling.py); with
 best, the configuration is the fastest for the total time (--best-for total, default) or for the
 timer (--best-for timer).
