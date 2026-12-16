@@ -176,7 +176,3 @@ for ax, setup in zip(axes, ['sedov', 'cosmo']):
     execution_time.finish_panel(ax, curves, ideal='per_color')
     ax.set_title(f'{setup} 1024')
 ```
-
-The study script `studies/execution-time-modules/time_modules_mpi_hybrid.py` is a complete
-example: the total time and the modules of one folder, MPI-only on the left and one hybrid
-configuration on the right, with the same axes.
