@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Figures](README.md) › Combined strong and weak scaling
+[Documentation](../README.md) › [Analysing benchmark results](README.md) › Combined strong and weak scaling
 
 # Analysis: combined strong and weak scaling
 

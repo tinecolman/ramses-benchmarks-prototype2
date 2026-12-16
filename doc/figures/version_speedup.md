@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Figures](README.md) › Speedup from one code version to another
+[Documentation](../README.md) › [Analysing benchmark results](README.md) › Speedup from one code version to another
 
 # Analysis: speedup from one code version to another
 

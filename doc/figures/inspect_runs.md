@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Figures](README.md) › Inspect runs
+[Documentation](../README.md) › [Analysing benchmark results](README.md) › Inspect runs
 
 # Analysis `inspect_runs`: checking benchmark run times and repeats
 

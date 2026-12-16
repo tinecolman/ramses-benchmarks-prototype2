@@ -1,4 +1,4 @@
-[Documentation](../README.md) › Adding a new compute cluster
+[Documentation](../README.md) › [Benchmarking](README.md) › Adding a new compute cluster
 
 # Adding a new compute cluster
 

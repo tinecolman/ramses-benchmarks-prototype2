@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Figures](README.md) › Time per module
+[Documentation](../README.md) › [Analysing benchmark results](README.md) › Time per module
 
 # Analysis: time per module
 

@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Figures](README.md) › Working with timers
+[Documentation](../README.md) › [Analysing benchmark results](README.md) › Working with timers
 
 # Working with timers
 

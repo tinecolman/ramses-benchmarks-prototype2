@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Figures](README.md) › Evolution of the performance over code versions
+[Documentation](../README.md) › [Analysing benchmark results](README.md) › Evolution of the performance over code versions
 
 # Analysis: evolution of the performance over code versions
 

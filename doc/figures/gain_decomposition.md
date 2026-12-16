@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Figures](README.md) › Gain decomposition
+[Documentation](../README.md) › [Analysing benchmark results](README.md) › Gain decomposition
 
 # Analysis: gain decomposition
 

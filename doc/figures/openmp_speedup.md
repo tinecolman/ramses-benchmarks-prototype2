@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Figures](README.md) › Speedup with respect to MPI-only
+[Documentation](../README.md) › [Analysing benchmark results](README.md) › Speedup with respect to MPI-only
 
 # Analysis: speedup with respect to MPI-only
 

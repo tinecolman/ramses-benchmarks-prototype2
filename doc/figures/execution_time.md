@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Figures](README.md) › Execution time
+[Documentation](../README.md) › [Analysing benchmark results](README.md) › Execution time
 
 # Analysis: execution time
 

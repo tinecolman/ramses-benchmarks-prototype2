@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Figures](README.md) › Weak scaling
+[Documentation](../README.md) › [Analysing benchmark results](README.md) › Weak scaling
 
 # Analysis: weak scaling
 

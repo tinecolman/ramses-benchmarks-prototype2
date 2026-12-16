@@ -7,15 +7,22 @@ As of 2025, we continuously assess the performance of RAMSES on various supercom
 
 ## Documentation
 
-To run your own benchmarks:
-* [Running benchmarks](doc/benchmarking/running_benchmarks.md)
-* [Adding your own setup](doc/benchmarking/adding_a_setup.md)
-* [Adding your own cluster](doc/benchmarking/adding_a_cluster.md)
+* [Benchmarking](doc/benchmarking/README.md): run benchmarks on a cluster, retrieve and verify the results, add your own setups and clusters.
+* [Analysing benchmark results](doc/figures/README.md): produce figures and tables from the results.
 
-To analyse the results and produce figures and tables:
-* [Analysing benchmark results](doc/figures/README.md)
+## Quick start
 
-
+On the login node of the cluster, with `RAMSES_SOURCE_DIR` pointing to your RAMSES repository, launch the Sedov setup at resolution 1024 on 1 to 8 nodes on LUMI, with 3 repeats:
+```bash
+./launch_benchmark_suite.sh -c lumi -b sedov -r 1024 -n "1 2 4 8" -i 3
+```
+Once the runs are done, copy the results folder to your computer and make figures from it. For example, the strong scaling of the cosmo setup on three clusters, with the fastest MPI×OpenMP configuration on every number of nodes:
+```bash
+python openmp/strong_scaling.py benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi
+```
+<p align="center">
+  <img src="doc/figures/images/strong_compare_best_nompi_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.png" width="420" alt="Strong scaling of cosmo 1024 on Leonardo, LUMI and MareNostrum 5, best configuration">
+</p>
 
 ## Browsing the latest benchmark results
 
@@ -36,3 +43,18 @@ To analyse the results and produce figures and tables:
 [CAM-MAR]: results/results_cosmo-amr_marenostrum.md
 [GAL-MAR]: results/results_galaxy_marenostrum.md
 
+## Repository layout
+
+```
+launch_benchmark_suite.sh   benchmark launcher, run on the cluster
+launch_tools/               functions used by the launcher (builds, jobs, memory, ngridmax)
+setups/                     benchmark setups: namelists, compile flags, scaling configuration
+setups-mini-ramses/         setups for mini-ramses
+HPCclusters/                cluster presets: modules, job script template, OpenMP settings
+gather/                     reading the results: log files, timers, results folders
+openmp/                     one script per figure type (scaling, speedup, timers, memory, ...)
+studies/                    figures and tables of papers and reports
+doc/                        documentation
+results/                    results pages of earlier campaigns
+analysis/, visu/            older analysis scripts, being replaced by gather/ and openmp/
+```

@@ -1,4 +1,4 @@
-[Documentation](../README.md) › Adding a new benchmark setup
+[Documentation](../README.md) › [Benchmarking](README.md) › Adding a new benchmark setup
 
 # Adding a new benchmark setup
 
