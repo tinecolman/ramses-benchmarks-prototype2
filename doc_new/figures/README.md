@@ -1,15 +1,39 @@
-# Figures
+# Analysing benchmark results
 
-We provide a series of python scripts to analyse and visualise the results of benchmark campaigns. Each script takes one or more benchmark results folders,as written by the benchmark launcher `launch_benchmark_suite.sh` (see [data layout](../result_data_layout.md)).
+This package provide a series of python scripts to analyse and visualise the results of benchmark campaigns. Each script takes one or more benchmark results folders, as written by the benchmark launcher `launch_benchmark_suite.sh` (see [data layout](../result_data_layout.md)).
 
-The figures are grouped by typical purpose below. Go to the figure page for examples.
+Each script can be used directly from the command line:
+
+```bash
+# analyse one benchmark folder
+python openmp/anyscript.py <results folder> [options]
+# compare multiple result folders
+python openmp/anyscript.py <results folder 1> <results folder 2> [...] [options]
+```
+
+They can also be called from a python script: 
+
+```python
+import anyscript
+# results_dirs is one folder or a list of folders
+anyscript.plot(results_dirs, configs='best', outdir='.', timer='total',
+               other_option1=..., other_option2=...)
+```
+
+
+For each figure, there are also functions to help assemble your own multi-panel figures. For more info, see the [guide for making multi-panel figures](multiplots.md).
+
+By default, the analysis done in a script is based on the total execution time. To study individual timers, see the [guide for working with timers](timers.md)
+
+
+The list below groups figures by typical purpose. Each figure page provides more details and concrete examples.
 
 ## 1. Inspecting benchmark campaigns
 For users running the benchmarks on their cluster, with their setup. Use the inspect script to verify the quality of the data and to check which runs need relaunching. Use the timers breakdown script to identify which ramses modules are being benchmarked.
 
 | Figure | Script | What it shows |
 |---|---|---|
-| [Inspect runs](inspect_runs.md) | `inspect_runs.py` | The execution time of every repeat, which repeats are kept and which are rejected as outliers, and how many repeats are left per point. |
+| [Inspect runs](inspect_runs.md) | `inspect_runs.py` | The execution time of every repeat, which repeats are kept and which are rejected as outliers. |
 | [Time per module](timer_breakdown.md) | `timer_breakdown.py` | Percentage of the total time spent in every module of the code, as a function of the number of nodes. |
 
 ## 2. Obtaining scaling plots
