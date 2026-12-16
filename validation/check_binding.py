@@ -16,7 +16,7 @@ process bound one per core to the cores of its MPI mask (matched by the pid, whi
 lines print).
 
 Usage:
-    python3 check_binding.py <benchmark results folder> [-p 'reso1024*'] [--all]
+    python3 check_binding.py <benchmark results folder> [--all]
 '''
 
 import argparse
@@ -134,14 +134,12 @@ def check_run(run):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('results_dir', help='benchmark results folder')
-    parser.add_argument('-p', '--pattern', default='*',
-                        help="glob on the run directories, e.g. 'reso1024*' (default: all)")
     parser.add_argument('--all', action='store_true', help='print a line for every run')
     args = parser.parse_args()
 
-    runs = sorted(find_runs(args.results_dir, args.pattern), key=config_order)
+    runs = sorted(find_runs(args.results_dir), key=config_order)
     if not runs:
-        sys.exit(f'No run logs in {args.results_dir} matching {args.pattern}')
+        sys.exit(f'No run logs in {args.results_dir}')
     for run in runs:
         run['problems'] = check_run(run)
 

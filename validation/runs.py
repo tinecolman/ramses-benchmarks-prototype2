@@ -3,7 +3,6 @@ Runs of one benchmark results folder, for the checks of this folder: every log, 
 not, with its configuration, job ID and the slurm error file of the job.
 '''
 
-import fnmatch
 import os
 import re
 import sys
@@ -18,13 +17,12 @@ from results import parse_run_dir  # noqa: E402
      - job:     Slurm job ID
      - log:     path of the log
      - err:     path of slurm_<jobid>.err, None if missing
-     - text:    content of the log
-    Only the run directories matching the glob pattern are read, e.g. 'reso1024*'. '''
-def find_runs(results_dir, pattern='*'):
+     - text:    content of the log '''
+def find_runs(results_dir):
     runs = []
     for run_dir in sorted(os.listdir(results_dir)):
         path = os.path.join(results_dir, run_dir)
-        if not (run_dir.startswith('reso') and os.path.isdir(path) and fnmatch.fnmatch(run_dir, pattern)):
+        if not (run_dir.startswith('reso') and os.path.isdir(path)):
             continue
         for name in sorted(os.listdir(path)):
             match = re.fullmatch(r'run_.*_(\d+)\.log', name)
@@ -38,6 +36,11 @@ def find_runs(results_dir, pattern='*'):
                          'log': os.path.join(path, name),
                          'err': err if os.path.exists(err) else None, 'text': text})
     return runs
+
+
+''' True if the run reached its end: RAMSES writes 'Run completed' at the end of the log '''
+def is_completed(run):
+    return 'Run completed' in run['text']
 
 
 ''' Short label of the configuration of a run: nodes and MPI processes × OpenMP threads per node,

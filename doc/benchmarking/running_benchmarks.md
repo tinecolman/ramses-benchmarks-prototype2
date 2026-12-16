@@ -75,8 +75,24 @@ python validation/inspect_runs.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b
 These figures visualize the time of every repeat, the repeats rejected as outliers and the number of repeats kept per point. Look for:
 
 - **Red numbers** (fewer than 2 repeats kept): these indicate data points that rests on a single run. Relaunch this configuration to verify outliers.
-- **Missing points:** these indicate configurations that crashed or did not finish. Check the end of the log and the `slurm_*.err` file before relaunching.
+- **Missing points:** these indicate configurations that crashed or did not finish. To list the uncompleted runs and the reason (e.g. time limit, ngridmax,...), use the script
+  ```bash
+  python validation/check_completion.py <result folder>
+  ```
+  This will check the end of the log and the `slurm_*.err` file. Fix the issues before relaunching.
 - **Many rejected repeats or large scatter**: this may hint at bad nodes or network issues. Investigate using the guidelines in [inspect runs](../figures/inspect_runs.md#how-to-deal-with-outliers).
+- **Unexpected slowdown with OpenMP**: Threads or processes may not be properly bound to physical cores. Use the [check_binding](../figures/check_binding.md) also tells you whether processes or threads shared cores:
+  ```bash
+  python validation/check_binding.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
+  ```
+
+The times only make sense if every run computed the same simulation. It is advised to check that the logs report the same physical results whatever the number of nodes, MPI processes and OpenMP threads, with [check_physics](../figures/check_physics.md). This matters most after a change in the code or the setup:
+
+```bash
+python validation/check_physics.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
+```
+
+Configurations reported as **DIFFER** computed another simulation than the MPI-only run: do not use their times.
 
 To **relaunch**, run the launcher again for the same version, with only the missing
 configurations. The new repeats go to the same run folders, next to the existing ones, and the
@@ -92,4 +108,4 @@ repeats.
 
 ## 5. Analyse
 
-Once you are happy with the collected data, you can start analysing it. This package includes scripts for reading, processing and visualising the data. For an overview of the types of analysis that can be done, see [Figures](../figures/README.md).
+Once you are happy with the collected data, you can start analysing it. This package includes scripts for reading, processing and visualising the data. For an overview of the types of analysis that can be done, see [Analysing benchmark results](../figures/README.md).
