@@ -35,7 +35,7 @@ those that make little sense.
 
 -t gives one or more timers instead of the total time: timer names, modules of
 timings.TIMER_GROUPS (e.g. 'particles - book keeping') or sums 'label=timer a+timer b' (in
-Python also a dict {label: timer or list of timers}); see doc/figures/timers.md. Several
+Python also a dict {label: timer or list of timers}); see doc/analysis/timers.md. Several
 timers: one folder only, one curve per timer in the colors of the time per module figure, not
 with all. With best, the
 configuration is the fastest for the total time (--best-for total, default: the configuration
@@ -208,7 +208,7 @@ def finish_axes(ax, series, values, annotate=False):
 
 
 #--------- One panel ----------------------------------------------------------------------------
-# For figures of several panels (see doc/figures/multiplots.md): draw the curves of one or more
+# For figures of several panels (see doc/analysis/multiplots.md): draw the curves of one or more
 # folders in an axes, then finish_panel.
 
 ''' Draw the weak scaling efficiencies of one benchmark results folder along its standard series

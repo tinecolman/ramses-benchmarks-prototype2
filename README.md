@@ -8,7 +8,7 @@ As of 2025, we continuously assess the performance of RAMSES on various supercom
 ## Documentation
 
 * [Benchmarking](doc/benchmarking/README.md): run benchmarks on a cluster, retrieve and verify the results, add your own setups and clusters.
-* [Analysing benchmark results](doc/figures/README.md): produce figures and tables from the results.
+* [Analysing benchmark results](doc/analysis/README.md): produce figures and tables from the results.
 * [Browsing results](new_results/README.md): performance of the latest release and development versions, per setup and cluster.
 
 ## Quick start
@@ -22,7 +22,7 @@ Once the runs are done, copy the results folder to your computer and make figure
 python analysis/strong_scaling.py benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi
 ```
 <p align="center">
-  <img src="doc/figures/images/strong_compare_best_nompi_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.png" width="420" alt="Strong scaling of cosmo 1024 on Leonardo, LUMI and MareNostrum 5, best configuration">
+  <img src="doc/analysis/images/strong_compare_best_nompi_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.png" width="420" alt="Strong scaling of cosmo 1024 on Leonardo, LUMI and MareNostrum 5, best configuration">
 </p>
 
 ## Repository layout

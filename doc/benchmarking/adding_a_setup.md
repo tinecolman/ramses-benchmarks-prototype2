@@ -131,4 +131,4 @@ estimate is made, and all jobs use the first node type of the cluster.
 3. Launch the largest numbers of nodes you plan to use, to check the grid allocation with many
    ranks (no "Increase ngridmax"), and the largest resolution on the smallest number of nodes, to
    check the memory.
-4. Launch the full campaign with 3 repeats and look at the [inspect runs figure](../figures/inspect_runs.md).
+4. Launch the full campaign with 3 repeats and look at the [inspect runs figure](../analysis/inspect_runs.md).

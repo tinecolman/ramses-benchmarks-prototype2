@@ -20,7 +20,7 @@ setup). Nothing checks that the comparison makes sense: any folders can be compa
 --markers config (default) gives every point the marker of its MPI×OMP configuration, MPI-only a
 cross; --markers circle simple circles.
 
--t gives one or more timers instead of the total time (see doc/figures/timers.md), --modules
+-t gives one or more timers instead of the total time (see doc/analysis/timers.md), --modules
 adds the modules of the setup; several timers: one folder only, one curve per timer, not with
 all. With best, the configuration is the fastest for the total time (--best-for total, default)
 or for every timer (--best-for timer).
@@ -128,7 +128,7 @@ def draw_ideal(ax, curves, per_color=False):
 
 
 #--------- One panel ----------------------------------------------------------------------------
-# For figures of several panels (see doc/figures/multiplots.md): draw the curves of one or more
+# For figures of several panels (see doc/analysis/multiplots.md): draw the curves of one or more
 # folders in an axes, then finish_panel.
 
 ''' Draw the execution time of one benchmark results folder at one resolution in ax (times:

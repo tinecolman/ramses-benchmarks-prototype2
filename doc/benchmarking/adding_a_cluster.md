@@ -181,7 +181,7 @@ Example:
 nid002654   2026-10-20   in all 7 sedov 512 runs that were 1.31-1.68x slower, and in no normal run
 ```
 
-See [How to deal with outliers](../figures/inspect_runs.md#how-to-deal-with-outliers) for how to
+See [How to deal with outliers](../analysis/inspect_runs.md#how-to-deal-with-outliers) for how to
 find bad nodes.
 
 
@@ -196,5 +196,5 @@ find bad nodes.
 2. Check the run log (`run_<date>_<job id>.log`, it ends with the timer table and a `TOTAL` line)
    and the process binding in `slurm_<job id>.err`.
 3. For OpenMP, launch a hybrid configuration (e.g. `-m 4`) and check the thread binding.
-4. Launch a few nodes with 3 repeats and look at the [inspect runs figure](../figures/inspect_runs.md):
+4. Launch a few nodes with 3 repeats and look at the [inspect runs figure](../analysis/inspect_runs.md):
    the spread between repeats should be a few percent.

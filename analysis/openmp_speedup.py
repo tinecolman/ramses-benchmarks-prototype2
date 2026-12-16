@@ -18,7 +18,7 @@ data; --legend outside puts them right of the axes.
 
 -t gives one or more timers instead of the total time: timer names, modules of
 timings.TIMER_GROUPS (e.g. 'particles - book keeping') or sums 'label=timer a+timer b' (in
-Python also a dict {label: timer or list of timers}); see doc/figures/timers.md. Several
+Python also a dict {label: timer or list of timers}); see doc/analysis/timers.md. Several
 timers: one folder only, one curve per timer in the colors of the time per module figure, not
 with all. With best, the
 configuration is the fastest for the total time (--best-for total, default: the configuration

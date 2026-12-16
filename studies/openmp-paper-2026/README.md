@@ -5,7 +5,7 @@ The paper draft and its figures are in
 `~/Dropbox/SPACE/paper_parallel_computing/text_draft/paper_MPI_OpenMP_RAMSES_final/`.
 
 Every script is built from the drawing functions of a figure script in `analysis/` (named in its
-docstring), so the numbers are computed as described in [the figure pages](../../doc/figures/README.md).
+docstring), so the numbers are computed as described in [the figure pages](../../doc/analysis/README.md).
 
 ## Data
 
@@ -120,7 +120,7 @@ draft:
   (`visu/omp_total_ratio_grid.py`).
 
 The figures per setup and cluster are made by the scripts of `analysis/`, see
-[Analysing benchmark results](../../doc/figures/README.md).
+[Analysing benchmark results](../../doc/analysis/README.md).
 
 ## After updating the data
 

@@ -6,7 +6,7 @@
 
 👉 **[Running benchmarks](running_benchmarks.md)**: a quick start from launching the runs to checking the results.
 
-Once you have results, see [Analysing benchmark results](../figures/README.md) to make figures and tables.
+Once you have results, see [Analysing benchmark results](../analysis/README.md) to make figures and tables.
 
 ## What is available
 

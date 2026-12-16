@@ -66,7 +66,7 @@ For more info on what this folder contains, see [Results data layout](result_dat
 
 ## 4. Verify and relaunch
 
-Make the [inspect runs figures](../figures/inspect_runs.md), for example:
+Make the [inspect runs figures](../analysis/inspect_runs.md), for example:
 
 ```bash
 python validation/inspect_runs.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
@@ -80,16 +80,16 @@ These figures visualize the time of every repeat, the repeats rejected as outlie
   python validation/check_completion.py <result folder>
   ```
   This will check the end of the log and the `slurm_*.err` file. Fix the issues before relaunching.
-- **Many rejected repeats or large scatter**: this may hint at bad nodes or network issues. Investigate using the guidelines in [inspect runs](../figures/inspect_runs.md#how-to-deal-with-outliers). [check_slow_runs](../figures/check_slow_runs.md) classifies the slow repeats and lists the suspect nodes:
+- **Many rejected repeats or large scatter**: this may hint at bad nodes or network issues. Investigate using the guidelines in [inspect runs](../analysis/inspect_runs.md#how-to-deal-with-outliers). [check_slow_runs](../analysis/check_slow_runs.md) classifies the slow repeats and lists the suspect nodes:
   ```bash
   python validation/check_slow_runs.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
   ```
-- **Unexpected slowdown with OpenMP**: Threads or processes may not be properly bound to physical cores. Use the [check_binding](../figures/check_binding.md) also tells you whether processes or threads shared cores:
+- **Unexpected slowdown with OpenMP**: Threads or processes may not be properly bound to physical cores. Use the [check_binding](../analysis/check_binding.md) also tells you whether processes or threads shared cores:
   ```bash
   python validation/check_binding.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
   ```
 
-The times only make sense if every run computed the same simulation. It is advised to check that the logs report the same physical results whatever the number of nodes, MPI processes and OpenMP threads, with [check_physics](../figures/check_physics.md). This matters most after a change in the code or the setup:
+The times only make sense if every run computed the same simulation. It is advised to check that the logs report the same physical results whatever the number of nodes, MPI processes and OpenMP threads, with [check_physics](../analysis/check_physics.md). This matters most after a change in the code or the setup:
 
 ```bash
 python validation/check_physics.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
@@ -118,4 +118,4 @@ repeats.
 
 ## 5. Analyse
 
-Once you are happy with the collected data, you can start analysing it. This package includes scripts for reading, processing and visualising the data. For an overview of the types of analysis that can be done, see [Analysing benchmark results](../figures/README.md).
+Once you are happy with the collected data, you can start analysing it. This package includes scripts for reading, processing and visualising the data. For an overview of the types of analysis that can be done, see [Analysing benchmark results](../analysis/README.md).
