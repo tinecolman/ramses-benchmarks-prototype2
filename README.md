@@ -8,9 +8,9 @@ As of 2025, we continuously assess the performance of RAMSES on various supercom
 ## Documentation
 
 To run your own benchmarks:
-* [Running benchmarks](doc/running_benchmarks.md)
-* [Adding your own setup](doc/adding_a_setup.md)
-* [Adding your own cluster](doc/adding_a_cluster.md)
+* [Running benchmarks](doc/benchmarking/running_benchmarks.md)
+* [Adding your own setup](doc/benchmarking/adding_a_setup.md)
+* [Adding your own cluster](doc/benchmarking/adding_a_cluster.md)
 
 To analyse the results and produce figures and tables:
 * [Analysing benchmark results](doc/figures/README.md)

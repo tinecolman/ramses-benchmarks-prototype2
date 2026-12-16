@@ -57,7 +57,7 @@ For more info on what this folder contains, see [Results data layout](result_dat
 
 ## Verify and relaunch
 
-Make the [inspect runs figures](figures/inspect_runs.md), for example:
+Make the [inspect runs figures](../figures/inspect_runs.md), for example:
 
 ```bash
 python openmp/inspect_runs.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
@@ -67,7 +67,7 @@ These figures visualize the time of every repeat, the repeats rejected as outlie
 
 - **Red numbers** (fewer than 2 repeats kept): these indicate data points that rests on a single run. Relaunch this configuration to verify outliers.
 - **Missing points:** these indicate configurations that crashed or did not finish. Check the end of the log and the `slurm_*.err` file before relaunching.
-- **Many rejected repeats or large scatter**: this may hint at bad nodes or network issues. Investigate using the guidelines in [inspect runs](figures/inspect_runs.md#how-to-deal-with-outliers).
+- **Many rejected repeats or large scatter**: this may hint at bad nodes or network issues. Investigate using the guidelines in [inspect runs](../figures/inspect_runs.md#how-to-deal-with-outliers).
 
 To **relaunch**, run the launcher again for the same version, with only the missing
 configurations. The new repeats go to the same run folders, next to the existing ones, and the
@@ -83,4 +83,4 @@ repeats.
 
 ## Analyse
 
-Once you are happy with the collected data, you can start analysing it. This package includes scripts for reading, processing and visualising the data. For an overview of the types of analysis that can be done, see [Figures](figures/README.md).
+Once you are happy with the collected data, you can start analysing it. This package includes scripts for reading, processing and visualising the data. For an overview of the types of analysis that can be done, see [Figures](../figures/README.md).
