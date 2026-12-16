@@ -41,7 +41,7 @@ $ python validation/check_binding.py ~/archive/benchmark_openmp_2026-10-14_f5b7b
   BAD reso1024_nodes128_cores112_mpi16_omp7 job 64698137: 2032 MPI masks, expected 2048
   BAD reso1024_nodes128_cores112_mpi14_omp8 job 64698145: 1722 MPI masks, expected 1792
 ```
-Here the three runs did not complete (see [check_completion](check_completion.md)): the job stopped before all
+Here the three runs did not complete (see `check_completion.py`): the job stopped before all
 processes had started, so the error file has fewer masks. The OpenMP binding of the two hybrid ones was not printed for the same reason.
 
 **What to do.** Fewer masks or threads than expected in a completed run, masks that are not blocks

@@ -80,7 +80,10 @@ These figures visualize the time of every repeat, the repeats rejected as outlie
   python validation/check_completion.py <result folder>
   ```
   This will check the end of the log and the `slurm_*.err` file. Fix the issues before relaunching.
-- **Many rejected repeats or large scatter**: this may hint at bad nodes or network issues. Investigate using the guidelines in [inspect runs](../figures/inspect_runs.md#how-to-deal-with-outliers).
+- **Many rejected repeats or large scatter**: this may hint at bad nodes or network issues. Investigate using the guidelines in [inspect runs](../figures/inspect_runs.md#how-to-deal-with-outliers). [check_slow_runs](../figures/check_slow_runs.md) classifies the slow repeats and lists the suspect nodes:
+  ```bash
+  python validation/check_slow_runs.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
+  ```
 - **Unexpected slowdown with OpenMP**: Threads or processes may not be properly bound to physical cores. Use the [check_binding](../figures/check_binding.md) also tells you whether processes or threads shared cores:
   ```bash
   python validation/check_binding.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
@@ -93,6 +96,13 @@ python validation/check_physics.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39
 ```
 
 Configurations reported as **DIFFER** computed another simulation than the MPI-only run: do not use their times.
+
+All these checks, including the inspect runs figures, can also be run at once, each in its own section of the output, with problems in red:
+
+```bash
+python validation/validate.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov -o figures
+```
+The figures are written to the folder given with `-o` (default: the current folder); `--no-figures` skips them.
 
 To **relaunch**, run the launcher again for the same version, with only the missing
 configurations. The new repeats go to the same run folders, next to the existing ones, and the

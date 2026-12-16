@@ -1,6 +1,7 @@
 '''
 Runs of one benchmark results folder, for the checks of this folder: every log, finished or
-not, with its configuration, job ID and the slurm error file of the job.
+not, with its configuration, job ID and the slurm error file of the job; and what the checks
+read from the slurm error file (the MPI binding).
 '''
 
 import os
@@ -8,7 +9,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
-from results import parse_run_dir  # noqa: E402
+from results import parse_run_dir, parse_results_dir  # noqa: E402
 
 
 ''' One dict per log run_<date>_<jobid>.log of the benchmark results, sorted by run directory,
@@ -36,6 +37,45 @@ def find_runs(results_dir):
                          'log': os.path.join(path, name),
                          'err': err if os.path.exists(err) else None, 'text': text})
     return runs
+
+
+''' Setup of the benchmark results from its folder name, e.g. sedov; None if the folder name
+    is not that of benchmark results '''
+def results_setup(results_dir):
+    try:
+        return parse_results_dir(results_dir)['setup']
+    except ValueError:
+        return None
+
+
+''' The runs of the benchmark results (see find_runs), sorted by configuration (see config_order);
+    stops with a message if there are none '''
+def load_runs(results_dir):
+    runs = sorted(find_runs(results_dir), key=config_order)
+    if not runs:
+        sys.exit(f'No run logs in {results_dir}')
+    return runs
+
+
+# one line per MPI process of srun --cpu-bind=verbose in slurm_<jobid>.err, e.g.
+# 'cpu-bind=MASK - lrdn4292, task  1  1 [2757254]: mask 0xff00 set'
+MPI_MASK = re.compile(r'cpu-bind=MASK - (\S+), task\s+(\d+)\s+\d+ \[(\d+)\]: mask (0x[0-9a-f]+) set')
+
+
+''' The MPI binding of a run, one dict per process with host, task (MPI rank - 1), pid and cores
+    (list of core numbers); empty if the slurm error file has none '''
+def read_mpi_masks(run):
+    if run['err'] is None:
+        return []
+    with open(run['err']) as f:
+        text = f.read()
+    return [{'host': host, 'task': int(task), 'pid': pid, 'cores': mask_cores(int(mask, 16))}
+            for host, task, pid, mask in MPI_MASK.findall(text)]
+
+
+''' Numbers of the cores of a mask, e.g. 0x3f80 -> [7, 8, ..., 13] '''
+def mask_cores(mask):
+    return [core for core in range(mask.bit_length()) if mask >> core & 1]
 
 
 ''' True if the run reached its end: RAMSES writes 'Run completed' at the end of the log '''

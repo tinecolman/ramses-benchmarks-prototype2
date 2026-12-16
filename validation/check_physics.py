@@ -1,35 +1,36 @@
 '''
-Check that the runs of one benchmark results folder computed the same simulation: the
-physical diagnostics RAMSES prints at every step must not depend on the configuration
-(nodes, MPI processes, OpenMP threads). Timings are not checked here (see inspect_runs).
+Check that the completed runs of one benchmark results folder computed the same simulation:
+the physical diagnostics RAMSES prints at every step must not depend on the configuration
+(nodes, MPI processes, OpenMP threads). Runs that did not complete are left out (see
+check_completion.py), and timings are not checked here (see inspect_runs.py).
 
-1. Completion: the runs without 'Run completed' in their log, with the last line of the log
-   and the first error line of the slurm error file, which usually tell why.
-2. Per resolution, every completed run is compared with a reference run, the first
-   MPI-only run. The configurations that differ are listed with these numbers (the
-   largest over their repeats):
-     steps       number of fine steps
-     t,dt,a      time, time step and expansion factor of the fine steps
-     epot,ekin   potential and kinetic energy of the main steps
-     mg error    error of the multigrid Poisson solver (only setups with gravity)
-     mg iter     number of multigrid solves that took another number of iterations
-     |mcons|, |econs|  mass and energy conservation errors, the largest over the run
-   t,dt,a, epot,ekin and mg error are the largest relative difference over the steps,
-   e.g. 1e-03 when the values differ in the third digit. A run differs if one of these
-   is above the tolerance (by default 0: the printed values must be the same), or if
-   its number of steps or multigrid iterations differs. The conservation errors are
-   not compared; their largest value is printed per resolution.
+Per resolution, every completed run is compared with a reference run, the first MPI-only
+run. The configurations that differ are listed with these numbers (the largest over their
+repeats):
+    steps       number of fine steps
+    t,dt,a      time, time step and expansion factor of the fine steps
+    epot,ekin   potential and kinetic energy of the main steps
+    mg error    error of the multigrid Poisson solver (only setups with gravity)
+    mg iter     number of multigrid solves that took another number of iterations
+    mcons,econs mass and energy conservation errors of the main steps
+t,dt,a, epot,ekin and mg error are the largest relative difference over the steps, e.g.
+1e-03 when the values differ in the third digit. mcons,econs is the largest absolute
+difference: these are relative errors themselves, and when they are at round-off level
+(e.g. 1e-12 for sedov) they differ between decompositions of the domain, so differences
+below ROUNDOFF (1e-8) are accepted. A run differs if one of these is above the tolerance
+(by default 0: the printed values must be the same), or if its number of steps or multigrid
+iterations differs.
 
 Usage:
-    python3 check_physics.py <benchmark results folder> [-p 'reso1024*'] [--tol 1e-3] [--all]
+    python3 check_physics.py <benchmark results folder> [--tol 1e-3] [--all]
 '''
 
 import argparse
 import re
-import sys
 from collections import defaultdict
 
-from runs import find_runs, config_label, config_order
+from colors import red, green, yellow, bold
+from runs import load_runs, config_label, is_completed
 
 
 # diagnostics printed by RAMSES, every line gives one entry of the run's sequence
@@ -68,9 +69,17 @@ def iteration_differences(seq, ref):
     return sum(entry[0]!=ref_entry[0] for entry, ref_entry in zip(seq, ref))
 
 
-''' Largest absolute value of one column of a sequence, None if the sequence is empty '''
-def largest_value(seq, column):
-    return max((abs(entry[column]) for entry in seq), default=None)
+# differences of the conservation errors below this are round-off
+ROUNDOFF = 1e-8
+
+
+''' Largest absolute difference between two sequences of tuples, over the given columns;
+    None if both are empty, infinity if their lengths differ '''
+def max_absolute_difference(seq, ref, columns):
+    if len(seq)!=len(ref):
+        return float('inf')
+    return max((abs(entry[c]-ref_entry[c]) for entry, ref_entry in zip(seq, ref) for c in columns),
+               default=None)
 
 
 ''' Comparison of one run with the reference run, as a dict of numbers (see the module doc) '''
@@ -81,34 +90,7 @@ def compare(run, ref):
             'epot,ekin': max_relative_difference(d['main'], r['main'], (2, 3)),
             'mg error': max_relative_difference(d['multigrid'], r['multigrid'], (1,)),
             'mg iter': iteration_differences(d['multigrid'], r['multigrid']) if r['multigrid'] else None,
-            '|mcons|': largest_value(d['main'], 0),
-            '|econs|': largest_value(d['main'], 1)}
-
-
-# lines of a slurm error file that tell why a run stopped
-ERROR_LINE = re.compile(r'error|CANCELLED|killed|Abort|Terminated|TIME LIMIT', re.IGNORECASE)
-
-
-''' Why a run did not complete, in one line: the last line of its log (often a RAMSES message
-    such as 'Increase ngridmax') and the first error line of its slurm error file '''
-def failure_reason(run):
-    log_lines = [line.strip() for line in run['text'].splitlines() if line.strip()]
-    reason = f"log ends with '{log_lines[-1] if log_lines else ''}'"
-    if run['err'] is not None:
-        with open(run['err']) as f:
-            # the spank plugin warnings of some clusters (Leonardo) are not about the run
-            errors = [line.strip() for line in f if ERROR_LINE.search(line) and 'spank' not in line]
-        if errors:
-            reason += f", slurm: '{errors[0]}'"
-    return reason[:160]
-
-
-''' Print the number of completed runs and why the others stopped '''
-def print_completion(runs):
-    failed = [run for run in runs if not run['completed']]
-    print(f'{len(runs)} runs, {len(runs)-len(failed)} completed')
-    for run in failed:
-        print(f"  NOT COMPLETED {run['run_dir']} job {run['job']}: {failure_reason(run)}")
+            'mcons,econs': max_absolute_difference(d['main'], r['main'], (0, 1))}
 
 
 ''' A number of the comparison as text: '-' if the setup does not print it '''
@@ -124,7 +106,7 @@ def number_text(value, kind):
 
 # numbers of the comparison of a run with the reference (see compare), with their kind
 COLUMNS = [('steps', 'count'), ('t,dt,a', 'relative'), ('epot,ekin', 'relative'),
-           ('mg error', 'relative'), ('mg iter', 'count'), ('|mcons|', 'value'), ('|econs|', 'value')]
+           ('mg error', 'relative'), ('mg iter', 'count'), ('mcons,econs', 'absolute')]
 
 
 ''' True if the run computed another simulation than the reference: another number of steps,
@@ -133,6 +115,8 @@ def differs(comparison, ref_comparison, tol):
     if comparison['steps']!=ref_comparison['steps']:
         return True
     if comparison['mg iter'] not in (None, 0):
+        return True
+    if comparison['mcons,econs'] is not None and comparison['mcons,econs']>max(tol, ROUNDOFF):
         return True
     return any(comparison[name] is not None and comparison[name]>tol
                for name in ('t,dt,a', 'epot,ekin', 'mg error'))
@@ -170,48 +154,40 @@ def print_resolution(reso, runs, tol, show_all):
     differing = [label for label, comparisons in by_config.items()
                  if any(differs(c, ref_comparison, tol) for c in comparisons)]
 
-    print(f"\n== resolution {reso}: {len(runs)} completed runs in {len(by_config)} configurations, "
+    print(f"\n{bold(f'== resolution {reso}')}: {len(runs)} completed runs in {len(by_config)} configurations, "
           f"reference {ref['run_dir']} job {ref['job']}")
     if differing:
-        print(f'  {len(differing)} configurations DIFFER from the reference: {", ".join(differing)}')
+        print(red(f'  {len(differing)} configurations DIFFER from the reference: {", ".join(differing)}'))
     else:
-        print(f"  all identical to the reference ({ref_comparison['steps']} steps)")
-    conservation = [c for comparisons in by_config.values() for c in comparisons]
-    for name in ('|mcons|', '|econs|'):
-        values = [c[name] for c in conservation if c[name] is not None]
-        if values:
-            print(f'  {name} up to {max(values):.0e}')
+        print(green(f"  all the same as the reference ({ref_comparison['steps']} steps)"))
     labels = by_config if show_all else differing
     if labels:
         print_table([config_row(label, by_config[label]) for label in labels])
 
 
+''' Print the comparison of the completed runs with the reference run of their resolution '''
+def report(runs, tol=0., show_all=False):
+    completed = [run for run in runs if is_completed(run)]
+    print(f'{len(completed)} completed runs of {len(runs)}'
+          + (yellow(' (see check_completion.py for the others)') if len(completed)<len(runs) else ''))
+    by_reso = defaultdict(list)
+    for run in completed:
+        run['diagnostics'] = read_diagnostics(run['text'])
+        by_reso[run['resolution']].append(run)
+    for reso, reso_runs in by_reso.items():
+        print_resolution(reso, reso_runs, tol, show_all)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('results_dir', help='benchmark results folder')
-    parser.add_argument('-p', '--pattern', default='*',
-                        help="glob on the run directories, e.g. 'reso1024*' (default: all)")
     parser.add_argument('--tol', type=float, default=0.,
                         help='largest relative difference accepted (default: 0, the printed '
                              'values must be the same)')
     parser.add_argument('--all', action='store_true',
                         help='print the table for all configurations, not only those that differ')
     args = parser.parse_args()
-
-    runs = sorted(find_runs(args.results_dir, args.pattern), key=config_order)
-    if not runs:
-        sys.exit(f'No run logs in {args.results_dir} matching {args.pattern}')
-    for run in runs:
-        run['completed'] = 'Run completed' in run['text']
-        run['diagnostics'] = read_diagnostics(run['text'])
-    print_completion(runs)
-
-    by_reso = defaultdict(list)
-    for run in runs:
-        if run['completed']:
-            by_reso[run['resolution']].append(run)
-    for reso, reso_runs in by_reso.items():
-        print_resolution(reso, reso_runs, args.tol, args.all)
+    report(load_runs(args.results_dir), args.tol, args.all)
 
 
 if __name__=='__main__':

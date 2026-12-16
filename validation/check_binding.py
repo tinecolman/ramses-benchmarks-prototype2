@@ -21,29 +21,13 @@ Usage:
 
 import argparse
 import re
-import sys
 from collections import Counter, defaultdict
 
-from runs import find_runs, config_order
+from colors import red, green, yellow
+from runs import load_runs, read_mpi_masks
 
 
-MPI_MASK = re.compile(r'cpu-bind=MASK - (\S+), task\s+\d+\s+\d+ \[(\d+)\]: mask (0x[0-9a-f]+) set')
 OMP_THREAD = re.compile(r'OMP: pid (\d+) tid \d+ thread \d+ bound to OS proc set \{([^}]*)\}')
-
-
-''' The MPI masks of a run as a list of (host, pid, cores), cores a list of core numbers;
-    empty if the slurm error file has none '''
-def read_mpi_masks(run):
-    if run['err'] is None:
-        return []
-    with open(run['err']) as f:
-        text = f.read()
-    return [(host, pid, mask_cores(int(mask, 16))) for host, pid, mask in MPI_MASK.findall(text)]
-
-
-''' Numbers of the cores of a mask, e.g. 0x3f80 -> [7, 8, ..., 13] '''
-def mask_cores(mask):
-    return [core for core in range(mask.bit_length()) if mask >> core & 1]
 
 
 ''' The OpenMP threads of a run as a list of (pid, cores), cores a list of core numbers;
@@ -67,7 +51,8 @@ def check_mpi(run, masks):
     if len(masks)!=expected:
         problems.append(f'{len(masks)} MPI masks, expected {expected}')
     used = defaultdict(Counter)
-    for host, pid, cores in masks:
+    for mask in masks:
+        host, pid, cores = mask['host'], mask['pid'], mask['cores']
         consecutive = cores==list(range(cores[0], cores[0]+threads)) if cores else False
         if not consecutive:
             problems.append(f'{host} pid {pid}: cores {format_cores(cores)}, expected {threads} consecutive')
@@ -93,8 +78,8 @@ def check_omp(run, threads, masks):
         # pids are only unique per node, two processes on different nodes can have the same:
         # the cores of the threads with a pid must be those of the masks with that pid
         mask_cores_by_pid = defaultdict(Counter)
-        for host, pid, cores in masks:
-            mask_cores_by_pid[pid].update(cores)
+        for mask in masks:
+            mask_cores_by_pid[mask['pid']].update(mask['cores'])
         thread_cores_by_pid = defaultdict(Counter)
         for pid, cores in threads:
             thread_cores_by_pid[pid].update(cores)
@@ -131,31 +116,36 @@ def check_run(run):
     return problems
 
 
+''' Print the binding problems of the runs (every run if show_all) '''
+def report(runs, show_all=False):
+    for run in runs:
+        run['problems'] = check_run(run)
+    hybrid = [run for run in runs if run['omp_threads']>0]
+    mpi_printed = sum(r['mpi printed'] for r in runs)
+    omp_printed = sum(r['omp printed'] for r in hybrid)
+    summary = (f'{len(runs)} runs: MPI binding printed by {mpi_printed}, '
+               f'OpenMP binding printed by {omp_printed} of the {len(hybrid)} with OpenMP')
+    # yellow: the binding of some runs cannot be checked
+    print(yellow(summary) if mpi_printed<len(runs) or omp_printed<len(hybrid) else summary)
+    bad = [run for run in runs if run['problems']]
+    problems = f'{len(bad)} runs with a binding problem' + (':' if bad else '')
+    print(red(problems) if bad else green(problems))
+    for run in runs:
+        if run['problems']:
+            print(f"  {red('BAD')} {run['run_dir']} job {run['job']}: " + '; '.join(run['problems'][:3])
+                  + (f' (+{len(run["problems"])-3} more)' if len(run['problems'])>3 else ''))
+        elif show_all:
+            printed = [kind for kind in ('mpi', 'omp') if run[f'{kind} printed']]
+            status = 'ok (' + ', '.join(printed) + ')' if printed else 'not printed'
+            print(f"  {run['run_dir']} job {run['job']}: {status}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('results_dir', help='benchmark results folder')
     parser.add_argument('--all', action='store_true', help='print a line for every run')
     args = parser.parse_args()
-
-    runs = sorted(find_runs(args.results_dir), key=config_order)
-    if not runs:
-        sys.exit(f'No run logs in {args.results_dir}')
-    for run in runs:
-        run['problems'] = check_run(run)
-
-    hybrid = [run for run in runs if run['omp_threads']>0]
-    print(f'{len(runs)} runs: MPI binding printed by {sum(r["mpi printed"] for r in runs)}, '
-          f'OpenMP binding printed by {sum(r["omp printed"] for r in hybrid)} of the {len(hybrid)} with OpenMP')
-    bad = [run for run in runs if run['problems']]
-    print(f'{len(bad)} runs with a binding problem' + (':' if bad else ''))
-    for run in runs:
-        if run['problems']:
-            print(f"  BAD {run['run_dir']} job {run['job']}: " + '; '.join(run['problems'][:3])
-                  + (f' (+{len(run["problems"])-3} more)' if len(run['problems'])>3 else ''))
-        elif args.all:
-            printed = [kind for kind in ('mpi', 'omp') if run[f'{kind} printed']]
-            status = 'ok (' + ', '.join(printed) + ')' if printed else 'not printed'
-            print(f"  {run['run_dir']} job {run['job']}: {status}")
+    report(load_runs(args.results_dir), args.all)
 
 
 if __name__=='__main__':

@@ -10,9 +10,9 @@ Usage:
 
 import argparse
 import re
-import sys
 
-from runs import find_runs, config_order, is_completed
+from colors import red, yellow, green
+from runs import load_runs, is_completed
 
 
 # lines of a slurm error file that tell why a run stopped
@@ -36,11 +36,12 @@ def failure_reason(run):
 
 
 ''' Print the number of completed runs and why the others stopped '''
-def print_completion(runs):
+def report(runs):
     failed = [run for run in runs if not is_completed(run)]
-    print(f'{len(runs)} runs, {len(runs)-len(failed)} completed')
+    summary = f'{len(runs)} runs, {len(runs)-len(failed)} completed'
+    print(yellow(summary) if failed else green(summary))
     for run in failed:
-        print(f"  NOT COMPLETED {run['run_dir']} job {run['job']}: {failure_reason(run)}")
+        print(f"  {red('NOT COMPLETED')} {run['run_dir']} job {run['job']}: {failure_reason(run)}")
 
 
 def main():
@@ -48,10 +49,7 @@ def main():
     parser.add_argument('results_dir', help='benchmark results folder')
     args = parser.parse_args()
 
-    runs = sorted(find_runs(args.results_dir), key=config_order)
-    if not runs:
-        sys.exit(f'No run logs in {args.results_dir}')
-    print_completion(runs)
+    report(load_runs(args.results_dir))
 
 
 if __name__=='__main__':
