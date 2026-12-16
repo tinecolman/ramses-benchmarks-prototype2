@@ -13,9 +13,13 @@ python analysis/anyscript.py <results folder> [options]
 python analysis/anyscript.py <results folder 1> <results folder 2> [...] [options]
 ```
 
-They can also be called from a Python script:
+They can also be called from a Python script, with the folders `analysis/` (the figure scripts) and `gather/` (the functions they share) on the Python path:
 
 ```python
+import os, sys
+REPO = os.path.expanduser('~/Codes/ramses-benchmarks')   # your copy of the repository
+sys.path[:0] = [os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather')]
+
 import anyscript
 # results_dirs is one folder or a list of folders
 anyscript.plot(results_dirs, configs='best', outdir='.', timer='total',
@@ -37,7 +41,7 @@ For users running the benchmarks on their cluster, with their setup. Use the ins
 | [Checking the physics](check_physics.md) | `validation/check_physics.py` | Text report: the configurations whose physical diagnostics differ from the MPI-only run. |
 | [Checking the binding](check_binding.md) | `validation/check_binding.py` | Text report: MPI processes or OpenMP threads not bound to their own cores. |
 | [Checking slow runs](check_slow_runs.md) | `validation/check_slow_runs.py` | Text report: slow repeats classified (stall, imbalance, uniform), and the suspect bad nodes. |
-| [Time per module](timer_breakdown.md) | `timer_breakdown.py` | Percentage of the total time spent in every module of the code, as a function of the number of nodes. |
+| [Time per module](timer_breakdown.md) | `analysis/timer_breakdown.py` | Percentage of the total time spent in every module of the code, as a function of the number of nodes. |
 
 ## 2. Obtaining scaling plots
 For making scaling figures from new or archived benchmark data. Can also be used to compare different benchmarks (e.g. different commits, clusters, setups, ...).
@@ -45,16 +49,16 @@ Use these to verify what problem size to run on how many nodes for your producti
 
 | Figure | Script | What it shows |
 |---|---|---|
-| [Execution time](execution_time.md) | `execution_time.py` | Time of a fixed problem as a function of the number of nodes. |
-| [Strong scaling](strong_scaling.md) | `strong_scaling.py` | Speedup of a fixed problem with the number of nodes, compared with ideal scaling, with the parallel efficiency. |
-| [Weak scaling](weak_scaling.md) | `weak_scaling.py` | Efficiency when resolution and number of nodes grow together (2× resolution on 8× nodes), from 1 node. Also compares several benchmark results folders (commits, clusters). |
-| [Combined scaling](scaling_combo.md) | `scaling_combo.py` | Performance 1/t of all resolutions, with all strong and weak scaling series, in one plot. Gives an overview of what resolutions were benchmarked. |
+| [Execution time](execution_time.md) | `analysis/execution_time.py` | Time of a fixed problem as a function of the number of nodes. |
+| [Strong scaling](strong_scaling.md) | `analysis/strong_scaling.py` | Speedup of a fixed problem with the number of nodes, compared with ideal scaling, with the parallel efficiency. |
+| [Weak scaling](weak_scaling.md) | `analysis/weak_scaling.py` | Efficiency when resolution and number of nodes grow together (2× resolution on 8× nodes), from 1 node. Also compares several benchmark results folders (commits, clusters). |
+| [Combined scaling](scaling_combo.md) | `analysis/scaling_combo.py` | Performance 1/t of all resolutions, with all strong and weak scaling series, in one plot. Gives an overview of what resolutions were benchmarked. |
 
 ## 3. Memory usage
 
 | Figure | Script | What it shows |
 |---|---|---|
-| [Memory](memory.md) | `memory.py` | Memory per node and reduction with respect to MPI-only; grids and particles in use. Whether a problem fits in memory, and how much OpenMP saves. |
+| [Memory](memory.md) | `analysis/memory.py` | Memory per node and reduction with respect to MPI-only; grids and particles in use. Whether a problem fits in memory, and how much OpenMP saves. |
 
 ## 4. Verifying the performance of a code change
 
@@ -62,8 +66,8 @@ For code developers and maintainers that need to check whether the code got fast
 
 | Figure | Script | What it shows |
 |---|---|---|
-| [Version speedup](version_speedup.md) | `version_speedup.py` | Speedup of the code with respect to a reference version, as a function of the number of nodes. |
-| [Version evolution](version_evolution.md) | `version_evolution.py` | Execution time and speedup over several code versions, one line per number of nodes. |
+| [Version speedup](version_speedup.md) | `analysis/version_speedup.py` | Speedup of the code with respect to a reference version, as a function of the number of nodes. |
+| [Version evolution](version_evolution.md) | `analysis/version_evolution.py` | Execution time and speedup over several code versions, one line per number of nodes. |
 
 ## 5. Testing OpenMP
 
@@ -71,9 +75,9 @@ For users and developers testing the hybrid MPI×OpenMP configurations. Use thes
 
 | Figure | Script | What it shows |
 |---|---|---|
-| [OpenMP speedup](openmp_speedup.md) | `openmp_speedup.py` | Speedup of the hybrid MPI×OMP configurations with respect to MPI-only using the same number of cores, as a function of the number of nodes. |
-| [OpenMP configurations](openmp_configs.md) | `openmp_configs.py` | The speedup/slowdown of every tested number of threads, shown as a heatmap, marking the best OpenMP configurations on each number of nodes. Use this as a guide to choosing the number of threads to use. |
-| [Gain decomposition](gain_decomposition.md) | `gain_decomposition.py` | Time saved by every module in the fastest hybrid configuration, adding up to the net gain. Explains the speedup of the best configuration. |
+| [OpenMP speedup](openmp_speedup.md) | `analysis/openmp_speedup.py` | Speedup of the hybrid MPI×OMP configurations with respect to MPI-only using the same number of cores, as a function of the number of nodes. |
+| [OpenMP configurations](openmp_configs.md) | `analysis/openmp_configs.py` | The speedup/slowdown of every tested number of threads, shown as a heatmap, marking the best OpenMP configurations on each number of nodes. Use this as a guide to choosing the number of threads to use. |
+| [Gain decomposition](gain_decomposition.md) | `analysis/gain_decomposition.py` | Time saved by every module in the fastest hybrid configuration, adding up to the net gain. Explains the speedup of the best configuration. |
 
 ## Guides
 
