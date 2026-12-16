@@ -2,9 +2,10 @@
 Memory footprint of the MPI×OMP configurations, for one set of benchmark results (code version × cluster ×
 setup), one figure per resolution and kind:
 
---kind memory : memory per node (left) and reduction factor M_MPI/M_hybrid with
-                respect to MPI-only on the same number of nodes (right), with the
-                ideal scaling of the MPI-only run on the fewest nodes.
+--kind memory    : memory per node, with the ideal scaling of the MPI-only run on
+                   the fewest nodes.
+--kind reduction : reduction factor M_MPI/M_hybrid with respect to MPI-only on the
+                   same number of nodes (only if there are hybrid runs).
 --kind fill   : number of grids (left) and particles (right) in use, with the
                 number of grids of the mesh and (cosmo) of particles as a reference.
 
@@ -27,8 +28,13 @@ The paper figure (studies/openmp-paper-2026/paper_memory.py) is built from the d
 functions of this file, and the figures of the benchmark results use its style (lines with round
 markers, dark to light with the number of threads) rather than that of openmp/style.py.
 
+--table markdown|latex|csv (memory and reduction) also writes the numbers of the figure as a
+table next to it (same name, .md, .tex or .csv): one row per number of nodes, one column per
+configuration.
+
 Examples (from any folder):
     python openmp/memory.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo
+    python openmp/memory.py <results folder> -r all --kind reduction --table markdown
     python openmp/memory.py <results folder> -r 1024 --kind fill -o figures
 '''
 
@@ -44,6 +50,7 @@ from results import load_results, parse_results_dir, resolutions, choose_resolut
 from timings import select_full_node_runs, is_mpi_only  # noqa: E402
 from namelist import read_namelist, allocation_per_process  # noqa: E402
 from style import config_label, save_figure  # noqa: E402
+from tables import write_table, TABLE_FORMATS  # noqa: E402
 
 # style of the memory figures (moved from visu/openmp_module_analysis.py, STYLE):
 # light axes and grid, no top and right spines
@@ -281,6 +288,46 @@ def draw_fill_panels(axes, fill, mesh, particles, reso, colors, labels, column=F
                           loc='upper left', ncol=2, handlelength=1.8, columnspacing=1.)
 
 
+''' One panel of the memory per node (kind 'memory') or of the reduction factor with respect to
+    MPI-only (kind 'reduction'), one line per configuration, the legend right of the axes.
+    Returns the legend. '''
+def draw_memory_panel(ax, memory, kind, colors, labels, fontsize=7.5, mpi_on_top=False):
+    if kind=='memory':
+        draw_curves(ax, memory, colors, labels, mpi_on_top=mpi_on_top)
+        draw_ideal(ax, next(values for config, values in memory.items() if is_mpi_only(config)))
+        ax.set_ylabel('memory per node [GB]')
+    else:
+        draw_curves(ax, memory_ratio(memory), colors, labels, mpi_on_top=mpi_on_top)
+        ax.set_ylabel('memory reduction w.r.t. MPI-only')
+    set_node_ticks(ax, {n for values in memory.values() for n in values})
+    ax.set_yscale('log')
+    if kind=='reduction':
+        set_ratio_labels(ax, '×')
+    ax.set_xlabel('number of nodes')
+    return ax.legend(frameon=False, fontsize=fontsize, title='MPI×OMP per node', title_fontsize=fontsize,
+                     loc='upper left', bbox_to_anchor=(1.02, 1.), handlelength=1.8)
+
+
+''' Table of the memory per node in GB (kind 'memory') or of the reduction factor (kind
+    'reduction'): the columns and the rows, one row per number of nodes, one column per
+    configuration (MPI-only first, then by number of threads), '-' where there is no run '''
+def memory_table(memory, kind):
+    curves = memory if kind=='memory' else memory_ratio(memory)
+    configs = sorted(curves, key=lambda config: (config[1], config[0]))
+    if kind=='reduction':
+        configs = [config for config in configs if not is_mpi_only(config)]
+    unit = ' [GB]' if kind=='memory' else ''
+    columns = ['nodes'] + [config_label(config) + unit for config in configs]
+    rows = []
+    for nnodes in sorted({n for config in configs for n in curves[config]}):
+        cells = [str(nnodes)]
+        for config in configs:
+            value = curves[config].get(nnodes)
+            cells.append('-' if value is None else (f'{value:.1f}' if kind=='memory' else f'×{value:.2f}'))
+        rows.append(cells)
+    return columns, rows
+
+
 ''' Two panels side by side (kind 'memory' or 'fill'), or stacked with column=True.
     mpi_on_top: see draw_curves. Returns the figure, its axes and the legend. '''
 def make_panels(results, reso, setup, kind, column=False, factor=True, mpi_on_top=False):
@@ -305,9 +352,12 @@ def make_panels(results, reso, setup, kind, column=False, factor=True, mpi_on_to
 
 ''' Memory figures of the benchmark results, one per resolution (resos: list, ['all'] for all of the
     benchmark results, None for the default one, see results.choose_resolutions), written to outdir.
-    kind: 'memory' or 'fill'. Returns the file names.
+    kind: 'memory' (memory per node), 'reduction' (with respect to MPI-only, only with hybrid runs) or
+    'fill' (grids and particles in use, two panels). table: 'markdown', 'latex' or 'csv': also write
+    the numbers of the figure as a table next to it (memory and reduction), None: no table.
+    Returns the file names.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
-def plot(results_dir, kind='memory', resos=None, outdir='.', timer='total', runs=None):
+def plot(results_dir, kind='memory', resos=None, outdir='.', timer='total', runs=None, table=None):
     results = load(results_dir, timer, runs)
     if len(results)==0:
         print('[memory] no data in', results_dir)
@@ -319,17 +369,30 @@ def plot(results_dir, kind='memory', resos=None, outdir='.', timer='total', runs
         if reso not in results:
             print(f'[memory] no data for resolution {reso}, available: {" ".join(results)}')
             continue
-        values = results[reso]['memory' if kind=='memory' else 'fill']
-        if len(values)==0 or (kind=='memory' and not any(is_mpi_only(config) for config in values)):
+        values = results[reso]['fill' if kind=='fill' else 'memory']
+        if len(values)==0 or (kind!='fill' and not any(is_mpi_only(config) for config in values)):
             print(f'[memory] no {kind} data (with MPI-only) for resolution {reso}')
             continue
+        if kind=='reduction' and all(is_mpi_only(config) for config in values):
+            print(f'[memory] no hybrid runs to compare with MPI-only at resolution {reso}')
+            continue
         with plt.rc_context(MEMORY_STYLE):
-            # all configurations are shown, 128×1 included, which hides MPI-only
-            fig, axes, legend = make_panels(results[reso], reso, setup, kind, mpi_on_top=True)
-            title = fig.suptitle(results_title(results_dir, reso), fontsize=10)
-            fig_name = figure_name(results_dir, 'memory' if kind=='memory' else 'memory_fill', reso, outdir=outdir)
-            # the title is a figure text, outside of the axes: listed to be kept in the saved figure
+            if kind=='fill':
+                # all configurations are shown, 128×1 included, which hides MPI-only
+                fig, axes, legend = make_panels(results[reso], reso, setup, kind, mpi_on_top=True)
+                title = fig.suptitle(results_title(results_dir, reso), fontsize=10)
+                name = 'memory_fill'
+            else:
+                fig, ax = plt.subplots(figsize=(3.8, 3.))
+                colors, labels = config_styles(values)
+                legend = draw_memory_panel(ax, values, kind, colors, labels, mpi_on_top=True)
+                title = ax.set_title(results_title(results_dir, reso), fontsize=10)
+                name = 'memory' if kind=='memory' else 'memory_reduction'
+            fig_name = figure_name(results_dir, name, reso, outdir=outdir)
+            # the title and the legend can be outside of the axes: listed to be kept in the saved figure
             save_figure(fig, fig_name, [legend, title])
+        if table is not None and kind!='fill':
+            write_table(*memory_table(values, kind), table, fig_name)
         fig_names.append(fig_name)
     return fig_names
 
@@ -342,8 +405,12 @@ if __name__ == '__main__':
     # results_dir, -r/--resolutions and -o/--outdir, shared by the figures of the benchmark results
     # (no -t/--timer: the memory is that of the whole run)
     add_results_arguments(parser, timers=False)
-    parser.add_argument('--kind', choices=['memory', 'fill'], default='memory',
-                        help='memory: memory per node and reduction factor; fill: grids and particles in use')
+    parser.add_argument('--kind', choices=['memory', 'reduction', 'fill'], default='memory',
+                        help='memory: memory per node; reduction: reduction factor w.r.t. MPI-only '
+                             '(only with hybrid runs); fill: grids and particles in use')
+    parser.add_argument('--table', choices=list(TABLE_FORMATS), default=None,
+                        help='memory and reduction: also write the numbers of the figure as a table next to '
+                             'it: markdown (.md), latex (.tex) or csv (.csv)')
     args = parser.parse_args()
-    fig_names = plot(args.results_dir, args.kind, args.resolutions, args.outdir)
+    fig_names = plot(args.results_dir, args.kind, args.resolutions, args.outdir, table=args.table)
     sys.exit(0 if fig_names else 1)
