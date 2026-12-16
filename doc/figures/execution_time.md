@@ -19,8 +19,8 @@ A curve below another one is faster. Use it to see how long a run takes, and whi
 ## How to make it
 
 ```bash
-python openmp/execution_time.py <results folder> [options]
-python openmp/execution_time.py <results folder 1> <results folder 2> [...] [options]
+python analysis/execution_time.py <results folder> [options]
+python analysis/execution_time.py <results folder 1> <results folder 2> [...] [options]
 ```
 
 One figure per resolution. With several folders, every folder gets one color, and the legend shows
@@ -59,7 +59,7 @@ without drawing the figures.
 ## Example 1: best hybrid configuration versus MPI-only
 
 ```bash
-python openmp/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo
+python analysis/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo
 ```
 
 ```python
@@ -78,7 +78,7 @@ figure shows the ratio of the two curves.
 ## Example 2: all MPI×OMP configurations
 
 ```bash
-python openmp/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --configs all
+python analysis/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --configs all
 ```
 
 ```python
@@ -96,7 +96,7 @@ to MPI-only.
 ## Example 3: comparison of clusters, with a table
 
 ```bash
-python openmp/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi --table markdown
+python analysis/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi --table markdown
 ```
 
 ```python
@@ -140,7 +140,7 @@ print(tables.format_table(*results['1024'], 'latex'))
 ## Example 4: the modules
 
 ```bash
-python openmp/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --modules --no-mpi
+python analysis/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --modules --no-mpi
 ```
 
 ```python

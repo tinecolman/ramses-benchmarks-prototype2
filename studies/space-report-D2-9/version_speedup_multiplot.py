@@ -7,7 +7,7 @@ only MPI-only runs), and MPI-only compared with MPI-only (dashed: the gain from 
 comparisons are those of comparisons.py (COMPARISONS). Every panel has its own speedup range; the
 legend is inside the cosmo panel.
 
-Built from openmp/version_speedup.py (draw, finish_panel).
+Built from analysis/version_speedup.py (draw, finish_panel).
 
 Examples:
     python studies/space-report-D2-9/version_speedup_multiplot.py
@@ -21,7 +21,7 @@ from matplotlib import pyplot as plt
 
 # the figure scripts are in ../../openmp, the data reading in ../../gather
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, '..', '..', 'openmp'), os.path.join(HERE, '..', '..', 'gather'), HERE]
+sys.path[:0] = [os.path.join(HERE, '..', '..', 'analysis'), os.path.join(HERE, '..', '..', 'gather'), HERE]
 import matplotlib.lines as mlines  # noqa: E402
 from style import save_figure  # noqa: E402
 import strong_scaling  # noqa: E402

@@ -26,16 +26,16 @@ Not meaningful for galaxy, whose npartmax is set per process.
 
 The paper figure (studies/openmp-paper-2026/paper_memory.py) is built from the draw
 functions of this file, and the figures of the benchmark results use its style (lines with round
-markers, dark to light with the number of threads) rather than that of openmp/style.py.
+markers, dark to light with the number of threads) rather than that of analysis/style.py.
 
 --table markdown|latex|csv (memory and reduction) also writes the numbers of the figure as a
 table next to it (same name, .md, .tex or .csv): one row per number of nodes, one column per
 configuration.
 
 Examples (from any folder):
-    python openmp/memory.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo
-    python openmp/memory.py <results folder> -r all --kind reduction --table markdown
-    python openmp/memory.py <results folder> -r 1024 --kind fill -o figures
+    python analysis/memory.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo
+    python analysis/memory.py <results folder> -r all --kind reduction --table markdown
+    python analysis/memory.py <results folder> -r 1024 --kind fill -o figures
 '''
 
 import os

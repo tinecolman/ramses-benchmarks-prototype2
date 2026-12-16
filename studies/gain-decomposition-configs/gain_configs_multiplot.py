@@ -5,7 +5,7 @@ contributions of the modules can be compared directly. Every panel decomposes th
 configuration with respect to MPI-only on the numbers of nodes where it has runs (as
 gain_decomposition.py --configs 4x28).
 
-Built from openmp/gain_decomposition.py (load, draw, set_gain_axes).
+Built from analysis/gain_decomposition.py (load, draw, set_gain_axes).
 
 Examples:
     python studies/gain-decomposition-configs/gain_configs_multiplot.py
@@ -21,7 +21,7 @@ import matplotlib.patches as mpatches
 
 # the figure scripts are in ../../openmp, the data reading in ../../gather
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, '..', '..', 'openmp'), os.path.join(HERE, '..', '..', 'gather')]
+sys.path[:0] = [os.path.join(HERE, '..', '..', 'analysis'), os.path.join(HERE, '..', '..', 'gather')]
 from results import load_results, resolutions, results_title  # noqa: E402
 from timings import config_times  # noqa: E402
 from style import results_styles, config_label, save_figure  # noqa: E402

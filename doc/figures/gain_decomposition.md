@@ -13,7 +13,7 @@ in % of the MPI-only total time. The contributions add up to the net gain
 ## How to make it
 
 ```bash
-python openmp/gain_decomposition.py <results folder>
+python analysis/gain_decomposition.py <results folder>
 ```
 
 This writes one figure per resolution, `gain_decomposition_<setup>_<resolution>_<cluster>_<commit>.png`,
@@ -71,7 +71,7 @@ gain_decomposition.plot(results_dir, resos='all', outdir='figures', excluded_thr
 ## Your own groups of timers
 
 ```bash
-python openmp/gain_decomposition.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_leonardo_cosmo \
+python analysis/gain_decomposition.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_leonardo_cosmo \
     -t 'gravity=poisson - phi multigrid+poisson - rho' 'particles=particles - update+particles - book keeping'
 ```
 

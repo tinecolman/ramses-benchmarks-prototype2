@@ -10,7 +10,7 @@ default  : memory per node and memory relative to MPI-only (--factor: the reduct
            factor M_MPI/M_hybrid instead), side by side or stacked with --column.
 --fill   : grids and particles in use, side by side or stacked with --column.
 
-Built from the figure openmp/memory.py (memory.load and its draw functions),
+Built from the figure analysis/memory.py (memory.load and its draw functions),
 see there how the memory and the fill levels are computed. The configurations with
 1 thread (128×1, close to MPI-only) and those of EXCLUDED_THREADS are left out.
 
@@ -30,7 +30,7 @@ import sys
 from matplotlib import pyplot as plt
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-sys.path[:0] = [os.path.join(REPO, 'openmp'), os.path.join(REPO, 'gather')]
+sys.path[:0] = [os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather')]
 from memory import (load, exclude_threads, fill_curves, config_styles, draw_curves, draw_ideal,  # noqa: E402
                     draw_reference, set_node_ticks, make_panels, MEMORY_STYLE)
 from timings import is_mpi_only  # noqa: E402

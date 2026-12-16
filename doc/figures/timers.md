@@ -118,7 +118,7 @@ given to `-t`, with or without the part in brackets, so that the names shown in 
 reused:
 
 ```bash
-python openmp/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_cosmo \
+python analysis/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_cosmo \
     -t total 'gravity - multigrid' 'gravity - rho' --configs mpi
 ```
 
@@ -134,7 +134,7 @@ in the legend, title and file name, followed by the timers to add, separated by 
 can be timer names or modules:
 
 ```bash
-python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
     -t total 'gravity=poisson - phi multigrid+poisson - rho+poisson - force' \
        'particles=particles - update+particles - book keeping'
 ```
@@ -187,7 +187,7 @@ To look inside a module, list its timers yourself with `-t`. Here the particle b
 cosmo and the three timers it sums, with strong scaling:
 
 ```bash
-python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
     -t 'particles - book keeping' 'particles - make tree' 'particles - merge tree' 'particles - kill tree' \
     --no-mpi
 ```

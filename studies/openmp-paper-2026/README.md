@@ -4,7 +4,7 @@ Scripts that make the figures of the paper on the hybrid MPI×OpenMP parallelisa
 The paper draft and its figures are in
 `~/Dropbox/SPACE/paper_parallel_computing/text_draft/paper_MPI_OpenMP_RAMSES_final/`.
 
-Every script is built from the drawing functions of a figure script in `openmp/` (named in its
+Every script is built from the drawing functions of a figure script in `analysis/` (named in its
 docstring), so the numbers are computed as described in [the figure pages](../../doc/figures/README.md).
 
 ## Data
@@ -67,7 +67,7 @@ the scaling figures).
   written next to the curves.
 - **Weak scaling:** the same for the series 256 on 1 node, 512 on 8 nodes and 1024 on 64 nodes;
   sedov and cosmo only (galaxy has no weak scaling series).
-- Unlike the scripts of `openmp/` with `--configs best`, the best curve is chosen among the hybrid
+- Unlike the scripts of `analysis/` with `--configs best`, the best curve is chosen among the hybrid
   configurations only.
 
 **Total speedup of every configuration** (`paper_total_speedup_grid.py`): heatmaps of
@@ -119,7 +119,7 @@ draft:
 - the variants of the total speedup grid with the values written in the cells and `--relative`
   (`visu/omp_total_ratio_grid.py`).
 
-The figures per setup and cluster are made by the scripts of `openmp/`, see
+The figures per setup and cluster are made by the scripts of `analysis/`, see
 [Analysing benchmark results](../../doc/figures/README.md).
 
 ## After updating the data

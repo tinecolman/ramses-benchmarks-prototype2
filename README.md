@@ -19,7 +19,7 @@ On the login node of the cluster, with `RAMSES_SOURCE_DIR` pointing to your RAMS
 ```
 Once the runs are done, copy the results folder to your computer and make figures from it. For example, the strong scaling of the cosmo setup on three clusters, with the fastest MPI×OpenMP configuration on every number of nodes:
 ```bash
-python openmp/strong_scaling.py benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi
+python analysis/strong_scaling.py benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi
 ```
 <p align="center">
   <img src="doc/figures/images/strong_compare_best_nompi_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.png" width="420" alt="Strong scaling of cosmo 1024 on Leonardo, LUMI and MareNostrum 5, best configuration">
@@ -34,10 +34,11 @@ setups/                     benchmark setups: namelists, compile flags, scaling 
 setups-mini-ramses/         setups for mini-ramses
 HPCclusters/                cluster presets: modules, job script template, OpenMP settings
 gather/                     reading the results: log files, timers, results folders
-openmp/                     one script per figure type (scaling, speedup, timers, memory, ...)
+validation/                 checks of the results: run times, completion, physics, binding, slow runs
+analysis/                   one script per figure type (scaling, speedup, timers, memory, ...)
 studies/                    figures and tables of papers and reports
 doc/                        documentation
 results/                    results pages of earlier campaigns
 new_results/                results pages, new design (prototype)
-analysis/, visu/            older analysis scripts, being replaced by gather/ and openmp/
+visu/                       older analysis scripts, being replaced by gather/ and analysis/
 ```

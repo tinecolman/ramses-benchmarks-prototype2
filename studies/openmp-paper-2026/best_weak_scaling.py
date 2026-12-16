@@ -6,7 +6,7 @@ with weak scaling (sedov, cosmo; galaxy has no numerical resolution) and one row
 per cluster. The efficiencies on the largest number of nodes run with both are
 written next to the curves, the lowest one below its point.
 
-Built from the figure openmp/weak_scaling.py (standard_series, series_times,
+Built from the figure analysis/weak_scaling.py (standard_series, series_times,
 own_efficiency) and the helpers of best_strong_scaling.py. As there, the best
 curve is chosen among the hybrid configurations only, and benchmark results of an older
 commit (MeluXina sedov and cosmo) is drawn dashed.
@@ -23,7 +23,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.join(HERE, '..', '..')
-sys.path[:0] = [HERE, os.path.join(REPO, 'openmp'), os.path.join(REPO, 'gather')]
+sys.path[:0] = [HERE, os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather')]
 from weak_scaling import standard_series, series_times, own_efficiency  # noqa: E402
 from style import set_nodes_axis, save_figure  # noqa: E402
 from best_speedup import ARCHIVE, CLUSTERS, RESULTS_DIRS, CLUSTER_COLORS, is_older  # noqa: E402

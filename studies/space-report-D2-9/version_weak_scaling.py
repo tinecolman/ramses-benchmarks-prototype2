@@ -23,7 +23,7 @@ import matplotlib.lines as mlines
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.join(HERE, '..', '..')
-sys.path[:0] = [HERE, os.path.join(REPO, 'studies', 'openmp-paper-2026'), os.path.join(REPO, 'openmp'),
+sys.path[:0] = [HERE, os.path.join(REPO, 'studies', 'openmp-paper-2026'), os.path.join(REPO, 'analysis'),
                 os.path.join(REPO, 'gather')]
 import weak_scaling  # noqa: E402
 from weak_scaling import series_times, own_efficiency  # noqa: E402

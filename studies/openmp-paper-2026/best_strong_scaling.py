@@ -7,7 +7,7 @@ efficiency on the largest number of nodes run with both is written next to the
 curves. Which configuration is the fastest is shown in the speedup figure
 (best_speedup.py).
 
-Built from the figure openmp/strong_scaling.py (strong_scaling.load and
+Built from the figure analysis/strong_scaling.py (strong_scaling.load and
 own_scaling). The benchmark results, colors and labels are those of best_speedup.py; benchmark
 results of another commit than MAIN_COMMIT (MeluXina sedov and cosmo) is drawn dashed.
 Unlike strong_scaling.py --configs best, the best curve is chosen among the hybrid
@@ -29,7 +29,7 @@ import matplotlib.ticker as mticker
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.join(HERE, '..', '..')
-sys.path[:0] = [HERE, os.path.join(REPO, 'openmp'), os.path.join(REPO, 'gather')]
+sys.path[:0] = [HERE, os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather')]
 from strong_scaling import load, own_scaling  # noqa: E402
 from timings import best_time, is_mpi_only  # noqa: E402
 from style import set_nodes_axis, save_figure  # noqa: E402

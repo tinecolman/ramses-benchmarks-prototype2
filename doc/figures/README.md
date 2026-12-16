@@ -8,9 +8,9 @@ Each script can be used directly from the command line:
 
 ```bash
 # analyse one benchmark folder
-python openmp/anyscript.py <results folder> [options]
+python analysis/anyscript.py <results folder> [options]
 # compare multiple result folders
-python openmp/anyscript.py <results folder 1> <results folder 2> [...] [options]
+python analysis/anyscript.py <results folder 1> <results folder 2> [...] [options]
 ```
 
 They can also be called from a Python script:

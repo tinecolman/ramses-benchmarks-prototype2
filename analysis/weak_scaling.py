@@ -49,10 +49,10 @@ wherever it is. From a report script: weak_scaling.plot(results_dir, configs='al
 weak_scaling.plot([results_dir1, results_dir2], ...) for a comparison.
 
 Examples (from any folder):
-    python openmp/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/weak_scaling.py <results folder> --annotate
-    python openmp/weak_scaling.py <results folder> --configs all --reference common -o figures
-    python openmp/weak_scaling.py <results folder 1> <results folder 2> --no-mpi
+    python analysis/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
+    python analysis/weak_scaling.py <results folder> --annotate
+    python analysis/weak_scaling.py <results folder> --configs all --reference common -o figures
+    python analysis/weak_scaling.py <results folder 1> <results folder 2> --no-mpi
 '''
 
 import os

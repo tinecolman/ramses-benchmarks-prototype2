@@ -11,7 +11,7 @@ versions (--configs all) and the combined strong and weak scaling figure
 (scaling_combo.py) are made by running these scripts directly.
 
 Example (from any folder):
-    python openmp/all_figures.py $ARCHIVE/benchmark_*_lumi_* -o $ARCHIVE/figures
+    python analysis/all_figures.py $ARCHIVE/benchmark_*_lumi_* -o $ARCHIVE/figures
 '''
 
 import os

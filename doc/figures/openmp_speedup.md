@@ -39,12 +39,12 @@ The script has three main uses, illustrated in the examples below:
 From the command line, for analysing one folder use
 
 ```bash
-python openmp/openmp_speedup.py <results folder> [options]
+python analysis/openmp_speedup.py <results folder> [options]
 ```
 
 or for comparing multiple result folders, use
 ```bash
-python openmp/openmp_speedup.py <results folder 1> <results folder 2> [...] [options]
+python analysis/openmp_speedup.py <results folder 1> <results folder 2> [...] [options]
 ```
 with as many folders as you want.
 
@@ -83,7 +83,7 @@ gives the tables without drawing the figures (see [example 6](#example-6-table-o
 ## Example 1: best MPI x OMP configuration
 
 ```bash
-python openmp/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo
+python analysis/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo
 ```
 
 ```python
@@ -110,7 +110,7 @@ on 128 nodes, with 16×8.
 ## Example 2: all configurations
 
 ```bash
-python openmp/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --configs all
+python analysis/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --configs all
 ```
 
 ```python
@@ -134,7 +134,7 @@ To show one configuration only, give it to `--configs`, e.g. `--configs 16x8`.
 ## Example 3: comparison of clusters
 
 ```bash
-python openmp/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo
+python analysis/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo
 ```
 
 ```python
@@ -156,7 +156,7 @@ too many, circles are drawn.
 ## Example 4: several timers
 
 ```bash
-python openmp/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --modules
+python analysis/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --modules
 ```
 
 ```python
@@ -183,7 +183,7 @@ total time (4× on 128 nodes), while `poisson - rho` and the particle book keepi
 ## Example 5: several timers, best configuration per timer
 
 ```bash
-python openmp/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+python analysis/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
     -t total 'poisson - phi multigrid' 'poisson - rho' 'particles - update' 'particles - book keeping' \
     --best-for timer
 ```
@@ -209,7 +209,7 @@ MPI-only.
 ## Example 6: table of the speedups
 
 ```bash
-python openmp/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --table markdown
+python analysis/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --table markdown
 ```
 
 ```python

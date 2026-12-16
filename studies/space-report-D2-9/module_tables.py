@@ -23,7 +23,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, '..', '..', 'openmp'), os.path.join(HERE, '..', '..', 'gather'), HERE]
+sys.path[:0] = [os.path.join(HERE, '..', '..', 'analysis'), os.path.join(HERE, '..', '..', 'gather'), HERE]
 import version_speedup  # noqa: E402
 from comparisons import ARCHIVE, REFERENCE, COMPARISONS, CLUSTER_LABELS, setup_timers  # noqa: E402
 

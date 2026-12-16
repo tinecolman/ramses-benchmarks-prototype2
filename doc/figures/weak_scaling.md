@@ -46,12 +46,12 @@ the same three main uses, illustrated in the examples below:
 From the command line, for analysing one folder use
 
 ```bash
-python openmp/weak_scaling.py <results folder> [options]
+python analysis/weak_scaling.py <results folder> [options]
 ```
 
 or for comparing multiple result folders, use
 ```bash
-python openmp/weak_scaling.py <results folder 1> <results folder 2> [...] [options]
+python analysis/weak_scaling.py <results folder 1> <results folder 2> [...] [options]
 ```
 with as many folders as you want.
 
@@ -92,7 +92,7 @@ weak_scaling.plot(results_dirs, configs='best',
 ## Example 1: best scaling for MPI+OpenMP versus MPI-only
 
 ```bash
-python openmp/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --annotate
+python analysis/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --annotate
 ```
 
 ```python
@@ -128,7 +128,7 @@ configuration *scales*, not how much faster it is than MPI-only; for that, see e
 ## Example 2: all MPI+OMP configurations, with common reference
 
 ```bash
-python openmp/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+python analysis/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
     --configs all --reference common --markers circle
 ```
 
@@ -153,7 +153,7 @@ slowest, and 16×8 is the fastest (77% of the time of MPI-only on 1 node).
 ## Example 3: all configurations, each relative to itself
 
 ```bash
-python openmp/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+python analysis/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
     --configs all --markers circle
 ```
 
@@ -172,7 +172,7 @@ configurations; MPI-only and 128×1 drop to 42% and 44%.
 ## Example 4: comparison of two commits
 
 ```bash
-python openmp/weak_scaling.py \
+python analysis/weak_scaling.py \
     $ARCHIVE_DEV2024/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov \
     $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov \
     --no-mpi
@@ -201,7 +201,7 @@ In the example, the vertical axis only spans about 85–100%: both versions weak
 ## Example 5: comparison of clusters
 
 ```bash
-python openmp/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi
+python analysis/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi
 ```
 
 ```python
@@ -221,7 +221,7 @@ there are still too many, circles are drawn.
 ## Example 6: several timers
 
 ```bash
-python openmp/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+python analysis/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
     -t total 'poisson - phi multigrid' 'poisson - rho' 'particles - update' 'particles - book keeping' \
     --no-mpi
 ```
@@ -249,7 +249,7 @@ time: it sets the weak scaling of the whole code since it takes most of the tota
 ## Example 7: several timers, best configuration per timer
 
 ```bash
-python openmp/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+python analysis/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
     --modules --no-mpi --best-for timer
 ```
 

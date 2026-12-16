@@ -24,13 +24,13 @@ times, outlier filter and styles are then the same as in the single figures. The
 
 ## Setting up the script
 
-The figure scripts are in `openmp/`, and the shared functions they use in `gather/`. Add both
+The figure scripts are in `analysis/`, and the shared functions they use in `gather/`. Add both
 folders to the Python path at the top of your script, wherever it is:
 
 ```python
 import os, sys
 REPO = os.path.expanduser('~/Codes/ramses-benchmarks')   # your copy of the repository
-sys.path[:0] = [os.path.join(REPO, 'openmp'), os.path.join(REPO, 'gather')]
+sys.path[:0] = [os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather')]
 ```
 
 The load functions return dicts keyed by resolution. The resolutions are strings, e.g. `'1024'`.
@@ -73,7 +73,7 @@ The main functions of every figure script. Their docstrings in the scripts give 
 | `gain_decomposition` | `load(results_dir, runs, excluded_threads, timers)`: `{reso: (nodes, configs, net, gains)}` | `draw(ax, nodes, configs, net, gains, colors, markers, all_nodes)`, then `set_gain_axes` with the range of all panels |
 | `memory` | `load(results_dir, timer, runs)`: `{reso: {'memory', 'fill', 'mesh'}}` | `draw_memory_panels(axes, memory, colors, labels)`: two panels |
 
-Shared helpers in `openmp/style.py`: `results_styles` (markers of the configurations),
+Shared helpers in `analysis/style.py`: `results_styles` (markers of the configurations),
 `add_config_legend`, `plot_config_markers`, `set_nodes_axis` (log₂ axis of the number of nodes),
 `set_log_speedup_ticks`, `save_figure`. In `gather/results.py`: `load_results` (read the logs once),
 `CLUSTER_LABELS`. In `gather/timings.py`: `config_times`, `run_time` and the [timers](timers.md).

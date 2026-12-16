@@ -10,7 +10,7 @@ It contains the same data as
 ## How to make it
 
 ```bash
-python openmp/openmp_configs.py <results folder>
+python analysis/openmp_configs.py <results folder>
 ```
 
 This writes one figure per resolution, `openmp_configs_<setup>_<resolution>_<cluster>_<commit>.png`, in
@@ -67,7 +67,7 @@ openmp_configs.plot(results_dir, resos='all', outdir='figures', timer='total',
 ## Speedup per module
 
 ```bash
-python openmp/openmp_configs.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_leonardo_cosmo --modules --no-stars
+python analysis/openmp_configs.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_leonardo_cosmo --modules --no-stars
 ```
 
 With `--modules`, the figure has one panel per module of the code, to show how each module responds
@@ -97,7 +97,7 @@ How to read it:
 ## Several timers
 
 ```bash
-python openmp/openmp_configs.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+python analysis/openmp_configs.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
     -t total 'poisson - rho' 'poisson - phi multigrid' 'particles=particles - update+particles - book keeping' \
     --exclude-threads 64 128
 ```

@@ -29,8 +29,8 @@ The benchmark results are given by their folder (benchmark_<branch>_<date>_<comm
 wherever it is. From a report script: version_evolution.plot([results_dir1, results_dir2, ...], ...).
 
 Examples (from any folder):
-    python openmp/version_evolution.py <results folder 1> <results folder 2> <results folder 3>
-    python openmp/version_evolution.py <folders> --configs mpi --labels 2024 2025 2026
+    python analysis/version_evolution.py <results folder 1> <results folder 2> <results folder 3>
+    python analysis/version_evolution.py <folders> --configs mpi --labels 2024 2025 2026
 '''
 
 import os

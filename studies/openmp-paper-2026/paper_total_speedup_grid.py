@@ -8,7 +8,7 @@ factors of openmp_configs.STAR_LEVELS of it (smaller further from it). Missing r
 are hatched. All panels of a column have the same numbers of nodes, all panels of a
 row the same configurations, and all cells the same shape.
 
-Built from the figure openmp/openmp_configs.py (speedup_grids of the total time,
+Built from the figure analysis/openmp_configs.py (speedup_grids of the total time,
 draw_grid and draw_stars on every panel). The benchmark results are those of best_speedup.py (RESULTS_DIRS). The
 configurations with a single thread and those of GRID_EXCLUDED_THREADS are left out.
 
@@ -28,7 +28,7 @@ import numpy as np
 from matplotlib import pyplot as plt
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-sys.path[:0] = [os.path.join(REPO, 'openmp'), os.path.join(REPO, 'gather')]
+sys.path[:0] = [os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather')]
 import timer_breakdown  # noqa: E402
 from timer_breakdown import STYLE  # noqa: E402
 from openmp_configs import speedup_grids, module_config_times, draw_grid, draw_stars, add_colorbar  # noqa: E402

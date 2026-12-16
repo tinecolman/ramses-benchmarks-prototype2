@@ -38,7 +38,7 @@ folder, and the figure shows one curve per resolution, for the configuration cho
 From the command line, use
 
 ```bash
-python openmp/scaling_combo.py <results folder> [options]
+python analysis/scaling_combo.py <results folder> [options]
 ```
 
 The figure output names are automatically generated from the chosen options, e.g.
@@ -69,7 +69,7 @@ The function returns the names of the figures.
 ## Example 1: best configuration
 
 ```bash
-python openmp/scaling_combo.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo
+python analysis/scaling_combo.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo
 ```
 
 ```python
@@ -95,7 +95,7 @@ Elements in the figure:
 ## Example 2: MPI-only to compare to best configuration
 
 ```bash
-python openmp/scaling_combo.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --configs mpi
+python analysis/scaling_combo.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --configs mpi
 ```
 
 ```python
@@ -115,7 +115,7 @@ series of MPI-only falls.
 ## Example 3: more resolutions, with circle markers
 
 ```bash
-python openmp/scaling_combo.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov --markers circle
+python analysis/scaling_combo.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov --markers circle
 ```
 
 ```python

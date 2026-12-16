@@ -37,7 +37,7 @@ compared; it is up to you to make sure the comparison makes sense (the same clus
 From the command line, the reference folder first, then one or more folders to compare with it:
 
 ```bash
-python openmp/version_speedup.py <reference folder> <results folder> [...] [options]
+python analysis/version_speedup.py <reference folder> <results folder> [...] [options]
 ```
 
 This writes one figure per resolution, on the numbers of nodes that both folders have. The figure
@@ -78,7 +78,7 @@ they apply, gives the tables without drawing the figures (see
 ## Example 1: code improvements with/without OpenMP
 
 ```bash
-python openmp/version_speedup.py \
+python analysis/version_speedup.py \
     $ARCHIVE_DEV2024/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov \
     $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov
 ```
@@ -104,7 +104,7 @@ In the example, the 2026 version is faster than the 2024 version even with MPI-o
 ## Example 2: several timers
 
 ```bash
-python openmp/version_speedup.py \
+python analysis/version_speedup.py \
     $ARCHIVE_DEV2024/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov \
     $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov \
     --modules
@@ -137,7 +137,7 @@ The gain of OpenMP in example 1 comes from the communication.
 ## Example 3: table of the speedups
 
 ```bash
-python openmp/version_speedup.py \
+python analysis/version_speedup.py \
     $ARCHIVE_DEV2024/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov \
     $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov \
     --table markdown

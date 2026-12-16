@@ -29,7 +29,7 @@ import sys
 
 # the figure scripts are in ../../openmp, the data reading in ../../gather
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-sys.path[:0] = [os.path.join(REPO, 'openmp'), os.path.join(REPO, 'gather')]
+sys.path[:0] = [os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather')]
 from timings import Other, TIMER_GROUPS  # noqa: E402
 
 ARCHIVE = os.path.join(os.path.expanduser('~'), 'Dropbox', 'SPACE', 'BENCHMARK_ARCHIVE')

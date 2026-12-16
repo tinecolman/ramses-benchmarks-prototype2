@@ -17,7 +17,7 @@ The benchmark results, colors and the setup names are those of the paper
 (openmp-paper-2026/best_speedup.py: results_name, commit f5b7b39b), with Leonardo added. MeluXina sedov
 and cosmo were run only with the older OpenMP version e9846974: drawn dashed (in the legend).
 
-Built from openmp/execution_time.py and openmp/strong_scaling.py (curves and panel axes).
+Built from analysis/execution_time.py and analysis/strong_scaling.py (curves and panel axes).
 
 Examples:
     python studies/space-report-D1-8/cluster_comparison.py -o studies/space-report-D1-8
@@ -33,7 +33,7 @@ import matplotlib.lines as mlines
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.join(HERE, '..', '..')
-sys.path[:0] = [os.path.join(REPO, 'openmp'), os.path.join(REPO, 'gather'),
+sys.path[:0] = [os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather'),
                 os.path.join(REPO, 'studies', 'openmp-paper-2026')]
 from style import save_figure, set_nodes_axis  # noqa: E402
 from results import CLUSTER_LABELS  # noqa: E402

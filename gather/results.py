@@ -65,7 +65,7 @@ def check_header(run, logfile):
      - log: path of the log, relative to the benchmark results folder
      - info extracted from the log, i.e. timers, memory, meta (see logs.read_log)
     To make several figures of the benchmark results, load it once and pass the runs to the
-    plot functions (see openmp/all_figures.py). '''
+    plot functions (see analysis/all_figures.py). '''
 def load_results(results_dir):
     setup = parse_results_dir(results_dir)['setup']
     runs = []

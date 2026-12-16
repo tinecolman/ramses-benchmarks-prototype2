@@ -27,7 +27,7 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [os.path.join(HERE, '..', '..', 'openmp'), os.path.join(HERE, '..', '..', 'gather'), HERE]
+sys.path[:0] = [os.path.join(HERE, '..', '..', 'analysis'), os.path.join(HERE, '..', '..', 'gather'), HERE]
 from timings import best_time, is_mpi_only  # noqa: E402
 import strong_scaling  # noqa: E402
 from execution_time import time_text  # noqa: E402

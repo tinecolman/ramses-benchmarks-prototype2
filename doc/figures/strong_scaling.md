@@ -39,12 +39,12 @@ The script has three main uses, illustrated in the examples below:
 From the command line, for analysing one folder use
 
 ```bash
-python openmp/strong_scaling.py <results folder> [options]
+python analysis/strong_scaling.py <results folder> [options]
 ```
 
 or for comparing multiple result folders, use
 ```bash
-python openmp/strong_scaling.py <results folder 1> <results folder 2> [...] [options]
+python analysis/strong_scaling.py <results folder 1> <results folder 2> [...] [options]
 ```
 with as many folders as you want.
 
@@ -89,7 +89,7 @@ gives the tables without drawing the figures (see [example 8](#example-8-table-o
 
 ## Example 1: best scaling for MPI+OpenMP versus MPI-only
 ```bash
-$ python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+$ python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
     --no-efficiency --annotate
 ```
 
@@ -122,7 +122,7 @@ see the [speedup figure](openmp_speedup.md).
 ## Example 2: all MPI+OMP configurations, with common reference
 
 ```bash
-python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
     --configs all --reference common --no-efficiency --markers circle
 ```
 
@@ -143,7 +143,7 @@ fastest on 1 node, and 4×32 runs at half its speed. On 128 nodes however, MPI-o
 ## Example 3: all configurations, each relative to itself
 
 ```bash
-python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
     --configs all --markers circle
 ```
 
@@ -160,7 +160,7 @@ configuration scales, not how fast it is: in the example, 4×32 keeps about 100%
 ## Example 4: comparison of two commits
 
 ```bash
-python openmp/strong_scaling.py \
+python analysis/strong_scaling.py \
     $ARCHIVE_DEV2024/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov \
     $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov \
     --no-mpi
@@ -189,7 +189,7 @@ efficiency panel makes the difference apparent.
 ## Example 5: comparison of clusters
 
 ```bash
-python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi
+python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi
 ```
 
 ```python
@@ -210,7 +210,7 @@ shape; if there are still too many, circles are drawn.
 ## Example 6: several timers
 
 ```bash
-python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
     -t total 'poisson - phi multigrid' 'poisson - rho' 'particles - update' 'particles - book keeping' \
     --no-mpi
 ```
@@ -240,7 +240,7 @@ from 1 to 2 nodes, where the best configuration changes from MPI-only to 32×4. 
 ## Example 7: several timers, best configuration per timer
 
 ```bash
-python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
+python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
     --modules --no-mpi --best-for timer
 ```
 
@@ -266,7 +266,7 @@ In the example, `poisson - rho` and the particle book keeping are the fastest wi
 ## Example 8: table of the efficiencies
 
 ```bash
-python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi --table markdown
+python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi --table markdown
 ```
 
 ```python

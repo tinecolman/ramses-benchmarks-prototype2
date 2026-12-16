@@ -11,9 +11,9 @@ A frame with the name of the setup is drawn around its panels. All panels share 
 same numbers of nodes and configurations, missing runs are hatched, and a timer missing
 in the hybrid run counts as an infinite speedup.
 
-Built from the figure openmp/openmp_configs.py --modules (openmp_configs.speedup_grids and
+Built from the figure analysis/openmp_configs.py --modules (openmp_configs.speedup_grids and
 openmp_configs.draw_grid on every panel), with the module definitions of
-openmp/timer_breakdown.py. The benchmark results are those of best_speedup.py (RESULTS_DIRS). The
+analysis/timer_breakdown.py. The benchmark results are those of best_speedup.py (RESULTS_DIRS). The
 configurations of EXCLUDED_THREADS are left out, and the configurations with a single
 thread are only shown on the clusters of SINGLE_THREAD_CLUSTERS.
 
@@ -35,7 +35,7 @@ from matplotlib import pyplot as plt
 import matplotlib.patches as mpatches
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-sys.path[:0] = [os.path.join(REPO, 'openmp'), os.path.join(REPO, 'gather')]
+sys.path[:0] = [os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather')]
 import timer_breakdown  # noqa: E402
 from timer_breakdown import STYLE  # noqa: E402
 from openmp_configs import speedup_grids, module_config_times, draw_grid, add_colorbar  # noqa: E402

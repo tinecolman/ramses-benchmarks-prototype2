@@ -22,10 +22,10 @@ The benchmark results are given by their folder (benchmark_<branch>_<date>_<comm
 wherever it is. From a report script: openmp_configs.plot(results_dir, ...).
 
 Examples (from any folder):
-    python openmp/openmp_configs.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/openmp_configs.py <results folder> -r all -o figures
-    python openmp/openmp_configs.py <results folder> --modules --exclude-threads 1 64 128
-    python openmp/openmp_configs.py <results folder> -t 'poisson - rho' 'poisson - phi multigrid'
+    python analysis/openmp_configs.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
+    python analysis/openmp_configs.py <results folder> -r all -o figures
+    python analysis/openmp_configs.py <results folder> --modules --exclude-threads 1 64 128
+    python analysis/openmp_configs.py <results folder> -t 'poisson - rho' 'poisson - phi multigrid'
 
 Ported from visu/omp_total_ratio_grid.py --plain and visu/omp_module_gain_heatmap.py (with the
 continuous color scale of visu/omp_module_gain_paper.py); merged with module_speedup.py.

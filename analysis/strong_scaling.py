@@ -50,10 +50,10 @@ wherever it is. From a report script: strong_scaling.plot(results_dir, configs='
 strong_scaling.plot([results_dir1, results_dir2], ...) for a comparison.
 
 Examples (from any folder):
-    python openmp/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/strong_scaling.py <results folder> --no-efficiency --annotate
-    python openmp/strong_scaling.py <results folder> -r 1024 --configs all --reference common -o figures
-    python openmp/strong_scaling.py <results folder 1> <results folder 2> --reference common
+    python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
+    python analysis/strong_scaling.py <results folder> --no-efficiency --annotate
+    python analysis/strong_scaling.py <results folder> -r 1024 --configs all --reference common -o figures
+    python analysis/strong_scaling.py <results folder 1> <results folder 2> --reference common
 '''
 
 import os

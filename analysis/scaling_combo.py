@@ -31,8 +31,8 @@ The benchmark results are given by their folder (benchmark_<branch>_<date>_<comm
 wherever it is. From a report script: scaling_combo.plot(results_dir, configs='best', ...).
 
 Examples (from any folder):
-    python openmp/scaling_combo.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/scaling_combo.py <results folder> --configs mpi
+    python analysis/scaling_combo.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
+    python analysis/scaling_combo.py <results folder> --configs mpi
 '''
 
 import math

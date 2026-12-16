@@ -23,8 +23,8 @@ The benchmark results are given by their folder (benchmark_<branch>_<date>_<comm
 wherever it is. From a report script: timer_breakdown.plot(results_dir, configs='mpi', ...).
 
 Examples (from any folder):
-    python openmp/timer_breakdown.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/timer_breakdown.py <results folder> -r all --configs mpi -o figures
+    python analysis/timer_breakdown.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
+    python analysis/timer_breakdown.py <results folder> -r all --configs mpi -o figures
 
 Ported from visu/mpi_module_share.py -l single (data and module definitions from
 visu/openmp_timer_breakdown.py and visu/openmp_module_analysis.py).

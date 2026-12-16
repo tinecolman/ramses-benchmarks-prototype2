@@ -30,7 +30,7 @@ import matplotlib.ticker as mticker
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.join(HERE, '..', '..')
-sys.path[:0] = [HERE, os.path.join(REPO, 'openmp'), os.path.join(REPO, 'gather')]
+sys.path[:0] = [HERE, os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather')]
 from load_data import load_shamrock, load_ramses_rates, SHAMROCK_JSON, GPUS_PER_NODE, CELLS_PER_GPU  # noqa: E402
 from style import save_figure  # noqa: E402
 from results import CLUSTER_LABELS  # noqa: E402

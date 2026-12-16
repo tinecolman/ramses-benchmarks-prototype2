@@ -21,9 +21,9 @@ The benchmark results are given by their folder (benchmark_<branch>_<date>_<comm
 wherever it is. From a report script: gain_decomposition.plot(results_dir, ...).
 
 Examples (from any folder):
-    python openmp/gain_decomposition.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/gain_decomposition.py <results folder> -r all --exclude-threads 64 128 -o figures
-    python openmp/gain_decomposition.py <results folder> -t 'gravity=poisson - phi multigrid+poisson - rho' \
+    python analysis/gain_decomposition.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
+    python analysis/gain_decomposition.py <results folder> -r all --exclude-threads 64 128 -o figures
+    python analysis/gain_decomposition.py <results folder> -t 'gravity=poisson - phi multigrid+poisson - rho' \
         'particles=particles - update+particles - book keeping'
 
 Ported from visu/omp_gain_decomposition.py (one panel of it).

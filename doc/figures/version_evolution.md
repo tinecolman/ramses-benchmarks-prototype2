@@ -22,7 +22,7 @@ To compare two versions in detail, as a function of the number of nodes, use the
 From the command line,
 
 ```bash
-python openmp/version_evolution.py <results folder 1> <results folder 2> [...] [options]
+python analysis/version_evolution.py <results folder 1> <results folder 2> [...] [options]
 ```
 The versions will be shown on the x-axis in this given order.
 This writes one figure per resolution. The folders should be of the same cluster and setup: the
@@ -62,7 +62,7 @@ The examples use the folders of the archive, `$BENCH_ARCHIVE` being the folder h
 are releases, the `-10` versions half-year tags of the dev branch. Here we have five versions on MeluXina, from October 2024 to the OpenMP release SPACE-v1.0 in October 2026.
 
 ```bash
-python openmp/version_evolution.py \
+python analysis/version_evolution.py \
     $BENCH_ARCHIVE/RAMSES_bench_dev2024-10/benchmark_dev_2024-10-17_7308417b_meluxina_sedov \
     $BENCH_ARCHIVE/RAMSES_bench_2025.05/benchmark_dev_2025-05-21_2d87442e_meluxina_sedov \
     $BENCH_ARCHIVE/RAMSES_bench_dev2025-10/benchmark_dev_2025-10-03_456b33e2_meluxina_sedov \
@@ -98,7 +98,7 @@ Leave it out with `--no-mpi`.
 ## Example 2: Custom labels
 
 ```bash
-python openmp/version_evolution.py \
+python analysis/version_evolution.py \
     $BENCH_ARCHIVE/RAMSES_bench_dev2024-10/benchmark_dev_2024-10-17_7308417b_marenostrum_cosmo \
     $BENCH_ARCHIVE/RAMSES_bench_2026.05/benchmark_dev_2026-05-20_7050a55b_marenostrum_cosmo \
     $BENCH_ARCHIVE/RAMSES_bench_SPACE-v1.0/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_cosmo \

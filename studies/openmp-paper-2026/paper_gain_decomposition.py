@@ -11,9 +11,9 @@ speedup figure). The gains are stacked upwards and the losses downwards from zer
 The axis on the right of every row gives the speedup S = t_MPI/t_hybrid
 corresponding to a net gain.
 
-Built from the figure openmp/gain_decomposition.py (gain_decomposition.decompose,
+Built from the figure analysis/gain_decomposition.py (gain_decomposition.decompose,
 draw and set_gain_axes on every panel), with the module definitions of
-openmp/timer_breakdown.py. The benchmark results are those of best_speedup.py (RESULTS_DIRS). The
+analysis/timer_breakdown.py. The benchmark results are those of best_speedup.py (RESULTS_DIRS). The
 configurations of EXCLUDED_THREADS (those of the module speedup figure) are left out.
 
 Output: omp_gain_decomposition_<clusters>.png (the name of the former visu/omp_gain_decomposition.py).
@@ -30,7 +30,7 @@ from matplotlib import pyplot as plt
 import matplotlib.patches as mpatches
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-sys.path[:0] = [os.path.join(REPO, 'openmp'), os.path.join(REPO, 'gather')]
+sys.path[:0] = [os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather')]
 import timer_breakdown  # noqa: E402
 from timer_breakdown import STYLE, LEGEND_GROUPS  # noqa: E402
 from gain_decomposition import decompose, draw, finish_axes, set_gain_axes  # noqa: E402

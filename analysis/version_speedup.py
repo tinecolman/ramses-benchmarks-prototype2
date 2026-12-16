@@ -35,8 +35,8 @@ The benchmark results are given by their folder (benchmark_<branch>_<date>_<comm
 wherever it is. From a report script: version_speedup.plot([reference_dir, results_dir], ...).
 
 Examples (from any folder):
-    python openmp/version_speedup.py <reference folder> <results folder>
-    python openmp/version_speedup.py <reference folder> <results folder 1> <results folder 2> --configs mpi
+    python analysis/version_speedup.py <reference folder> <results folder>
+    python analysis/version_speedup.py <reference folder> <results folder 1> <results folder 2> --configs mpi
 '''
 
 import os

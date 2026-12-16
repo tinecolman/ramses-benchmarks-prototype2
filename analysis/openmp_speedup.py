@@ -37,9 +37,9 @@ wherever it is. From a report script: openmp_speedup.plot(results_dir, configs='
 openmp_speedup.plot([results_dir1, results_dir2], ...) for a comparison.
 
 Examples (from any folder):
-    python openmp/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/openmp_speedup.py <results folder> -r 1024 --configs all -o figures
-    python openmp/openmp_speedup.py <results folder 1> <results folder 2>
+    python analysis/openmp_speedup.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
+    python analysis/openmp_speedup.py <results folder> -r 1024 --configs all -o figures
+    python analysis/openmp_speedup.py <results folder 1> <results folder 2>
 '''
 
 import os

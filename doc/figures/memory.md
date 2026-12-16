@@ -17,9 +17,9 @@ There are three versions:
 ## How to make it
 
 ```bash
-python openmp/memory.py <results folder>
-python openmp/memory.py <results folder> --kind reduction
-python openmp/memory.py <results folder> --kind fill
+python analysis/memory.py <results folder>
+python analysis/memory.py <results folder> --kind reduction
+python analysis/memory.py <results folder> --kind fill
 ```
 
 This writes one figure per resolution, `memory_<setup>_<resolution>_<cluster>_<commit>.png`,

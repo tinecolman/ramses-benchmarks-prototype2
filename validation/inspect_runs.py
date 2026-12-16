@@ -42,8 +42,8 @@ import matplotlib.lines as mlines
 
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
-# the figure style is shared with the figures of openmp/
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'openmp'))
+# the figure style is shared with the figures of analysis/
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'analysis'))
 from results import (load_results, resolutions, choose_resolutions, results_title, figure_name,  # noqa: E402
                   add_results_arguments)
 from timings import config_repeats, remove_outliers, is_mpi_only, OUTLIER_FACTOR, MIN_VALID_RUNS, single_timer  # noqa: E402

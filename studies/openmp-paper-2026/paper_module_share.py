@@ -7,7 +7,7 @@ legend is shared, under the panels, with one column per part of the code
 (timer_breakdown.LEGEND_GROUPS, top of the stack first). All panels span the same
 range of numbers of nodes, which shows the runs stopping at fewer nodes.
 
-Built from the figure openmp/timer_breakdown.py (timer_breakdown.load,
+Built from the figure analysis/timer_breakdown.py (timer_breakdown.load,
 mpi_shares / best_shares and draw on every panel). The benchmark results are those of
 best_speedup.py (RESULTS_DIRS). With --best, the configurations with a single thread and
 those of BEST_EXCLUDED_THREADS are left out, as in the total speedup grid.
@@ -27,7 +27,7 @@ from matplotlib import pyplot as plt
 import matplotlib.patches as mpatches
 
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
-sys.path[:0] = [os.path.join(REPO, 'openmp'), os.path.join(REPO, 'gather')]
+sys.path[:0] = [os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather')]
 import timer_breakdown  # noqa: E402
 from timer_breakdown import STYLE, LEGEND_GROUPS  # noqa: E402
 from best_speedup import ARCHIVE, RESULTS_DIRS, SETUPS, setup_label  # noqa: E402

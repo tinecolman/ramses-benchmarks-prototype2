@@ -13,7 +13,7 @@ To study in more detail the difference between MPI-only and OpenMP use [gain dec
 
 From the command line:
 ```bash
-python openmp/timer_breakdown.py <results folder> [options]
+python analysis/timer_breakdown.py <results folder> [options]
 ```
 
 Options:
