@@ -110,6 +110,20 @@ Examples: [speedup](openmp_speedup.md#example-4-several-timers),
 The lists are defined in `SETUP_MODULES` in `gather/timings.py`. For other timers than these
 modules, list them with `-t`, see [the timers of a module](#example-the-timers-of-a-module).
 
+The figures label these modules with a more readable name, e.g. `gravity - multigrid` for
+`poisson - phi multigrid` and `gravity - rho (CIC)` for `poisson - rho`. These labels can also be
+given to `-t`, with or without the part in brackets, so that the names shown in a figure can be
+reused:
+
+```bash
+python openmp/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_cosmo \
+    -t total 'gravity - multigrid' 'gravity - rho' --configs mpi
+```
+
+The label you type is kept in the legend and the file name. A timer with no data gives a hint with
+the closest names, e.g. `no data for timer gravity - multgrid (did you mean: 'gravity - multigrid',
+...?)`.
+
 
 ## Your own sums of timers
 

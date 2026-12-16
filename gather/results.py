@@ -177,6 +177,7 @@ def add_results_arguments(parser, resolutions=True, default_resolutions=None, se
     if several_timers:
         parser.add_argument('-t', '--timer', nargs='+', default=['total'],
                             help="timers to analyse, e.g. total 'poisson - phi multigrid' 'particles - book keeping'; "
+                                 "the module labels of the figures (e.g. 'gravity - multigrid') also work; "
                                  "a sum of timers as 'label=timer a+timer b' (default: total time; "
                                  "see doc_new/figures/timers.md)")
         parser.add_argument('--modules', action='store_true',

@@ -201,11 +201,42 @@ def module_timers(setup):
     return timers
 
 
+''' The module of SETUP_MODULES of the setup whose label (as in the figures) is name, e.g. 'gravity -
+    multigrid' -> 'poisson - phi multigrid'; the label can be given without its part in brackets
+    ('gravity - rho' for 'gravity - rho (CIC)'). None if no label matches. '''
+def module_of_label(name, setup):
+    for module, label in SETUP_MODULES.get(setup, {}).items():
+        if name in (label, label.split(' (')[0]) and name!=module:
+            return module
+    return None
+
+
+''' A timer (as for run_time) with the module labels of the setup replaced by their module
+    (module_of_label), so that the names shown in the figures can be given as timers '''
+def resolve_labels(timer, setup):
+    if setup is None or isinstance(timer, Other):
+        return timer
+    if isinstance(timer, str):
+        return module_of_label(timer, setup) or timer
+    return [module_of_label(name, setup) or name for name in timer]
+
+
+''' Names that can be given as timers for the runs, close to name (for a hint when a timer has no
+    data): the timers in the logs, the modules of TIMER_GROUPS and the module labels of the setup '''
+def close_timer_names(name, runs, setup=None):
+    import difflib
+    names = {n for run in runs for n in run['timers']} | set(GROUP_TIMERS)
+    names |= set(SETUP_MODULES.get(setup, {}).values())
+    return difflib.get_close_matches(name, sorted(names), n=3, cutoff=0.5)
+
+
 ''' The timers of a figure as {label: timer} (timer as for run_time), from: a timer (text, see
     parse_timer), a list of timers (text), or a dict {label: timer name or list of timer names}
     (the list summed). E.g. {'total': 'total', 'multigrid': 'poisson - phi multigrid',
     'particles update': ['particles - move', 'particles - synchro']}. The text 'modules' stands for
-    the modules of the setup and 'other' (module_timers; setup needed), as with --modules. '''
+    the modules of the setup and 'other' (module_timers; setup needed), as with --modules. With the
+    setup, the module labels shown in the figures can be used as timer names (module_of_label),
+    e.g. 'gravity - multigrid' for 'poisson - phi multigrid'. '''
 def timer_specs(timer, setup=None):
     if isinstance(timer, dict):
         return {label: value if isinstance(value, (str, Other)) else list(value) for label, value in timer.items()}
@@ -216,7 +247,8 @@ def timer_specs(timer, setup=None):
                 raise ValueError("'modules' needs the setup of the benchmark results")
             timers.update(module_timers(setup))
         else:
-            timers.update([parse_timer(text)])
+            label, names = parse_timer(text)
+            timers[label] = resolve_labels(names, setup)
     return timers
 
 

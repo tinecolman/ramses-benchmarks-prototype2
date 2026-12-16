@@ -30,7 +30,8 @@ largest number of nodes next to every curve (the style of the paper). --markers 
 that make little sense.
 
 -t gives one or more timers instead of the total time: timer names, modules of
-timings.TIMER_GROUPS (e.g. 'particles - book keeping') or sums 'label=timer a+timer b' (in
+timings.TIMER_GROUPS (e.g. 'particles - book keeping'), the module labels of the figures
+(e.g. 'gravity - multigrid', timings.module_of_label) or sums 'label=timer a+timer b' (in
 Python also a dict {label: timer or list of timers}); see doc_new/figures/timers.md. Several
 timers: one folder only, one curve per timer in the colors of the time per module figure, not
 with all. With best, the
@@ -68,7 +69,7 @@ import matplotlib.ticker as mticker
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 from results import (load_results, resolutions, choose_resolutions, results_title, figure_name,  # noqa: E402
                      parse_results_dir, add_results_arguments, timer_arguments, CLUSTER_LABELS)
-from timings import config_times, best_time, is_mpi_only, timer_specs, Other, ModuleTimer, TIMER_GROUPS  # noqa: E402
+from timings import config_times, best_time, is_mpi_only, timer_specs, close_timer_names, Other, ModuleTimer, TIMER_GROUPS  # noqa: E402
 from style import (results_styles, config_colors, add_config_legend, save_figure, set_nodes_axis,  # noqa: E402
                    config_handles, config_label, mpi_best_handles, plot_config_markers, annotate_point,
                    MPI_COLOR, BEST_COLOR, arrange_legends, LEGEND_PLACES, LEGEND_HELP)
@@ -605,7 +606,16 @@ def figure_inputs(results_dirs, configs, timer, runs, best_for):
     data, select, labels = figure_data(results_dirs, timers, config, best_for, runs, load)
     # a folder (or with several timers, a timer) without data is left out
     for d in [d for d, results in data.items() if not results]:
-        print('[strong scaling] no data in', d) if labels is None else print('[strong scaling] no data for timer', d)
+        if labels is None:
+            print('[strong scaling] no data in', d)
+        else:
+            # a timer name that is not in the logs: the closest names that are
+            setup = parse_results_dir(results_dirs[0])['setup']
+            names = timers[d] if isinstance(timers[d], list) else [timers[d]]
+            runs_d = folder_runs(results_dirs[:1], runs)[results_dirs[0]]
+            hints = [h for name in names if isinstance(name, str) for h in close_timer_names(name, runs_d, setup)]
+            print(f'[strong scaling] no data for timer {d}'
+                  + (f" (did you mean: {', '.join(repr(h) for h in dict.fromkeys(hints))}?)" if hints else ''))
         del data[d]
         for other in (select, labels):
             if other is not None:
