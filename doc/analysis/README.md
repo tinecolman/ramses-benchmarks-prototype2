@@ -78,6 +78,7 @@ For users and developers testing the hybrid MPI×OpenMP configurations. Use thes
 | [OpenMP speedup](openmp_speedup.md) | `analysis/openmp_speedup.py` | Speedup of the hybrid MPI×OMP configurations with respect to MPI-only using the same number of cores, as a function of the number of nodes. |
 | [OpenMP configurations](openmp_configs.md) | `analysis/openmp_configs.py` | The speedup/slowdown of every tested number of threads, shown as a heatmap, marking the best OpenMP configurations on each number of nodes. Use this as a guide to choosing the number of threads to use. |
 | [Gain decomposition](gain_decomposition.md) | `analysis/gain_decomposition.py` | Time saved by every module in the fastest hybrid configuration, adding up to the net gain. Explains the speedup of the best configuration. |
+| [Configurations on one node](config_grid.md) | `analysis/config_grid.py` | Time of every MPI×OMP configuration on one node (or N nodes), also those not filling the node. For setups whose runs fit on one node (collapse-MHD). |
 
 ## Guides
 
@@ -98,4 +99,4 @@ All figures use the same rules, set in `gather/timings.py`:
 - **Missing timers:** RAMSES does not write the timers that took (almost) no time, so a timer
   missing from the log of a run counts as 0 s. In a speedup, a timer missing in the hybrid run
   only gives an infinite speedup (the darkest color of the heatmaps).
-- **Full nodes only:** only the configurations that use all cores of the node are compared.
+- **Full nodes only:** only the configurations that use all cores of the node are compared. Except in the [configurations on one node](config_grid.md), which shows all runs.
