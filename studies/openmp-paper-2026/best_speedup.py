@@ -8,7 +8,7 @@ Built from the figure openmp/openmp_speedup.py (openmp_speedup.load and openmp_s
 every panel). The benchmark results of the figure are listed in RESULTS_DIRS; those of another commit
 than MAIN_COMMIT (MeluXina sedov and cosmo) is drawn dashed.
 
-Replaces visu/openmp_best_speedup.py (output omp_best_speedup_total_<clusters>.png).
+Output: omp_best_speedup_total_<clusters>.png (the name of the former visu/openmp_best_speedup.py).
 
 Example (from any folder):
     python studies/openmp-paper-2026/best_speedup.py
@@ -25,7 +25,7 @@ REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 sys.path[:0] = [os.path.join(REPO, 'openmp'), os.path.join(REPO, 'gather')]
 from openmp_speedup import load, best_config, draw_best  # noqa: E402
 from style import (assign_config_markers, add_config_legend, set_nodes_axis,  # noqa: E402
-                   set_log_speedup_ticks, pad_limits, make_room_for_legend, blank_handle, save_figure)
+                   set_log_speedup_ticks, pad_limits, make_room_for_legend, save_figure)
 from results import parse_results_dir, CLUSTER_LABELS  # noqa: E402
 
 # folder holding the benchmark results of the paper
@@ -36,8 +36,9 @@ SETUPS = [('sedov', '1024'), ('cosmo', '1024'), ('galaxy', 'highres')]
 CLUSTERS = ['marenostrum', 'lumi', 'meluxina']
 # benchmark results folder of every (cluster, setup)
 MAIN_COMMIT = 'f5b7b39b'
-RESULTS_DIRS = {(cluster, setup): f'benchmark_openmp_2026-10-14_{MAIN_COMMIT}_{cluster}_{setup}'
-         for cluster in CLUSTERS for setup, reso in SETUPS}
+MAIN_RESULTS = 'benchmark_openmp_2026-10-14_' + MAIN_COMMIT + '_{cluster}_{setup}'
+RESULTS_DIRS = {(cluster, setup): MAIN_RESULTS.format(cluster=cluster, setup=setup)
+                for cluster in CLUSTERS for setup, reso in SETUPS}
 # MeluXina sedov and cosmo were not run with the latest version: older OpenMP version
 RESULTS_DIRS[('meluxina', 'sedov')] = 'benchmark_openmp_2026-05-20_e9846974_meluxina_sedov'
 RESULTS_DIRS[('meluxina', 'cosmo')] = 'benchmark_openmp_2026-05-20_e9846974_meluxina_cosmo'
@@ -57,6 +58,16 @@ DPI = 400
 ''' Name of a setup in the figure; galaxy only has its high resolution, left out '''
 def setup_label(setup, reso):
     return setup if reso=='highres' else f'{setup} {reso}'
+
+
+''' Benchmark results folder of any cluster and setup: that of RESULTS_DIRS, else of MAIN_COMMIT '''
+def results_name(cluster, setup):
+    return RESULTS_DIRS.get((cluster, setup), MAIN_RESULTS.format(cluster=cluster, setup=setup))
+
+
+''' Name of a cluster in the paper figures '''
+def cluster_label(cluster):
+    return PAPER_LABELS.get(cluster, CLUSTER_LABELS.get(cluster, cluster))
 
 
 ''' Whether benchmark results come from an older OpenMP version (drawn dashed) '''
@@ -85,7 +96,7 @@ def load_panels(archive, clusters, timer='total'):
 ''' Legend of the clusters (and of the older version, if any) above the panels '''
 def add_cluster_legend(fig, clusters, older):
     handles = [mlines.Line2D([], [], color=CLUSTER_COLORS[cluster], lw=2,
-                             label=PAPER_LABELS.get(cluster, CLUSTER_LABELS.get(cluster, cluster)))
+                             label=cluster_label(cluster))
                for cluster in clusters]
     if older:
         handles.append(mlines.Line2D([], [], color='black', lw=2, ls='--', label='older hybrid version'))
