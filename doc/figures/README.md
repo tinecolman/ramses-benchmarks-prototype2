@@ -33,7 +33,7 @@ For users running the benchmarks on their cluster, with their setup. Use the ins
 
 | Figure | Script | What it shows |
 |---|---|---|
-| [Inspect runs](inspect_runs.md) | `inspect_runs.py` | The execution time of every repeat, which repeats are kept and which are rejected as outliers. |
+| [Inspect runs](inspect_runs.md) | `validation/inspect_runs.py` | The execution time of every repeat, which repeats are kept and which are rejected as outliers. |
 | [Time per module](timer_breakdown.md) | `timer_breakdown.py` | Percentage of the total time spent in every module of the code, as a function of the number of nodes. |
 
 ## 2. Obtaining scaling plots

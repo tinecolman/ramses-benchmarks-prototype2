@@ -69,7 +69,7 @@ For more info on what this folder contains, see [Results data layout](result_dat
 Make the [inspect runs figures](../figures/inspect_runs.md), for example:
 
 ```bash
-python openmp/inspect_runs.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
+python validation/inspect_runs.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
 ```
 
 These figures visualize the time of every repeat, the repeats rejected as outliers and the number of repeats kept per point. Look for:

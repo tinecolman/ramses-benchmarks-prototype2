@@ -1,6 +1,6 @@
 '''
 All figures of one or more benchmark results folders, each in its own folder <outdir>/<results folder name>/:
-  inspect runs   all            (inspect_runs.py, one figure per resolution, all resolutions)
+  inspect runs   all            (validation/inspect_runs.py, one figure per resolution, all resolutions)
   speedup        best           (openmp_speedup.py, one figure per resolution)
   OpenMP configs (heatmap)      (openmp_configs.py, one figure per resolution)
   strong scaling best           (strong_scaling.py, one figure per resolution)
@@ -19,6 +19,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'validation'))
 import inspect_runs  # noqa: E402
 import openmp_speedup  # noqa: E402
 import openmp_configs  # noqa: E402

@@ -8,7 +8,7 @@ tells you which runs to redo.
 ## How to make it
 
 ```bash
-python openmp/inspect_runs.py <results folder> [options]
+python validation/inspect_runs.py <results folder> [options]
 ```
 
 This writes one figure per resolution of the benchmark results,
@@ -34,12 +34,12 @@ The `plot` function returns the names of the figures it wrote.
 
 Example, resolution 1024 of the benchmark results copied from the cluster:
 ```bash
-python openmp/inspect_runs.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_leonardo_sedov -o figures -r 1024
+python validation/inspect_runs.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_leonardo_sedov -o figures -r 1024
 ```
 ```python
 import sys
 # add folder which contains the script to the sys.path.
-sys.path.insert(0, '/my_codes/ramses-benchmarks-prototype2/openmp')
+sys.path.insert(0, '/my_codes/ramses-benchmarks-prototype2/validation')
 import inspect_runs
 
 archive = '/my_documents/BENCHMARK_ARCHIVE/RAMSES_bench_SPACE-v1.0'

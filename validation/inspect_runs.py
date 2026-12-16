@@ -29,8 +29,8 @@ The benchmark results are given by their folder (benchmark_<branch>_<date>_<comm
 wherever it is. From a report script: inspect_runs.plot(results_dir, ...).
 
 Examples (from any folder):
-    python openmp/inspect_runs.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/inspect_runs.py <results folder> -r 512 1024 -o figures
+    python validation/inspect_runs.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
+    python validation/inspect_runs.py <results folder> -r 512 1024 -o figures
 '''
 
 import os
@@ -42,6 +42,8 @@ import matplotlib.lines as mlines
 
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
+# the figure style is shared with the figures of openmp/
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'openmp'))
 from results import (load_results, resolutions, choose_resolutions, results_title, figure_name,  # noqa: E402
                   add_results_arguments)
 from timings import config_repeats, remove_outliers, is_mpi_only, OUTLIER_FACTOR, MIN_VALID_RUNS, single_timer  # noqa: E402
