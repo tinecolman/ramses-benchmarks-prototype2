@@ -9,6 +9,7 @@ As of 2025, we continuously assess the performance of RAMSES on various supercom
 
 * [Benchmarking](doc/benchmarking/README.md): run benchmarks on a cluster, retrieve and verify the results, add your own setups and clusters.
 * [Analysing benchmark results](doc/figures/README.md): produce figures and tables from the results.
+* [Browsing results](new_results/README.md): performance of the latest release and development versions, per setup and cluster.
 
 ## Quick start
 
@@ -24,25 +25,6 @@ python openmp/strong_scaling.py benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --n
   <img src="doc/figures/images/strong_compare_best_nompi_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.png" width="420" alt="Strong scaling of cosmo 1024 on Leonardo, LUMI and MareNostrum 5, best configuration">
 </p>
 
-## Browsing the latest benchmark results
-
-| Cluster     | sedov        | sedov-amr    | cosmo        | cosmo-amr    | galaxy       |
-| ----------- | :-----------:| :----------: | :----------: | :----------: | :----------: |
-| Meluxina    | [✓][SED-MEL] | [✓][SAM-MEL] | [✓][COS-MEL] | [✓][CAM-MEL] | [✓][GAL-MEL] |
-| Marenostrum | [✓][SED-MAR] | [✓][SAM-MAR] | [][COS-MAR] | [][CAM-MAR] | [][GAL-MAR] |
-
-[SED-MEL]: results/results_sedov_meluxina.md
-[SAM-MEL]: results/results_sedov-amr_meluxina.md
-[COS-MEL]: results/results_cosmo_meluxina.md
-[CAM-MEL]: results/results_cosmo-amr_meluxina.md
-[GAL-MEL]: results/results_galaxy_meluxina.md
-
-[SED-MAR]: results/results_sedov_marenostrum.md
-[SAM-MAR]: results/results_sedov-amr_marenostrum.md
-[COS-MAR]: results/results_cosmo_marenostrum.md
-[CAM-MAR]: results/results_cosmo-amr_marenostrum.md
-[GAL-MAR]: results/results_galaxy_marenostrum.md
-
 ## Repository layout
 
 ```
@@ -56,5 +38,6 @@ openmp/                     one script per figure type (scaling, speedup, timers
 studies/                    figures and tables of papers and reports
 doc/                        documentation
 results/                    results pages of earlier campaigns
+new_results/                results pages, new design (prototype)
 analysis/, visu/            older analysis scripts, being replaced by gather/ and openmp/
 ```
