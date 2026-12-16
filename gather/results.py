@@ -162,7 +162,7 @@ def timer_arguments(args):
 
 
 def add_results_arguments(parser, resolutions=True, default_resolutions=None, several=False,
-                          several_timers=False):
+                          several_timers=False, timers=True):
     if several:
         parser.add_argument('results_dir', nargs='+',
                             help='benchmark results folders: benchmark_<branch>_<date>_<commit>_<cluster>_<setup>')
@@ -174,7 +174,9 @@ def add_results_arguments(parser, resolutions=True, default_resolutions=None, se
         parser.add_argument('-r', '--resolutions', nargs='+', default=None,
                             help=f"resolutions to plot, 'all' for all of the benchmark results (default: {default})")
     parser.add_argument('-o', '--outdir', default='.', help='folder for the figures (default: current folder)')
-    if several_timers:
+    if not timers:
+        pass
+    elif several_timers:
         parser.add_argument('-t', '--timer', nargs='+', default=['total'],
                             help="timers to analyse, e.g. total 'poisson - phi multigrid' 'particles - book keeping'; "
                                  "the module labels of the figures (e.g. 'gravity - multigrid') also work; "

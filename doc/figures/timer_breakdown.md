@@ -20,7 +20,7 @@ Options:
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `--configs` | `mpi` | `mpi`: use only data from MPI-only runs; `best`: use the fastest hybrid configuration per number of nodes. |
+| `--configs` | `best` | `best`: use the fastest configuration per number of nodes, MPI-only included; `mpi`: use only data from MPI-only runs. |
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
 | `-o` | current folder | Folder for the figures. |
 
@@ -33,7 +33,7 @@ timer_breakdown.plot(results_dir, configs='mpi', resos='all', outdir='./')
 
 ## Example: breakdown for the best MPI x OPM config
 
-![Time per module, best hybrid configuration, cosmo 1024 on Leonardo](images/module_share_best_cosmo_1024_leonardo_f5b7b39b.png)
+![Time per module, best configuration, cosmo 1024 on Leonardo](images/module_share_best_cosmo_1024_leonardo_f5b7b39b.png)
 
 Elements in the figure:
 - **Horizontal axis:** number of nodes. **Vertical axis:** % of the total time, stacked to 100%.
@@ -41,7 +41,7 @@ Elements in the figure:
   of the RAMSES log (average over the MPI processes).
 - **Listed timer groups** are the ones pre-defined for a setup (see `SETUP_MODULES` in
 `gather/timings.py`). To make your own groups, see LINK TO TIMER PAGE. All timers not shown separately are grouped under **`other` (grey)**.
-- **MPI x OMP config at the top**: when using `best`, the configuration used on every number of nodes is written above the axes. It is the fastest hybrid configuration in total time.
+- **MPI x OMP config at the top**: when using `best`, the configuration used on every number of nodes is written above the axes. It is the fastest configuration in total time, MPI-only included.
 
 The colors for modules are defined in TODO FILL IN, so a module keeps the same color across all figures (see for example [speedup per module](openmp_configs.md#speedup-per-module) and 
 [gain decomposition](gain_decomposition.md)). By default: blues for hydro, greens for gravity, oranges for

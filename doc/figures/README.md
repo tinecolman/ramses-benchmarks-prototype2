@@ -80,15 +80,6 @@ For users and developers testing the hybrid MPI×OpenMP configurations. Use thes
   setups, versions) in one figure from a Python script, with the loading and drawing functions of
   the figure scripts.
 
-## Options shared by all figures
-
-| Option | Meaning |
-|---|---|
-| `<results folder>` | The benchmark results folder (first argument). |
-| `-r` | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. Default: 1024, or the largest resolution of the benchmark results if they have no 1024; all resolutions for [inspect runs](inspect_runs.md). |
-| `-o` | Folder for the figures (created if needed). Default: the current folder. |
-| `-t` | Timer to analyse instead of the total time, e.g. `-t 'poisson - phi multigrid'` (the name as written in the timer table at the end of the RAMSES log), a module such as `'particles - book keeping'`, or a sum of timers `'label=timer a+timer b'`. Speedup, strong and weak scaling take several timers. See [working with timers](timers.md). |
-
 ## How the times are computed
 
 All figures use the same rules, set in `gather/timings.py`:

@@ -339,10 +339,11 @@ if __name__ == '__main__':
     # the docstring at the top of this file is the description in --help,
     # keeping its line breaks (RawDescriptionHelpFormatter)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    # results_dir, -r/--resolutions, -o/--outdir and -t/--timer, shared by the figures of the benchmark results
-    add_results_arguments(parser)
+    # results_dir, -r/--resolutions and -o/--outdir, shared by the figures of the benchmark results
+    # (no -t/--timer: the memory is that of the whole run)
+    add_results_arguments(parser, timers=False)
     parser.add_argument('--kind', choices=['memory', 'fill'], default='memory',
                         help='memory: memory per node and reduction factor; fill: grids and particles in use')
     args = parser.parse_args()
-    fig_names = plot(args.results_dir, args.kind, args.resolutions, args.outdir, args.timer)
+    fig_names = plot(args.results_dir, args.kind, args.resolutions, args.outdir)
     sys.exit(0 if fig_names else 1)

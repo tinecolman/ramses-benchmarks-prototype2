@@ -3,9 +3,9 @@ Share of the total time spent in every module of the code as a function of the n
 of nodes, as stacked areas, for one set of benchmark results (code version × cluster × setup), one figure per
 resolution.
 
+--configs best : the fastest configuration on every number of nodes, MPI-only included,
+                 written above the figure (default).
 --configs mpi  : the MPI-only runs.
---configs best : the fastest hybrid configuration on every number of nodes, written
-                 above the figure.
 
 The modules shown depend on the setup (SETUP_MODULES), all other timers are summed
 into 'other'. Some timers are summed into one module first (TIMER_GROUPS), and every
@@ -20,11 +20,11 @@ averaged (a timer missing in a repeat, too small to be written, counts as 0). Ru
 log has no timer table are left out.
 
 The benchmark results are given by their folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>),
-wherever it is. From a report script: timer_breakdown.plot(results_dir, configs='best', ...).
+wherever it is. From a report script: timer_breakdown.plot(results_dir, configs='mpi', ...).
 
 Examples (from any folder):
     python openmp/timer_breakdown.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python openmp/timer_breakdown.py <results folder> -r all --configs best -o figures
+    python openmp/timer_breakdown.py <results folder> -r all --configs mpi -o figures
 
 Ported from visu/mpi_module_share.py -l single (data and module definitions from
 visu/openmp_timer_breakdown.py and visu/openmp_module_analysis.py).
@@ -209,7 +209,7 @@ def best_shares(times, excluded_threads=(), min_threads=1):
 
 ''' Draw the stacked shares of the modules in ax, bottom to top in the order of the
     shares, with the given colors. With configs, the configuration is written above
-    the axes at every number of nodes. The x-axis spans all_nodes if given (so that
+    the axes at every number of nodes ('MPI' for MPI-only). The x-axis spans all_nodes if given (so that
     panels of several benchmark results line up), otherwise the numbers of nodes of the data.
     Without data, "no data" is written instead. '''
 def draw(ax, nodes, shares, colors, configs=None, all_nodes=None, config_size=6):
@@ -217,7 +217,7 @@ def draw(ax, nodes, shares, colors, configs=None, all_nodes=None, config_size=6)
         ax.stackplot(nodes, list(shares.values()), colors=[colors[name] for name in shares],
                      edgecolor='white', linewidth=0.5)
         for nnodes, (mpi, omp) in zip(nodes if configs else [], configs or []):
-            ax.text(nnodes, 101, f'{mpi}×{omp}', rotation=90, ha='center', va='bottom',
+            ax.text(nnodes, 101, 'MPI' if omp==0 else f'{mpi}×{omp}', rotation=90, ha='center', va='bottom',
                     fontsize=config_size, clip_on=False)
     else:
         ax.text(0.5, 0.5, 'no data', transform=ax.transAxes, ha='center', va='center', color='grey')
@@ -235,7 +235,7 @@ def draw(ax, nodes, shares, colors, configs=None, all_nodes=None, config_size=6)
     for all of the benchmark results, None for the default one, see results.choose_resolutions),
     written to outdir. configs: 'mpi' or 'best'. Returns the file names.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
-def plot(results_dir, configs='mpi', resos=None, outdir='.', runs=None):
+def plot(results_dir, configs='best', resos=None, outdir='.', runs=None):
     results = load(results_dir, runs)
     if len(results)==0:
         print('[timer breakdown] no data in', results_dir)
@@ -248,11 +248,12 @@ def plot(results_dir, configs='mpi', resos=None, outdir='.', runs=None):
             print(f'[timer breakdown] no data for resolution {reso}, available: {" ".join(results)}')
             continue
         if configs=='best':
-            nodes, shares, best = best_shares(results[reso])
+            # fastest configuration, MPI-only included (min_threads=0), as in the other figures
+            nodes, shares, best = best_shares(results[reso], min_threads=0)
         else:
             (nodes, shares), best = mpi_shares(results[reso]), None
         if len(nodes)==0:
-            print(f'[timer breakdown] no {"hybrid" if configs=="best" else "MPI-only"} runs at resolution {reso}')
+            print(f'[timer breakdown] no {"" if configs=="best" else "MPI-only "}runs at resolution {reso}')
             continue
         with plt.rc_context(STYLE):
             fig, ax = plt.subplots(figsize=(4.2, 3.))
@@ -278,10 +279,10 @@ if __name__ == '__main__':
     # keeping its line breaks (RawDescriptionHelpFormatter)
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     # results_dir, -r/--resolutions and -o/--outdir, shared by the figures of the benchmark results
-    # (-t/--timer is also added, but has no meaning here: all timers are shown)
-    add_results_arguments(parser)
-    parser.add_argument('--configs', choices=['mpi', 'best'], default='mpi',
-                        help='mpi: MPI-only runs; best: fastest hybrid configuration per number of nodes')
+    # (no -t/--timer: all modules are shown)
+    add_results_arguments(parser, timers=False)
+    parser.add_argument('--configs', choices=['mpi', 'best'], default='best',
+                        help='best: fastest configuration per number of nodes, MPI-only included; mpi: MPI-only runs')
     args = parser.parse_args()
     fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir)
     sys.exit(0 if fig_names else 1)
