@@ -13,7 +13,14 @@ login ─> launch ─> retrieve ─> verify ─> analyse
             └──────────────────────┘
 ```
 
-## Before you start
+**Steps**
+1. [Before you start](#1-before-you-start)
+2. [Launch benchmarks](#2-launch-benchmarks)
+3. [Retrieve results](#3-retrieve-results)
+4. [Verify and relaunch](#4-verify-and-relaunch)
+5. [Analyse](#5-analyse)
+
+## 1. Before you start
 
 Login to the cluster and git clone this benchmark package and RAMSES, if not already done so.
 Set the path to the RAMSES source code with:
@@ -26,7 +33,7 @@ It is recommended to add this export line to your `.bashrc`.
 > The launcher will compile the version of RAMSES that is currently checked out in your RAMSES repository, **including uncommitted changes**. Check out the branch or commit you want to benchmark, and clean unwanted changes. Uncommitted changes are recorded with the build, but the results will be assigned to the checked out commit.
 
 
-## Launch benchmarks
+## 2. Launch benchmarks
 
 The benchmark launcher script is run on the login node of the cluster, from this repository:
 
@@ -43,7 +50,7 @@ For more launch options, see [Launch script options](launch_script_details.md#op
 
 This script will compile the code, create run directories, write job scripts and launch the jobs. For more details, see [What the launcher does](launch_script_details.md#what-the-launcher-does).
 
-## Retrieve results
+## 3. Retrieve results
 
 The results can be found on the scratch of the cluster (`$CLUSTER_SCRATCH`, as set in `HPCclusters/<cluster>/cluster_info.sh`). They are gathered in a folder specific to the code version, cluster and setup:
 ```
@@ -57,7 +64,7 @@ rsync -av <cluster>:<scratch>/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov ~/
 
 For more info on what this folder contains, see [Results data layout](result_data_layout.md).
 
-## Verify and relaunch
+## 4. Verify and relaunch
 
 Make the [inspect runs figures](../figures/inspect_runs.md), for example:
 
@@ -83,6 +90,6 @@ Then retrieve the benchmark results again and make the figure again, until every
 repeats.
 
 
-## Analyse
+## 5. Analyse
 
 Once you are happy with the collected data, you can start analysing it. This package includes scripts for reading, processing and visualising the data. For an overview of the types of analysis that can be done, see [Figures](../figures/README.md).
