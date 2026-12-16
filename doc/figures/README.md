@@ -2,7 +2,7 @@
 
 # Analysing benchmark results
 
-This package provide a series of python scripts to analyse and visualise the results of benchmark campaigns. Each script takes one or more benchmark results folders, as written by the benchmark launcher `launch_benchmark_suite.sh` (see [data layout](../benchmarking/result_data_layout.md)).
+This package provides a series of Python scripts to analyse and visualise the results of benchmark campaigns. Each script takes one or more benchmark results folders, as written by the benchmark launcher `launch_benchmark_suite.sh` (see [data layout](../benchmarking/result_data_layout.md)).
 
 Each script can be used directly from the command line:
 
@@ -13,7 +13,7 @@ python openmp/anyscript.py <results folder> [options]
 python openmp/anyscript.py <results folder 1> <results folder 2> [...] [options]
 ```
 
-They can also be called from a python script: 
+They can also be called from a Python script:
 
 ```python
 import anyscript
@@ -22,16 +22,14 @@ anyscript.plot(results_dirs, configs='best', outdir='.', timer='total',
                other_option1=..., other_option2=...)
 ```
 
-
 For each figure, there are also functions to help assemble your own multi-panel figures. For more info, see the [guide for making multi-panel figures](multiplots.md).
 
-By default, the analysis done in a script is based on the total execution time. To study individual timers, see the [guide for working with timers](timers.md)
-
+By default, the analysis done in a script is based on the total execution time. To study individual timers, see the [guide for working with timers](timers.md).
 
 The list below groups figures by typical purpose. Each figure page provides more details and concrete examples.
 
 ## 1. Inspecting benchmark campaigns
-For users running the benchmarks on their cluster, with their setup. Use the inspect script to verify the quality of the data and to check which runs need relaunching. Use the timers breakdown script to identify which ramses modules are being benchmarked.
+For users running the benchmarks on their cluster, with their setup. Use the inspect script to verify the quality of the data and to check which runs need relaunching. Use the timers breakdown script to identify which RAMSES modules are being benchmarked.
 
 | Figure | Script | What it shows |
 |---|---|---|
@@ -39,21 +37,21 @@ For users running the benchmarks on their cluster, with their setup. Use the ins
 | [Time per module](timer_breakdown.md) | `timer_breakdown.py` | Percentage of the total time spent in every module of the code, as a function of the number of nodes. |
 
 ## 2. Obtaining scaling plots
-For making scaling figures from new or archived benchmark data. Can also be used to compare different benchmarks (e.g. different commits, clusters, setups,...). 
+For making scaling figures from new or archived benchmark data. Can also be used to compare different benchmarks (e.g. different commits, clusters, setups, ...).
 Use these to verify what problem size to run on how many nodes for your production runs.
 
 | Figure | Script | What it shows |
 |---|---|---|
 | [Execution time](execution_time.md) | `execution_time.py` | Time of a fixed problem as a function of the number of nodes. |
-| [Strong scaling](strong_scaling.md) | `strong_scaling.py` | Speedup of a fixed problem with the number of nodes, compared with ideal scaling, with the parallel efficiency. | 
-| [Weak scaling](weak_scaling.md) | `weak_scaling.py` | Efficiency when resolution and number of nodes grow together (2× resolution on 8× nodes), from 1 node. Also compares several benchmark results folders (commits, clusters). | 
+| [Strong scaling](strong_scaling.md) | `strong_scaling.py` | Speedup of a fixed problem with the number of nodes, compared with ideal scaling, with the parallel efficiency. |
+| [Weak scaling](weak_scaling.md) | `weak_scaling.py` | Efficiency when resolution and number of nodes grow together (2× resolution on 8× nodes), from 1 node. Also compares several benchmark results folders (commits, clusters). |
 | [Combined scaling](scaling_combo.md) | `scaling_combo.py` | Performance 1/t of all resolutions, with all strong and weak scaling series, in one plot. Gives an overview of what resolutions were benchmarked. |
 
 ## 3. Memory usage
 
 | Figure | Script | What it shows |
 |---|---|---|
-| [Memory](memory.md) | `openmp/memory.py` | Memory per node and reduction with respect to MPI-only; grids and particles in use.  Whether a problem fits in memory, and how much OpenMP saves. |
+| [Memory](memory.md) | `memory.py` | Memory per node and reduction with respect to MPI-only; grids and particles in use. Whether a problem fits in memory, and how much OpenMP saves. |
 
 ## 4. Verifying the performance of a code change
 
@@ -61,21 +59,18 @@ For code developers and maintainers that need to check whether the code got fast
 
 | Figure | Script | What it shows |
 |---|---|---|
-| [Version speedup](version_speedup.md) | `version_speedup.py` | Speedup of the code with respect to a reference version, as a function of the number of nodes.  |
+| [Version speedup](version_speedup.md) | `version_speedup.py` | Speedup of the code with respect to a reference version, as a function of the number of nodes. |
 | [Version evolution](version_evolution.md) | `version_evolution.py` | Execution time and speedup over several code versions, one line per number of nodes. |
 
 ## 5. Testing OpenMP
 
 For users and developers testing the hybrid MPI×OpenMP configurations. Use these to see how much OpenMP improves performance and memory, and to choose the number of threads. The [scaling figures](#2-obtaining-scaling-plots) can also be used to compare scaling for different OpenMP configurations.
 
-
 | Figure | Script | What it shows |
 |---|---|---|
 | [OpenMP speedup](openmp_speedup.md) | `openmp_speedup.py` | Speedup of the hybrid MPI×OMP configurations with respect to MPI-only using the same number of cores, as a function of the number of nodes. |
 | [OpenMP configurations](openmp_configs.md) | `openmp_configs.py` | The speedup/slowdown of every tested number of threads, shown as a heatmap, marking the best OpenMP configurations on each number of nodes. Use this as a guide to choosing the number of threads to use. |
-| [Gain decomposition](gain_decomposition.md) | `openmp/gain_decomposition.py` | Time saved by every module in the fastest hybrid configuration, adding up to the net gain. | Explaining the speedup of the best configuration. |
-
-
+| [Gain decomposition](gain_decomposition.md) | `gain_decomposition.py` | Time saved by every module in the fastest hybrid configuration, adding up to the net gain. Explains the speedup of the best configuration. |
 
 ## Guides
 
@@ -84,19 +79,6 @@ For users and developers testing the hybrid MPI×OpenMP configurations. Use thes
 - [Making multi-panel figures](multiplots.md): combine the panels of several figures (clusters,
   setups, versions) in one figure from a Python script, with the loading and drawing functions of
   the figure scripts.
-
-## All figures of the benchmark results at once
-
-```bash
-python openmp/all_figures.py <results folder> [<results folder> ...] -o figures
-```
-
-makes the default set for every benchmark results folder given, in `figures/<results folder name>/`: inspect runs (all
-resolutions), speedup `best`, heatmap, strong scaling `best` and weak scaling `best`. For benchmark
-results without OpenMP runs, it makes inspect runs, strong scaling `best` (which then shows
-MPI-only) and the `mpi` version of weak scaling. The
-logs are read once per benchmark results folder. The other versions (`--configs all`, combined scaling) are made by
-running the scripts directly.
 
 ## Options shared by all figures
 
