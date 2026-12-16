@@ -110,14 +110,14 @@ The configurations with a single thread are also left out, except in the bottom 
 per module on the clusters of `SINGLE_THREAD_CLUSTERS`. Whether these lists should be unified is an
 open question (see the To do list of the migration).
 
-## Not ported yet
+## Not ported
 
-These figures of the former `visu/` scripts have no script here yet. None of them is in the current
-draft:
-- the effect of MPI processes spanning several NUMA domains (`visu/omp_numa_effect.py`);
-- the module analysis of one setup on MareNostrum 5 (`visu/openmp_module_analysis.py`);
-- the variants of the total speedup grid with the values written in the cells and `--relative`
-  (`visu/omp_total_ratio_grid.py`).
+These figures of the former `visu/` scripts were not ported and their scripts have been removed.
+None of them is in the current draft:
+- the effect of MPI processes spanning several NUMA domains: the time per module of 7×16 versus
+  8×14 on MareNostrum 5 and of 4×32 versus 8×16 on LUMI;
+- the variants of the total speedup grid with the values written in the cells, and with the extra
+  time with respect to the fastest configuration (`--relative`).
 
 The figures per setup and cluster are made by the scripts of `analysis/`, see
 [Analysing benchmark results](../../doc/analysis/README.md).
