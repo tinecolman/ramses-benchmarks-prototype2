@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Figures](README.md) › Weak scaling
+
 # Analysis: weak scaling
 
 This figure answers the question: *does the time stay the same when the problem and the number of

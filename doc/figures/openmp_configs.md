@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Figures](README.md) › OpenMP speedup heatmap
+
 # Analysis: OpenMP speedup heatmap
 
 This figure shows the speedup (or slowdown) of every hybrid MPI×OMP configuration with respect to MPI-only, for

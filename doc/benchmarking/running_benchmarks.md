@@ -1,3 +1,5 @@
+[Documentation](../README.md) › Running benchmarks
+
 # Running benchmarks
 
 This page is a quick start on how to run your own benchmarks. We will assume your simulation setup is already defined in the `setups` folder and the cluster you are running on is listed in the `HPCclusters` folder. If this is not the case, consult the pages [Adding a setup](adding_a_setup.md) or [Adding a cluster](adding_a_cluster.md).

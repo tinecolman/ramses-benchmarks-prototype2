@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Figures](README.md) › Combined strong and weak scaling
+
 # Analysis: combined strong and weak scaling
 
 This figure shows all resolutions of one benchmark results folder in one plot, with both the strong

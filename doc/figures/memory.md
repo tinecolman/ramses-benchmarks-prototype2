@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Figures](README.md) › Memory footprint
+
 # Analysis: memory footprint
 
 This figure shows how much memory the runs use, and how much OpenMP saves. With fewer MPI

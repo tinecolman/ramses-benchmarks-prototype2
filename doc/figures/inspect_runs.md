@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Figures](README.md) › Inspect runs
+
 # Analysis `inspect_runs`: checking benchmark run times and repeats
 
 This figure shows the raw data of the benchmark results: the execution time of every repeat, which repeats are kept and which are rejected as outliers, and how many repeats are left for every point. This is the first figure to look at after a campaign, before trusting the averages in the other figures. It also

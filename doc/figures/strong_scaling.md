@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Figures](README.md) › Strong scaling
+
 # Analysis: strong scaling
 
 This figure answers the question: *how much faster does a run of fixed size get when more nodes are

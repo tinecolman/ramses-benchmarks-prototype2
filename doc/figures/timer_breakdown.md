@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Figures](README.md) › Time per module
+
 # Analysis: time per module
 
 This figure how the total execution time is divided among the different modules of the code (hydro solver, gravity, particles, AMR, ...), as a function of the number of nodes. It

@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Figures](README.md) › Execution time
+
 # Analysis: execution time
 
 This figure shows the execution time as a function of the number of nodes (similarly to [inspect runs]).

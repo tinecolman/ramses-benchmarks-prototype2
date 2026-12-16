@@ -1,3 +1,5 @@
+[Documentation](../README.md) › Adding a new compute cluster
+
 # Adding a new compute cluster
 
 Each cluster is defined by a folder in `HPCclusters/`. The folder name is the name used with

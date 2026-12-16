@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Figures](README.md) › Speedup from one code version to another
+
 # Analysis: speedup from one code version to another
 
 This figure answers the question: *how much faster is a new version of the code, on the same cluster and setup?* For every number of nodes, it compares the times of one or

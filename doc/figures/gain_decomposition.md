@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Figures](README.md) › Gain decomposition
+
 # Analysis: gain decomposition
 
 This figure explains the [speedup](openmp_speedup.md) of the fastest hybrid configuration: it splits the

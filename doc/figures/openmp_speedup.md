@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Figures](README.md) › Speedup with respect to MPI-only
+
 # Analysis: speedup with respect to MPI-only
 
 This figure answers the question: *how much faster is the code with OpenMP than with MPI only,

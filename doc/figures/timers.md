@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Figures](README.md) › Working with timers
+
 # Working with timers
 
 By default, the figures use the total time of the runs. With `-t`, they use the time of one part

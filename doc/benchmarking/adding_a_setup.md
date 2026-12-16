@@ -1,3 +1,5 @@
+[Documentation](../README.md) › Adding a new benchmark setup
+
 # Adding a new benchmark setup
 
 Each benchmark setup is defined by a folder in `setups/`. The folder name is the name used with

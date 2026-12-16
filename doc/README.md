@@ -1,3 +1,5 @@
+[RAMSES benchmarks](../README.md) › Documentation
+
 # Documentation
 
 New documentation of the RAMSES benchmark package, replacing `doc/` once reviewed.

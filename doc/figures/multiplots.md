@@ -1,3 +1,5 @@
+[Documentation](../README.md) › [Figures](README.md) › Making multi-panel figures
+
 # Making multi-panel figures
 
 Each figure script makes one figure from one benchmark results folder (or a few). To combine
