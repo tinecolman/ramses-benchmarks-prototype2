@@ -22,5 +22,5 @@ Adding your own:
 
 * [Launch script details](launch_script_details.md): all launcher options, MPI and OpenMP configurations, and what the launcher does step by step
 * [Results data layout](result_data_layout.md): what is in a benchmark results folder
-* [Validating benchmark results](../validation/README.md): check if runs crashed, were not abnormally slow, had probably bound processes/threads and produced the correct physics results.
+* [Validating benchmark results](validation.md): check if runs crashed, were not abnormally slow, had probably bound processes/threads and produced the correct physics results.
 

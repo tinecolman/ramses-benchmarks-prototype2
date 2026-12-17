@@ -70,7 +70,7 @@ A script helps you check the results:
 python validation/validate.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
 ```
 It will print a report with whether some runs had abnormalities or crashed, as well as the binding and the physical results.
-For more info on how to read this report, see [Validating benchmark results](../validation/README.md)
+For more info on how to read this report, see [Validating benchmark results](validation.md)
 
 The script also makes the [inspect runs figures](../analysis/inspect_runs.md).
 These figures visualize the time of every repeat, the repeats rejected as outliers and the number of repeats kept per point. Look for:

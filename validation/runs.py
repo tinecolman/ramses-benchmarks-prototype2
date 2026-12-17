@@ -95,9 +95,12 @@ def is_completed(run):
 
 
 ''' Short label of the configuration of a run: nodes and MPI processes × OpenMP threads per node,
-    e.g. '4n 14x8' '''
+    e.g. '4n 14x8'; '4n 112 MPI-only' without OpenMP (to tell it from the hybrid build on one
+    thread, '4n 112x1') '''
 def config_label(run):
-    return f"{run['nodes']}n {run['mpi_procs_per_node']}x{max(run['omp_threads'], 1)}"
+    if run['omp_threads']==0:
+        return f"{run['nodes']}n {run['mpi_procs_per_node']} MPI-only"
+    return f"{run['nodes']}n {run['mpi_procs_per_node']}x{run['omp_threads']}"
 
 
 ''' Key to sort runs by resolution, nodes, then from MPI-only to the most threads '''
