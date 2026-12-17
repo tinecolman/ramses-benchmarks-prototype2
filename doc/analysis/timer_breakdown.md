@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Analysing benchmark results](README.md) › Time per module
+[Home](../../README.md) › [Analysing benchmark results](README.md) › Time per module
 
 # Analysis: time per module
 

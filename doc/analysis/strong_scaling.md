@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Analysing benchmark results](README.md) › Strong scaling
+[Home](../../README.md) › [Analysing benchmark results](README.md) › Strong scaling
 
 # Analysis: strong scaling
 

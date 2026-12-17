@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Benchmarking](README.md) › Benchmark setups
+[Home](../../README.md) › [Benchmarking](README.md) › Benchmark setups
 
 # Benchmark setups
 

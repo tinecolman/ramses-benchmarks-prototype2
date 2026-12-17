@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Analysing benchmark results](README.md) › OpenMP speedup heatmap
+[Home](../../README.md) › [Analysing benchmark results](README.md) › OpenMP speedup heatmap
 
 # Analysis: OpenMP speedup heatmap
 

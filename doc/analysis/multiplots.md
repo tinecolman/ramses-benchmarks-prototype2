@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Analysing benchmark results](README.md) › Making multi-panel figures
+[Home](../../README.md) › [Analysing benchmark results](README.md) › Making multi-panel figures
 
 # Making multi-panel figures
 

@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Analysing benchmark results](README.md) › Configurations on one node
+[Home](../../README.md) › [Analysing benchmark results](README.md) › Configurations on one node
 
 # Analysis: configurations on one node
 

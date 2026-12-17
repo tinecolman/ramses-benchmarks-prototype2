@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Analysing benchmark results](README.md) › Grids and particles in use
+[Home](../../README.md) › [Analysing benchmark results](README.md) › Grids and particles in use
 
 # Analysis: grids and particles in use
 

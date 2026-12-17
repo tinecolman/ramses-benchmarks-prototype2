@@ -1,4 +1,4 @@
-[Documentation](../README.md) › [Analysing benchmark results](README.md) › Memory footprint
+[Home](../../README.md) › [Analysing benchmark results](README.md) › Memory footprint
 
 # Analysis: memory footprint
 
