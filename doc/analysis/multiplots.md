@@ -71,7 +71,8 @@ The main functions of every figure script. Their docstrings in the scripts give 
 | `version_evolution` | `strong_scaling.load` per version | `evolution_lines(data, select, reso, config, show_mpi)`, then `draw(ax, ax_s, lines, config, colors, markers)` and `finish_axes(ax, ax_s, labels, times, speedups, ylabel)` |
 | `timer_breakdown` | `load(results_dir, runs)`: `{reso: config_module_times}` | `mpi_shares(times)` or `best_shares(times)`, then `draw(ax, nodes, shares, colors, configs, all_nodes)` |
 | `gain_decomposition` | `load(results_dir, runs, excluded_threads, timers)`: `{reso: (nodes, configs, net, gains)}` | `draw(ax, nodes, configs, net, gains, colors, markers, all_nodes)`, then `set_gain_axes` with the range of all panels |
-| `memory` | `load(results_dir, timer, runs)`: `{reso: {'memory', 'fill', 'mesh'}}` | `draw_memory_panels(axes, memory, colors, labels)`: two panels |
+| `memory` | `load(results_dir, timer, runs)`: `{reso: {'memory', 'times'}}` | `draw(ax, value_curves(memory, times, config), colors, markers)`, with `memory_styles` for the colors and markers |
+| `grids_in_use` | `load(results_dir, timer, runs)`: `{reso: {'fill', 'mesh', 'times'}}` | `draw_panels(axes, results, particles, reso, config, colors, markers)`: two panels |
 
 Shared helpers in `analysis/style.py`: `results_styles` (markers of the configurations),
 `add_config_legend`, `plot_config_markers`, `set_nodes_axis` (log₂ axis of the number of nodes),

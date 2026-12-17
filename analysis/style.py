@@ -55,14 +55,15 @@ LINE_MARKERS = ['x', '+', '1', '2', '3', '4', '|', '_']
 
 ''' Color of every hybrid configuration of the given lists, from the number of
     threads (THREADS_CMAP, evenly spaced in the order of the numbers of threads):
-    {config: color} '''
-def config_colors(arr_configs):
-    cmap = plt.get_cmap(THREADS_CMAP)
+    {config: color}. cmap and cmap_range: another colormap and the part of it used (e.g. the
+    memory figures, in other colors than the times). '''
+def config_colors(arr_configs, cmap=THREADS_CMAP, cmap_range=THREADS_CMAP_RANGE):
+    cmap = plt.get_cmap(cmap)
     configs = {config for configs in arr_configs for config in configs if config[1]>0}
     # evenly spaced colors in the order of the number of threads, so that close numbers
     # of threads (e.g. 7 and 8) still get distinct colors
     threads = sorted({config[1] for config in configs})
-    low, high = THREADS_CMAP_RANGE
+    low, high = cmap_range
     position = {nthr: low + (high-low)*i/max(len(threads)-1, 1) for i, nthr in enumerate(threads)}
     return {config: cmap(position[config[1]]) for config in configs}
 
