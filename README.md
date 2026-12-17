@@ -1,23 +1,26 @@
 # RAMSES benchmarks
 
-As of 2025, we continuously assess the performance of RAMSES on various supercomputers for a selection of typical setups. The scripts to do so have been developed in the context of the SPACE CoE project and are stored in this repository. The goal of these script is to make benchmarking RAMSES easy:
+With this package, we continuously assess the performance of RAMSES on various supercomputers for a selection of typical setups.
+These scripts make benchmarking RAMSES easy:
 * for users, that need scaling plots for proposals,
 * for developers, that need to verify performance,
 * for maintainers, to verify code quality of pull requests.
 
+This package has been developed in the context of the [SPACE CoE project](https://www.space-coe.eu/).
+
 ## Documentation
 
-* [Benchmarking](doc/benchmarking/README.md): run benchmarks on a cluster, retrieve and verify the results, add your own setups and clusters.
+* [Benchmarking](doc/benchmarking/README.md): run any benchmark setup on a any cluster.
 * [Analysing benchmark results](doc/analysis/README.md): produce figures and tables from the results.
-* [Browsing results](new_results/README.md): performance of the latest release and development versions, per setup and cluster.
+* [Browsing results](new_results/README.md): performance database of the latest release and development versions.
 
 ## Quick start
 
-On the login node of the cluster, with `RAMSES_SOURCE_DIR` pointing to your RAMSES repository, launch the Sedov setup at resolution 1024 on 1 to 8 nodes on LUMI, with 3 repeats:
+On the login node of the cluster, execute the benchmark launcher, for example the Sedov setup at resolution 1024 on 1 to 8 nodes on LUMI, with 3 repeats:
 ```bash
 ./launch_benchmark_suite.sh -c lumi -b sedov -r 1024 -n "1 2 4 8" -i 3
 ```
-Once the runs are done, copy the results folder to your computer and make figures from it. For example, the strong scaling of the cosmo setup on three clusters, with the fastest MPI×OpenMP configuration on every number of nodes:
+Once the runs are done, copy the results folder to your computer and to make figures. For example, the strong scaling comparing three clusters, with the fastest MPI×OpenMP configuration on every number of nodes:
 ```bash
 python analysis/strong_scaling.py benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi
 ```
@@ -28,17 +31,15 @@ python analysis/strong_scaling.py benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo -
 ## Repository layout
 
 ```
-launch_benchmark_suite.sh   benchmark launcher, run on the cluster
-launch_tools/               functions used by the launcher (builds, jobs, memory, ngridmax)
-setups/                     benchmark setups: namelists, compile flags, scaling configuration
+launch_benchmark_suite.sh   benchmark launcher (bash)
+setups/                     predefined setups
 setups-mini-ramses/         setups for mini-ramses
-HPCclusters/                cluster presets: modules, job script template, OpenMP settings
-gather/                     reading the results: log files, timers, results folders
-validation/                 checks of the results: run times, completion, physics, binding, slow runs
-analysis/                   one script per figure type (scaling, speedup, timers, memory, ...)
-studies/                    figures and tables of papers and reports
+HPCclusters/                   predefined clusters
+validation/                 checks of the results
+analysis/                   scripts for making figures and tables
 doc/                        documentation
-results/                    results pages of earlier campaigns
-new_results/                results pages, new design (prototype)
-visu/                       older analysis scripts, being replaced by gather/ and analysis/
+results/                    results pages
+launch_tools/               helper functions for the launcher
+gather/                     parser for the results
+studies/                    figures and tables of papers and reports
 ```
