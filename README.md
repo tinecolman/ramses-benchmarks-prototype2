@@ -1,6 +1,6 @@
 # RAMSES benchmarks
 
-With this package, we continuously assess the performance of RAMSES on various supercomputers for a selection of typical setups.
+With this package, we continuously assess the performance of [RAMSES](https://github.com/ramses-organisation/ramses) on various supercomputers for a selection of typical setups.
 These scripts make benchmarking RAMSES easy:
 * for users, that need scaling plots for proposals,
 * for developers, that need to verify performance,
