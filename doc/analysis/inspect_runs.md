@@ -82,7 +82,7 @@ Normally the spread between repeats is small (2-5%).
 Outliers can occur for various reasons. A single outlier is usually not a big issue and can simply be a system hiccup. Try relaunching the offending run. Ideally, you should be able to reproduce the execution time at least twice. The figure warns when there are fewer than two repeats whose time is within 15% of the fastest (red labels, e.g. 1/3). In that case, the value of a data point would rest on a single run. Relaunch runs that need more repeats
 (see [Verify and relaunch](../benchmarking/running_benchmarks.md#4-verify-and-relaunch)).
 
-If there are many outliers or the spread between points is often larger than 5%, you should check the following in the RAMSES logs. [check_slow_runs](check_slow_runs.md) does these checks for you.
+If there are many outliers or the spread between points is often larger than 5%, you should check the following in the RAMSES logs. [check_slow_runs](../validation/README.md#checking-slow-runs) does these checks for you.
 
 - Check whether slow runs have a node in common (see list at the top of the log files). This could indicate a **bad node** on the cluster.
 

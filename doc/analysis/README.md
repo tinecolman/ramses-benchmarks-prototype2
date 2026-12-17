@@ -38,9 +38,6 @@ For users running the benchmarks on their cluster, with their setup. Use the ins
 | Figure | Script | What it shows |
 |---|---|---|
 | [Inspect runs](inspect_runs.md) | `validation/inspect_runs.py` | The execution time of every repeat, which repeats are kept and which are rejected as outliers. |
-| [Checking the physics](check_physics.md) | `validation/check_physics.py` | Text report: the configurations whose physical diagnostics differ from the MPI-only run. |
-| [Checking the binding](check_binding.md) | `validation/check_binding.py` | Text report: MPI processes or OpenMP threads not bound to their own cores. |
-| [Checking slow runs](check_slow_runs.md) | `validation/check_slow_runs.py` | Text report: slow repeats classified (stall, imbalance, uniform), and the suspect bad nodes. |
 | [Time per module](timer_breakdown.md) | `analysis/timer_breakdown.py` | Percentage of the total time spent in every module of the code, as a function of the number of nodes. |
 
 ## 2. Obtaining scaling plots

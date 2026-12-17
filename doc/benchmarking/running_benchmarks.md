@@ -2,7 +2,7 @@
 
 # Running benchmarks
 
-This page is a quick start on how to run your own benchmarks. We will assume your simulation setup is already defined in the `setups` folder (see the [list of setups](setups.md)) and the cluster you are running on is listed in the `HPCclusters` folder (see the [list of clusters](clusters.md)). If this is not the case, consult the pages [Adding a setup](adding_a_setup.md) or [Adding a cluster](adding_a_cluster.md).
+This page is a guide on how to run your own benchmarks. We will assume your simulation setup is already defined in the `setups` folder (see the [list of setups](setups.md)) and the cluster you are running on is listed in the `HPCclusters` folder (see the [list of clusters](clusters.md)). If this is not the case, consult the pages [Adding a setup](adding_a_setup.md) or [Adding a cluster](adding_a_cluster.md).
 
 The process goes as follows
 
@@ -13,7 +13,6 @@ login ─> launch ─> retrieve ─> verify ─> analyse
             └──────────────────────┘
 ```
 
-**Steps**
 1. [Before you start](#1-before-you-start)
 2. [Launch benchmarks](#2-launch-benchmarks)
 3. [Retrieve results](#3-retrieve-results)
@@ -31,7 +30,7 @@ It is recommended to add this export line to your `.bashrc`.
 
 > [!WARNING]
 > The launcher will compile the version of RAMSES that is currently checked out in your RAMSES repository, **including uncommitted changes**. Check out the branch or commit you want to benchmark, and clean unwanted changes. Uncommitted changes are recorded with the build, but the results will be assigned to the checked out commit.
-
+> This allows benchmarking of old versions on new systems.
 
 ## 2. Launch benchmarks
 
@@ -59,50 +58,27 @@ benchmark_<branch>_<commit date>_<commit_hash>_<cluster>_<setup>/
 
 Retrieve the results by copying the whole folder, keeping its name, for example:
 ```bash
-rsync -av <cluster>:<scratch>/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov ~/archive/
+rsync -av lumi:<scratch>/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov ~/archive/
 ```
 
 For more info on what this folder contains, see [Results data layout](result_data_layout.md).
 
 ## 4. Verify and relaunch
 
-Make the [inspect runs figures](../analysis/inspect_runs.md), for example:
-
+A script helps you check the results:
 ```bash
-python validation/inspect_runs.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
+python validation/validate.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
 ```
+It will print a report with whether some runs had abnormalities or crashed, as well as the binding and the physical results.
+For more info on how to read this report, see [Validating benchmark results](../validation/README.md)
 
+The script also makes the [inspect runs figures](../analysis/inspect_runs.md).
 These figures visualize the time of every repeat, the repeats rejected as outliers and the number of repeats kept per point. Look for:
 
 - **Red numbers** (fewer than 2 repeats kept): these indicate data points that rests on a single run. Relaunch this configuration to verify outliers.
-- **Missing points:** these indicate configurations that crashed or did not finish. To list the uncompleted runs and the reason (e.g. time limit, ngridmax,...), use the script
-  ```bash
-  python validation/check_completion.py <result folder>
-  ```
-  This will check the end of the log and the `slurm_*.err` file. Fix the issues before relaunching.
-- **Many rejected repeats or large scatter**: this may hint at bad nodes or network issues. Investigate using the guidelines in [inspect runs](../analysis/inspect_runs.md#how-to-deal-with-outliers). [check_slow_runs](../analysis/check_slow_runs.md) classifies the slow repeats and lists the suspect nodes:
-  ```bash
-  python validation/check_slow_runs.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-  ```
-- **Unexpected slowdown with OpenMP**: Threads or processes may not be properly bound to physical cores. Use the [check_binding](../analysis/check_binding.md) also tells you whether processes or threads shared cores:
-  ```bash
-  python validation/check_binding.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-  ```
+- **Missing points:** these indicate configurations that crashed or did not finish. Check the validation report, or the end of the log and the `slurm_*.err` file before relaunching.
+- **Many rejected repeats or large scatter**: this may hint at bad nodes or network issues. Investigate using the guidelines in [inspect runs](../analysis/inspect_runs.md#how-to-deal-with-outliers).
 
-The times only make sense if every run computed the same simulation. It is advised to check that the logs report the same physical results whatever the number of nodes, MPI processes and OpenMP threads, with [check_physics](../analysis/check_physics.md). This matters most after a change in the code or the setup:
-
-```bash
-python validation/check_physics.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-```
-
-Configurations reported as **DIFFER** computed another simulation than the MPI-only run: do not use their times.
-
-All these checks, including the inspect runs figures, can also be run at once, each in its own section of the output, with problems in red:
-
-```bash
-python validation/validate.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov -o figures
-```
-The figures are written to the folder given with `-o` (default: the current folder); `--no-figures` skips them.
 
 To **relaunch**, run the launcher again for the same version, with only the missing
 configurations. The new repeats go to the same run folders, next to the existing ones, and the
@@ -112,8 +88,7 @@ builds are reused. For example, two more repeats of 16×8 on 64 and 128 nodes:
 ./launch_benchmark_suite.sh -c lumi -b sedov -r 1024 -n "64 128" -m 8 -i 2
 ```
 
-Then retrieve the benchmark results again and make the figure again, until every point has at least 2 kept
-repeats.
+Then retrieve the benchmark results again and validate again, until every point has at least 2 kept repeats.
 
 
 ## 5. Analyse
