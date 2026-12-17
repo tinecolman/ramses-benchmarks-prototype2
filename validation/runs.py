@@ -78,9 +78,20 @@ def mask_cores(mask):
     return [core for core in range(mask.bit_length()) if mask >> core & 1]
 
 
-''' True if the run reached its end: RAMSES writes 'Run completed' at the end of the log '''
+# line of the total time in the timer table at the end of the log, e.g. '   2.106   100.0    TOTAL'
+TOTAL = re.compile(r'^\s+(\S+)\s+100\.0\s+TOTAL', re.M)
+
+
+''' True if the log has the timer table with the total time (TOTAL line), which RAMSES writes
+    after 'Run completed' '''
+def has_total(run):
+    return TOTAL.search(run['text']) is not None
+
+
+''' True if the run reached its end and can be used for benchmarking: RAMSES writes 'Run
+    completed' and the timer table with the total time (TOTAL line) at the end of the log '''
 def is_completed(run):
-    return 'Run completed' in run['text']
+    return 'Run completed' in run['text'] and has_total(run)
 
 
 ''' Short label of the configuration of a run: nodes and MPI processes × OpenMP threads per node,

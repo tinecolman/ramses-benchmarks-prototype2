@@ -35,7 +35,7 @@ import statistics
 from collections import Counter, defaultdict
 
 from colors import red, green, yellow, cyan, bold
-from runs import load_runs, is_completed, read_mpi_masks, results_setup
+from runs import load_runs, is_completed, read_mpi_masks, results_setup, TOTAL
 
 
 # slower than the fastest repeat of the configuration by more than this factor: a slow run
@@ -54,7 +54,6 @@ MAX_SUSPECTS = 10
 # timer without communication per setup, in which a slow node shows as one slow process
 COMPUTE_TIMER = {'sedov': 'hydro - godunov', 'cosmo': 'particles - move', 'galaxy': 'hydro - godunov'}
 
-TOTAL = re.compile(r'^\s+(\S+)\s+100\.0\s+TOTAL', re.M)
 STEP_TIME = re.compile(r'Time elapsed since last coarse step:\s*(\S+)')
 NODE_LIST = re.compile(r'Node list: (\S+)')
 START = re.compile(r'run_(\S+?)_\d+\.log$')

@@ -1,6 +1,7 @@
 '''
 List the runs of one benchmark results folder that did not complete, i.e. without 'Run completed'
-at the end of their log, with why they stopped: the last line of the log (often a RAMSES
+and the timer table with the total time (TOTAL line) at the end of their log: without the total
+time, a run cannot be used for benchmarking. For each, why it stopped: the last line of the log (often a RAMSES
 message such as 'Increase ngridmax' or a missing initial conditions file) and the first error
 line of the slurm error file (e.g. a job cancelled at its time limit, an MPI abort).
 
@@ -23,7 +24,11 @@ ERROR_LINE = re.compile(r'error|CANCELLED|killed|Abort|Terminated|TIME LIMIT', r
     such as 'Increase ngridmax') and the first error line of its slurm error file '''
 def failure_reason(run):
     log_lines = [line.strip() for line in run['text'].splitlines() if line.strip()]
-    reason = f"log ends with '{log_lines[-1][:80] if log_lines else ''}'"
+    if 'Run completed' in run['text']:
+        # RAMSES finished, but stopped (or was stopped) before writing the timer table
+        reason = f"'Run completed' but no TOTAL line, log ends with '{log_lines[-1][:80]}'"
+    else:
+        reason = f"log ends with '{log_lines[-1][:80] if log_lines else ''}'"
     if run['err'] is not None:
         with open(run['err']) as f:
             # the spank plugin warnings of some clusters (Leonardo) are not about the run
