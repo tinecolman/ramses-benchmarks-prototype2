@@ -28,6 +28,9 @@
 #       (otherwise taken from environment variable RAMSES_SOURCE_DIR or MINI_RAMSES_SOURCE_DIR)
 #       The version used is the one currently checked out by git.
 #       ./launch_benchmark_suite.sh -s $HOME/my_ramses
+#   -h: print this help
+#
+# Documentation: doc/benchmarking/launch_script_details.md
 #
 #######################################################################
 
@@ -61,8 +64,13 @@ ITERS=1
 USE_MINIRAMSES=false
 SOURCE_DIR_OPTION=""
 
+# Usage and options: the comment at the top of this script
+usage () {
+   sed -n '/^# Usage:/,/^####/p' "$0" | sed '/^####/d; s/^# \{0,1\}//'
+}
+
 # Parse options
-while getopts "c:a:b:n:r:p:m:i:vs:" OPTION; do
+while getopts "c:a:b:n:r:p:m:i:vs:h" OPTION; do
    case $OPTION in
       c) CLUSTER=$OPTARG ;;
       a) CLUSTER_ACCOUNT=$OPTARG ;;
@@ -74,8 +82,17 @@ while getopts "c:a:b:n:r:p:m:i:vs:" OPTION; do
       i) ITERS=$OPTARG ;;
       v) USE_MINIRAMSES=true ;;
       s) SOURCE_DIR_OPTION=$OPTARG ;;
+      h) usage; exit 0 ;;
+      *) echo "Run $0 -h for the options" >&2; exit 1 ;;
    esac
 done
+# arguments left over, e.g. from a list without quotes: -n 1 2 4 instead of -n "1 2 4"
+shift $((OPTIND-1))
+if [[ $# -gt 0 ]]; then
+   echo "ERROR: unexpected arguments: $*" >&2
+   echo "       Give lists of values in quotes, e.g. -n \"1 2 4\"" >&2
+   exit 1
+fi
 
 # Validate input
 if [[ -z "$CLUSTER" ]]; then
