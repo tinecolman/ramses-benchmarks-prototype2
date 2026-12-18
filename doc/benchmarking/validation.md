@@ -3,93 +3,19 @@
 # Validating benchmark results
 
 The [inspect runs figures](../analysis/inspect_runs.md) show which points of a benchmark results
-folder need more repeats. The scripts of `validation/` go further: they check that the runs
-completed, computed the same physics, were bound correctly to the cores, and were not slowed
-down by bad nodes. Each takes one benchmark results folder, as written by the launcher (see
-[data layout](result_data_layout.md)).
+folder need more repeats. The scripts of `validation/` go further. They check the following:
+1. [Completion](#completion): *Did all runs complete? If not, why not?*
+2. [Physics results](#checking-the-physics): *Is the result of the simulation the same across all runs?*
+3. [Binding](#checking-the-binding): *Where MPI processes and OpenMP threads properly bound to cores?*
+4. [Slowdowns](#checking-slow-runs): *Where there any abnormally slow runs? If so, what may have been the cause?*
 
-1. [All checks at once](#all-checks-at-once)
-2. [Completion](#completion)
-3. [Checking the physics](#checking-the-physics)
-4. [Checking the binding](#checking-the-binding)
-5. [Checking slow runs](#checking-slow-runs)
-
-## All checks at once
-
+To run all checks at once (including inspect runs):
 ```bash
-python validation/validate.py <results folder> -o figures
+python validation/validate.py <results folder>
 ```
+A report for each check is listed with problems in red. The figures are written to the folder given with `-o` (default: the current folder); `--no-figures` skips them. `--tol` is passed to the physics check.
 
-This runs all checks below, each in its own section of the output, with problems in red, and makes
-the inspect runs figures. The figures are written to the folder given with `-o` (default: the
-current folder); `--no-figures` skips them. `--tol` is passed to the physics check. Each check can
-also be run on its own, with its own options.
-
-Example (without the figures; the lists of slow runs are shortened, see [checking slow runs](#checking-slow-runs) for how to read them):
-```
-$ python validation/validate.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_leonardo_sedov --no-figures
-
-============================== completion ==============================
-
-348 runs, 345 completed
-  NOT COMPLETED reso1024_nodes64_cores112_mpi112_omp0 job 64607876: log ends with '#########################################', slurm: 'srun: error: Task launch for StepId=64607876.0 failed on node lrd...
-  NOT COMPLETED reso1024_nodes128_cores112_mpi16_omp7 job 64698137: log ends with '#########################################', slurm: 'srun: error: Task launch for StepId=64698137.0 failed on node lrd...
-  NOT COMPLETED reso1024_nodes128_cores112_mpi14_omp8 job 64698145: log ends with '#########################################', slurm: 'srun: error: task 1092 launch failed: Slurmd could not connect IO...
-
-============================== physics ==============================
-
-345 completed runs of 348 (see check_completion.py for the others)
-
-== resolution 256: 36 completed runs in 12 configurations, reference reso256_nodes1_cores112_mpi112_omp0 job 64845348
-  all the same as the reference (21 fine steps)
-
-== resolution 512: 60 completed runs in 20 configurations, reference reso512_nodes1_cores112_mpi112_omp0 job 64845458
-  all the same as the reference (21 fine steps)
-
-== resolution 1024: 187 completed runs in 56 configurations, reference reso1024_nodes1_cores112_mpi112_omp0 job 64598520
-  all the same as the reference (21 fine steps)
-
-== resolution 2048: 62 completed runs in 20 configurations, reference reso2048_nodes8_cores112_mpi112_omp0 job 64845656
-  all the same as the reference (21 fine steps)
-
-============================== binding ==============================
-
-348 runs: MPI binding printed by 348, OpenMP binding printed by 277 of the 279 with OpenMP
-3 runs with a binding problem:
-  BAD reso1024_nodes64_cores112_mpi112_omp0 job 64607876: 7056 MPI masks, expected 7168
-  BAD reso1024_nodes128_cores112_mpi16_omp7 job 64698137: 2032 MPI masks, expected 2048
-  BAD reso1024_nodes128_cores112_mpi14_omp8 job 64698145: 1722 MPI masks, expected 1792
-
-============================== slow runs ==============================
-
-A run is slow if it is more than 5% slower than the fastest repeat of its configuration.
-345 completed runs: 269 ok, 8 stall, 34 imbalance, 34 uniform
-
-== stall: a few steps much longer than the others, all processes waited (file system or network hiccup); by start time
-  run directory                            job       start             slower  details
-  reso1024_nodes64_cores112_mpi14_omp8     64698202  2026-11-17_18h53  ×3.78   5 long steps, longest: step 17 1.22 s, step 19 1.32 s, step 20 1.84 s (median step 0.11 s)
-  ...
-
-== imbalance: one process slower than the others in a compute timer: one slow node
-  run directory                            job       start             slower  details
-  reso2048_nodes128_cores112_mpi56_omp2    64853845  2026-11-19_15h21  ×1.68   slowest rank 5090 on lrdn4473, imbalance (max/avg) ×1.16 compared with the fastest repeat
-  reso512_nodes16_cores112_mpi56_omp2      64845581  2026-11-19_13h32  ×1.65   slowest rank 481 on lrdn4473, imbalance (max/avg) ×1.75 compared with the fastest repeat
-  reso1024_nodes128_cores112_mpi16_omp7    64683958  2026-11-17_17h23  ×1.55   slowest rank 1773 on lrdn4780, imbalance (max/avg) ×1.62 compared with the fastest repeat
-  ...
-
-== uniform: all steps slower, no slow process (e.g. network contention)
-  run directory                            job       start             slower  details
-  reso2048_nodes128_cores112_mpi112_omp0   64853842  2026-11-19_15h17  ×1.30   extra time in hydro - ghostzones +0.92 s (×2.76), coarse levels +0.82 s (×4.42)
-  ...
-
-== suspect nodes
-  lrdn4780: 0 runs without problem; slowest process of 14 imbalanced runs (jobs 64683956, 64683957, ...)
-  lrdn4473: 8 runs without problem, in 1 slow runs not explained otherwise; slowest process of 3 imbalanced runs (jobs 64845577, 64845581, 64853845)
-  lrdn4592: 0 runs without problem, in 2 slow runs not explained otherwise
-```
-
-Here 3 runs did not complete: Slurm could not start all their processes, which the binding check
-sees as missing MPI masks. All completed runs computed the same simulation. lrdn4780 is a bad node.
+For mode details on each check and how to run them on their own, see the sections below.
 
 ## Completion
 
