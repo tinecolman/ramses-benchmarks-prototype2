@@ -49,6 +49,10 @@ For more launch options, see [Launch script options](launch_script_details.md#op
 
 This script will compile the code, create run directories, write job scripts and launch the jobs. For more details, see [What the launcher does](launch_script_details.md#what-the-launcher-does).
 
+> [!WARNING]
+> Remark that some benchmark setups require **initial conditions** that are not included in this package. They can be downloaded from [Zenodo]() and should be placed into the folder `ICs/` of the scratch folder of the cluster 
+(see `HPCclusters/<cluster>/cluster_info.sh`).
+
 ## 3. Retrieve results
 
 The results can be found on the scratch of the cluster (`$CLUSTER_SCRATCH`, as set in `HPCclusters/<cluster>/cluster_info.sh`). They are gathered in a folder specific to the code version, cluster and setup:

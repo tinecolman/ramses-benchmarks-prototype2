@@ -290,6 +290,30 @@ else
 fi
 BUILD_DIR=$BENCHMARK_DIR/builds
 
+# the initial conditions (initfile of the namelists) must exist: the launcher does
+# not copy them, and a path relative to the run directory is relative to
+# ${BENCHMARK_DIR}/<run dir>/, e.g. '../../ICs/cosmo_256/' for ${CLUSTER_SCRATCH}/ICs/cosmo_256/
+missing_ics=""
+for reso in "${RESO_LIST[@]}"; do
+   while read -r initfile; do
+      [[ -z "$initfile" ]] && continue
+      if [[ "$initfile" == /* ]]; then
+         path=$initfile
+      else
+         path=$(realpath -m "${BENCHMARK_DIR}/rundir/${initfile}")
+      fi
+      if [[ ! -e "$path" ]]; then
+         missing_ics+="       ${TEST_NAME}_${reso}.nml: initfile '${initfile}' -> ${path}"$'\n'
+      fi
+   done < <(sed -n "s/^\s*initfile([0-9]*)\s*=\s*['\"]\([^'\"]*\)['\"].*/\1/Ip" "${SETUP_DIR}/${TEST_NAME}_${reso}.nml")
+done
+if [[ -n "$missing_ics" ]]; then
+   log "ERROR: initial conditions not found:"
+   log -n "$missing_ics"
+   log "       Download them to ${CLUSTER_SCRATCH}/ICs/ (see doc/benchmarking/running_benchmarks.md)"
+   exit 1
+fi
+
 mkdir -p ${BUILD_DIR} || { log "ERROR: cannot create ${BUILD_DIR}"; exit 1; }
 
 

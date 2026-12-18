@@ -50,7 +50,8 @@ with `-r` and in the run directory names, e.g. `sedov_1024.nml` for `-r 1024`.
 - **Initial conditions:** the run directory is `$CLUSTER_SCRATCH/<results folder>/<run dir>/`, and
   the namelist is read from there. Put the initial conditions in `$CLUSTER_SCRATCH/ICs/` on the
   cluster and refer to them relative to the run directory, e.g.
-  `initfile(1)='../../ICs/cosmo_256/'`. The launcher does not copy them.
+  `initfile(1)='../../ICs/cosmo_256/'`. The launcher does not copy them, but checks that they
+  exist before compiling. Add them to the [Zenodo]() so other people can download them.
 
 ## scaling_config.sh
 

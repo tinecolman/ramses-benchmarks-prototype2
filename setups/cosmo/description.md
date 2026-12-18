@@ -37,6 +37,9 @@ This benchmark corresponds to use-case 2 in the SPACE project.
 
 ### Generating initial conditions
 
+The initial conditions used for the benchmarks can be downloaded from [Zenodo]().
+The rest of this section explains how they were generated.
+
 The initial conditions are generated with the publicly available [MUSIC](https://www-n.oca.eu/ohahn/MUSIC/) software package, which is commonly used for most cosmological codes.
 MUSIC takes as parameters:
 * the comoving width of the cubic volume, L_box
