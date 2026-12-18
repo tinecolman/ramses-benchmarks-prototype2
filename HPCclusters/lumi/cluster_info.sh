@@ -1,3 +1,5 @@
+# name of the cluster in the figures and the results pages
+CLUSTER_LABEL="LUMI"
 CLUSTER_SCRATCH=/scratch/${CLUSTER_ACCOUNT}
 CLUSTER_CORES_PER_NODE=128
 

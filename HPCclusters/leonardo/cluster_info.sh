@@ -1,3 +1,5 @@
+# name of the cluster in the figures and the results pages
+CLUSTER_LABEL="Leonardo"
 CLUSTER_SCRATCH=$SCRATCH
 CLUSTER_CORES_PER_NODE=112
 

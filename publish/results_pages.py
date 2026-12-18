@@ -41,7 +41,7 @@ REPO = os.path.dirname(HERE)
 for folder in ('analysis', 'gather', 'validation'):
     sys.path.insert(0, os.path.join(REPO, folder))
 from results import (parse_results_dir, load_results, resolutions, choose_resolutions,  # noqa: E402
-                     CLUSTER_LABELS)
+                     cluster_label)
 from tables import format_table  # noqa: E402
 import execution_time  # noqa: E402
 import strong_scaling  # noqa: E402
@@ -71,15 +71,9 @@ OUTLIER_RULE = 'A repeat more than 15% slower than the fastest repeat is left ou
 
 #--------- Archive ---------------------------------------------------------------------------
 
-''' Name of a cluster in the pages '''
-def cluster_label(cluster):
-    return CLUSTER_LABELS.get(cluster, cluster)
-
-
-''' Clusters in the order of the pages: those of CLUSTER_LABELS first, then the others '''
+''' Clusters in the order of the pages: alphabetical order of their names in the pages (cluster_label) '''
 def cluster_order(clusters):
-    known = list(CLUSTER_LABELS)
-    return sorted(clusters, key=lambda c: (known.index(c) if c in known else len(known), c))
+    return sorted(clusters, key=lambda c: (cluster_label(c).lower(), c))
 
 
 ''' The versions of the archive: {version: {'commits': [(commit, date, branch)], most frequent first,

@@ -36,6 +36,7 @@ This file contains bash variables describing the cluster, which are needed to co
 chosen (so `CLUSTER_ACCOUNT` can be used in the paths). Example for LUMI:
 
 ```bash
+CLUSTER_LABEL="LUMI"
 CLUSTER_SCRATCH=/scratch/${CLUSTER_ACCOUNT}
 CLUSTER_CORES_PER_NODE=128
 
@@ -51,6 +52,7 @@ MPI_MEMORY_PER_PROCESS_GB=0
 
 | Variable | Meaning |
 |---|---|
+| `CLUSTER_LABEL` | Name of the cluster in the figures and the results pages, e.g. `"MareNostrum 5"`. Without it, the folder name is used. |
 | `CLUSTER_SCRATCH` | Folder where the results folders are written and the jobs run. Usually the scratch file system. |
 | `CLUSTER_CORES_PER_NODE` | Number of physical cores per node (without hyperthreads). Used for determining how many MPI ranks and OpenMP threads to use. |
 | `COMPILER_FLAVOR` | Compiler family, passed to the RAMSES Makefile as `COMPILER=`, which sets the compiler flags: `GNU`, `INTEL` (ifort), `INTELX` (ifx) or `CRAY`. |

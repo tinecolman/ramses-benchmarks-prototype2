@@ -109,9 +109,9 @@ them, and the evolution page says which clusters used another commit.
 
 - **Setup**: only the setups in `SETUPS` (top of `publish/results_pages.py`) are shown, in that
   order. The page links to `setups/<setup>/description.md`.
-- **Cluster**: the name shown on the pages comes from `CLUSTER_LABELS` in `gather/results.py`.
-  The clusters listed there come first in the tables; any other cluster follows in alphabetical
-  order, under its folder name. The page links to `HPCclusters/<cluster>/cluster_description.md`.
+- **Cluster**: the name shown on the pages is `CLUSTER_LABEL` in
+  `HPCclusters/<cluster>/cluster_info.sh` (the folder name if it is not set). The clusters are in
+  the alphabetical order of these names. The page links to `HPCclusters/<cluster>/cluster_description.md`.
 - **Other toolchain**: a cluster folder name with a suffix (e.g. `marenostrum-intelx`,
   `meluxina-toolchain-nov2025`) is the cluster with another toolchain or compiler. It is used
   only when the version has no results for that setup with the default toolchain. It is then

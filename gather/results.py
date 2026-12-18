@@ -15,10 +15,8 @@ can contain '_').
 import os
 import re
 from logs import read_log
-
-# names of the clusters in the figures (the folder name is used for the others)
-CLUSTER_LABELS = {'marenostrum': 'MareNostrum 5', 'lumi': 'LUMI', 'leonardo': 'Leonardo',
-                  'meluxina': 'MeluXina', 'discoverer': 'Discoverer'}
+# names of the clusters in the figures, from CLUSTER_LABEL in HPCclusters/<cluster>/cluster_info.sh
+from definitions import CLUSTER_LABELS, cluster_label  # noqa: F401
 
 
 ''' Fields of a benchmark results folder name, as a dict with branch, date, commit, cluster
@@ -128,7 +126,7 @@ def choose_resolutions(available, requested=None):
     not the total time '''
 def results_title(results_dir, reso=None, timer='total', extra=None):
     info = parse_results_dir(results_dir)
-    cluster = CLUSTER_LABELS.get(info['cluster'], info['cluster'])
+    cluster = cluster_label(info['cluster'])
     title = f'{info["setup"]}{"" if reso is None else " "+reso} – {cluster} ({info["commit"]})'
     for text in [extra, None if timer=='total' else timer]:
         if text:
