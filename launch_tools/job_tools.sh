@@ -49,7 +49,7 @@ write_job_script () {
    echo "Node type: ${NODE_TYPE:-default}"
    echo "Memory estimate: ${MEM_ESTIMATE_GB:-unknown} GB per node"
    echo "Executable: builds/${THIS_EXEC}"
-   echo "RAMSES version: ${RAMSES_VERSION}"
+   echo "RAMSES version: $(build_version ${THIS_EXEC})"
    echo "Benchmark scripts: ${BENCHMARKS_COMMIT}"
    echo "#########################################"
 } > ${LOGFILE_RUN}

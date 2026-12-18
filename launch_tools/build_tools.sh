@@ -85,7 +85,30 @@ check_build () {
       exit 1
    fi
    log "Reusing existing build ${exe}"
+   # the source may have changed since the build: the build is reused as it is
+   # (the runs record the version of the build, see build_version)
+   local recorded
+   recorded=$(build_diff $info)
+   if [[ -n "$recorded" && "$recorded" != "${GIT_DIFF:-none}" ]]; then
+      log "WARNING: the uncommitted changes of the RAMSES source differ from those of the"
+      log "         existing build ${exe} (see ${info}). The existing build is used;"
+      log "         delete it to recompile with the current source."
+   fi
    printf -v $var false
+}
+
+# Uncommitted changes recorded in the description $1 of a build ("none" if there
+# were none; empty for an older description without this section)
+build_diff () {
+   [[ -f $1 ]] && sed -n '/^######## uncommitted changes (git diff HEAD)$/,$p' $1 | tail -n +2
+}
+
+# RAMSES version of the build of executable $1, as recorded in its description;
+# the version of the current source for an older description without it
+build_version () {
+   local version
+   version=$(build_field ${BUILD_DIR}/$1.txt "RAMSES version" 2>/dev/null)
+   echo "${version:-$RAMSES_VERSION}"
 }
 
 # Copy a fresh executable from the RAMSES bin directory to the builds and
@@ -106,6 +129,7 @@ install_build () {
       echo "repository: ${GIT_URL}"
       echo "branch: ${BRANCH}"
       echo "commit: ${COMMIT}"
+      echo "RAMSES version: ${RAMSES_VERSION}"
       echo "uncommitted changes: ${UNCOMMITTED}"
       echo "benchmark: ${TEST_NAME}"
       echo "cluster: ${CLUSTER}"
@@ -132,6 +156,9 @@ prepare_builds () {
 
    # Compile code
    if ${B_SERIAL} || ${B_MPI} || ${B_OPENMP} || ${B_HYBRID}; then
+
+      # only one compile job at a time (check_compile_queue: see slurm_tools.sh)
+      check_compile_queue
 
       # write a job script to compile the code, in the RAMSES bin directory
       # where it runs

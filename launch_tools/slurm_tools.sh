@@ -7,6 +7,7 @@
 # select_account:    choose the project account to run on, when it is not
 #                    given with -a
 # wait_for_job:      wait until a job has ended, and tell whether it completed
+# check_compile_queue: stop if a compile job is already pending or running
 # read_bad_nodes:    nodes of the cluster to keep out of the jobs
 #
 #######################################################################
@@ -78,6 +79,21 @@ wait_for_job () {
       # Sleep for a while before checking the status again
       sleep 15
    done
+}
+
+# Stop if a compile job of the user (job name "compile") is already pending or
+# running: it may compile in the same RAMSES bin directory, where the executables
+# of all setups have the same names, and a launch could then store the executable
+# of the other one
+check_compile_queue () {
+   local jobs
+   jobs=$(squeue --noheader --user=$USER --name=compile --format="%i %T %Z")
+   if [[ -n "$jobs" ]]; then
+      log "ERROR: a compile job is already in the queue (job ID, state, folder):"
+      log "$(echo "$jobs" | sed 's/^/       /')"
+      log "       Wait until it has finished, and launch again."
+      exit 1
+   fi
 }
 
 # Read the bad nodes of the cluster from HPCclusters/<cluster>/bad_nodes.txt

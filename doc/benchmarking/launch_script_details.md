@@ -26,6 +26,10 @@ The table below shows an overview of all available options.
 | `-a` | Project account. If not given, your accounts are looked up and you are asked to choose when there are several. | `-a project_12345` |
 | `-s` | Path to the RAMSES source code (instead of `RAMSES_SOURCE_DIR`). | `-s $HOME/other_ramses` |
 | `-v` | Use mini-ramses (setups from `setups-mini-ramses/`, source from `MINI_RAMSES_SOURCE_DIR`). | `-v` |
+| `-h` | Print the options and stop. | `-h` |
+
+Give lists of values in quotes: `-n "1 2 4"`. The launcher stops on an unknown option or on
+arguments left over, e.g. from `-n 1 2 4`.
 
 If multiple values are given for an option, every combination is launched. For example, when using `-n "1 2" -m "0 4"`, the following combinations are launched:
 ```
@@ -68,6 +72,10 @@ The launcher then retrieved the information about the RAMSES repository: branch,
 
 If no account is given with `-a`, your project accounts are looked up with `sacctmgr`. A single account is used directly; if there are several, you are asked to choose.
 
+The launcher then checks that the initial conditions of the namelists (`initfile`) exist, relative
+to the run directories (see [Initial conditions](running_benchmarks.md#initial-conditions)), and
+stops with the missing paths otherwise.
+
 ### 2. Create results folder
 The benchmark results folder is created in `$CLUSTER_SCRATCH`, if it does not exist yet:
 `benchmark_<branch>_<commit date>_<commit>_<cluster>_<setup>/` (see
@@ -87,8 +95,16 @@ together with:
 
 Later launches of the same setup and version reuse these executables. If an existing build was
 made with another make command (for example after changing the compile flags), the launcher stops.
-You need to manually delete the executable in `builds/` to recompile. The launcher also stops if a
+You need to manually delete the executable in `builds/` to recompile. If the uncommitted changes of
+the RAMSES source differ from those recorded with an existing build, the launcher prints a warning
+and reuses the build as it is: the RAMSES version in the run logs is that of the build
+(`RAMSES version` in `<exe>.txt`), not that of the current source. The launcher also stops if a
 compilation fails.
+
+Only one compile job can be in the queue at a time: the compile job runs in the `bin/` folder of
+RAMSES, where the executables of all setups have the same names. If a job named `compile` of yours
+is pending or running, the launcher stops; launch again once it has finished. The launcher waits
+for its own compile job, so launches from the same terminal never overlap.
 
 ### 4. Record the launch
 A line is added to `launches.txt` in the results folder: the date, the commit of this benchmark
