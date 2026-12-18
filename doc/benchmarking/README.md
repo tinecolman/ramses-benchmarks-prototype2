@@ -23,4 +23,5 @@ Adding your own:
 * [Launch script details](launch_script_details.md): all launcher options, MPI and OpenMP configurations, and what the launcher does step by step
 * [Results data layout](result_data_layout.md): what is in a benchmark results folder
 * [Validating benchmark results](validation.md): check if runs crashed, were not abnormally slow, had probably bound processes/threads and produced the correct physics results.
+* [Maintaining the results pages](results_pages.md): generate the results pages from the archive, add versions, setups and clusters
 

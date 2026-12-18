@@ -79,6 +79,8 @@ IDEAL_COLOR = 'lightgrey'
 # work per node constant: resolution x2 <-> nodes x8 (3D)
 RESO_FACTOR = 2
 NODES_FACTOR = 8
+# key of the times along the series in the figure data (in place of a resolution)
+SERIES_KEY = 'the weak scaling series'
 
 
 ''' Points (reso, nodes) present in the times per resolution ({reso: config_times}),
@@ -245,6 +247,52 @@ def finish_panel(ax, curves, annotate=False):
     finish_axes(ax, series, [v for curve in curves for v in curve['speedups'].values()], annotate)
 
 
+''' Data of the weak scaling figure (see plot for the arguments): (config, timers, data, select,
+    labels) as strong_scaling.figure_data, data holding the times along the standard series of
+    every folder under the key SERIES_KEY, and the series {nodes: set of resolutions}. The folders
+    without a standard series are left out (with a message). '''
+def series_data(results_dirs, configs, timer, runs, best_for):
+    config = parse_configs(configs)
+    timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
+    check_timers(timers, results_dirs, config)
+    series = {}
+    def series_load(d, timer, runs):
+        times, chain = load(d, timer, runs)
+        if len(chain)<2:
+            return {}
+        for reso, n in chain:
+            series.setdefault(n, set()).add(reso)
+        return {SERIES_KEY: series_times(times, chain)}
+    data, select, labels = figure_data(results_dirs, timers, config, best_for, runs, series_load)
+    for d in [d for d, results in data.items() if not results]:
+        print('[weak scaling] no standard weak scaling series (smallest resolution on 1 node, '
+              'then 2x resolution on 8x nodes) in', d)
+        del data[d]
+    return config, timers, data, select, labels, series
+
+
+''' Table of the weak scaling figure (see plot for the arguments), without drawing it: (columns,
+    rows) as strong_scaling.table_rows, one row per number of nodes with its resolution, e.g.
+    '64 (1024³)', one column per curve with the efficiency relative to its own start, e.g. '89%'
+    (with the configuration of the best curve, e.g. '89% (8×14)'). None without a standard
+    series. '''
+def table(results_dirs, configs='best', timer='total', runs=None, show_mpi=True, best_for='total',
+          with_configs=True):
+    if isinstance(results_dirs, str):
+        results_dirs = [results_dirs]
+    config, timers, data, select, labels, series = series_data(results_dirs, configs, timer, runs, best_for)
+    if not data:
+        return None
+    columns, rows = strong_scaling.table_rows(
+        data, SERIES_KEY, config, show_mpi, select, labels,
+        lambda times: {n: f'{e:.0f}%' for n, e in own_efficiency(times).items()}, with_configs=with_configs)
+    columns[0] = 'nodes (resolution)'
+    for row in rows:
+        resos = sorted(series[int(row[0])])
+        row[0] += ' (' + ', '.join(f'{r}³' if r.isdigit() else r for r in resos) + ')'
+    return columns, rows
+
+
 ''' Weak scaling figure of one or more benchmark results folders (standard series), written
     to outdir. Returns the file names (none or one).
     results_dirs: a folder, or a list of folders (a comparison, one color per folder).
@@ -270,24 +318,9 @@ def plot(results_dirs, configs='best', outdir='.', timer='total', runs=None,
          show_mpi=True, reference='own', annotate=False, markers='config', best_for='total', legend='inside'):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
-    config = parse_configs(configs)
-    timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
-    check_timers(timers, results_dirs, config)
-    key = 'the weak scaling series'
     # the times of every configuration along the standard series of every folder (and timer)
-    series = {}
-    def series_load(d, timer, runs):
-        times, chain = load(d, timer, runs)
-        if len(chain)<2:
-            return {}
-        for reso, n in chain:
-            series.setdefault(n, set()).add(reso)
-        return {key: series_times(times, chain)}
-    data, select, labels = figure_data(results_dirs, timers, config, best_for, runs, series_load)
-    for d in [d for d, results in data.items() if not results]:
-        print('[weak scaling] no standard weak scaling series (smallest resolution on 1 node, '
-              'then 2x resolution on 8x nodes) in', d)
-        del data[d]
+    config, timers, data, select, labels, series = series_data(results_dirs, configs, timer, runs, best_for)
+    key = SERIES_KEY
     if not data:
         return []
     compare = len(data)>1 and labels is None

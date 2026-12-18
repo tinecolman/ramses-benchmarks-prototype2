@@ -203,6 +203,25 @@ def table_rows(curves, kind):
     return [column.replace('best', 'fastest') for column in columns], rows
 
 
+''' Tables of the memory figures (see plot for the arguments), without drawing them:
+    {reso: (columns, rows)} (table_rows), e.g. for tables.format_table '''
+def table(results_dir, kind='memory', configs='all', resos=None, timer='total', runs=None):
+    config = parse_configs(configs)
+    results = load(results_dir, timer, runs)
+    tables = {}
+    for reso in choose_resolutions(list(results), resos):
+        memory = results.get(reso, {}).get('memory', {})
+        if not any(is_mpi_only(c) for c in memory):
+            continue
+        if kind=='reduction' and all(is_mpi_only(c) for c in memory):
+            continue
+        values = memory if kind=='memory' else memory_ratio(memory)
+        curves = value_curves(values, results[reso]['times'], config)
+        if curves:
+            tables[reso] = table_rows(curves, kind)
+    return tables
+
+
 ''' Memory figures of the benchmark results, one per resolution (resos: list, ['all'] for all of the
     benchmark results, None for the default one, see results.choose_resolutions), written to outdir.
     kind: 'memory' (memory per node) or 'reduction' (with respect to MPI-only, only with hybrid
