@@ -278,8 +278,8 @@ def panels_figure(panels, labels, excluded_threads=(), stars=True):
 def plot(results_dir, resos=None, outdir='.', timer='total', runs=None, modules=False, excluded_threads=(),
          stars=True):
     runs = runs if runs is not None else load_results(results_dir)
-    # the modules of the setup and 'other' (gather/timings.py, module_timers), then the total time
-    timers = timer_specs(['modules', 'total'] if modules else timer, parse_results_dir(results_dir)['setup'])
+    # the modules selected from the runs and 'other' (gather/timings.py, module_timers), then the total time
+    timers = timer_specs(['modules', 'total'] if modules else timer, runs)
     loaded = {label: load(results_dir, spec, runs) for label, spec in timers.items()}
     results = {}
     for label, values in loaded.items():

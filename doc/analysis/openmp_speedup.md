@@ -60,7 +60,7 @@ demonstrate the combinations that are useful.
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
 | `-o` | current folder | Folder for the figures. |
 | `-t` | total time | One or more timers instead of the total time: timer names, modules (e.g. `'particles - book keeping'`) or sums of timers (`'label=timer a+timer b'`), see [working with timers](timers.md). Several timers: one folder only, one curve per timer, not with `--configs all`. |
-| `--modules` | off | Adds the modules of the setup and `other` to the timers: a shortcut for `-t total <modules> other`, see [working with timers](timers.md#the-modules-of-a-setup---modules). |
+| `--modules` | off | Adds the modules (those taking at least 5% of the time) and `other` to the timers: a shortcut for `-t total <modules> other`, see [working with timers](timers.md#the-modules-shown---modules). |
 | `--best-for` | `total` | With `--configs best` and a timer: `total`, the configuration fastest for the total time; `timer`, the configuration fastest for every timer. See [working with timers](timers.md#best-configuration-for-the-total-time-or-for-every-timer). |
 | `--legend` | `inside` | `inside`: the legends inside the axes, in the corner where they cover the least data (lines and markers); `outside`: right of the axes; `none`: no legend. |
 | `--table` | no table | `markdown`, `latex` or `csv`: also write the speedup of every curve as a table next to the figure (same name, `.md`, `.tex` or `.csv`), see [example 6](#example-6-table-of-the-speedups). `--no-table-configs` leaves out the configurations, for narrower tables. |
@@ -168,8 +168,8 @@ openmp_speedup.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo'
 
 This example is similar to example 1, but shows the speedup of every module of the code,
 S = t<sub>MPI-only</sub> / t<sub>hybrid</sub> for that module, one curve each. `--modules` adds the
-modules of the setup and `other` (the rest of the time) to the total time: the modules of the
-[time per module](timer_breakdown.md) figure. To choose the timers yourself, list them with `-t`,
+modules and `other` (the rest of the time) to the total time: the modules of the
+[time per module](timer_breakdown.md) figure, those taking at least 5% of the time. To choose the timers yourself, list them with `-t`,
 as in example 5; see [working with timers](timers.md) for the names, the sums of timers, the
 colors and the restrictions. For timers that are not modules, see
 [the timers of a module](timers.md#example-the-timers-of-a-module).

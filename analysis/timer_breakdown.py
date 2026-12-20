@@ -7,10 +7,11 @@ resolution.
                  written above the figure (default).
 --configs mpi  : the MPI-only runs.
 
-The modules shown depend on the setup (SETUP_MODULES), all other timers are summed
-into 'other'. Some timers are summed into one module first (TIMER_GROUPS), and every
-module has the same color in all figures (MODULE_COLORS). These definitions are shared
-by the other module figures (openmp_configs.py --modules, gain_decomposition.py).
+The timers are summed into modules, and every module has the same color in all figures, as
+given by the table gather/timer_modules.md (--timer-table for another one). The modules shown
+are those that take at least 5% of the total time in some run (gather/timings.py,
+select_modules), all other timers are summed into 'other'. These definitions are shared by the
+other module figures (openmp_configs.py --modules, gain_decomposition.py).
 
 The timers are averaged over the MPI processes (second column of the timer block of
 the log; with a single MPI process, its own timer table). Only the runs filling the whole node are used. Repeats whose total time is
@@ -42,33 +43,14 @@ import matplotlib.lines as mlines
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 from results import (load_results, parse_results_dir, resolutions, choose_resolutions, results_title,  # noqa: E402
                   figure_name, add_results_arguments)
-from timings import select_full_node_runs, remove_outliers, run_label, TIMER_GROUPS, SETUP_MODULES  # noqa: E402
+from timings import (select_full_node_runs, remove_outliers, run_label, group_timers, select_modules,  # noqa: E402
+                     order_modules, add_timer_table_argument, MODULE_COLORS)
 from style import save_figure  # noqa: E402
 
-# Timers summed into one module (TIMER_GROUPS, {timer: module}) are defined in gather/timings.py,
-# so that every figure can use the modules as timers
+# The color of every module, the same in all figures, and the order in which the modules are
+# stacked (from the bottom) are those of the table of timers and modules (MODULE_COLORS, see
+# gather/timer_modules.md)
 
-# Modules shown separately per setup (SETUP_MODULES, {setup: {module: label}}) are defined in
-# gather/timings.py, so that every figure can use them as timers (--modules)
-
-# Color of every module, the same in all setups. One hue per part of the code
-# (blue: hydro, green: gravity, orange: particles, yellow: AMR), dark for the main
-# module of that part and light for the secondary one. The order is also the order
-# in which the modules are stacked, from the bottom.
-MODULE_COLORS = {
-    'hydro - godunov': '#1f4e9c',
-    'hydro - communication': '#6fa8dc',
-    'hydro - state copy': '#0b8a8a',
-    'poisson - phi multigrid': '#2e7d32',
-    'poisson - rho': '#8bc34a',
-    'particles - update': '#e65100',
-    'particles - book keeping': '#f5a35c',
-    'refine': '#b8860b',
-    'coarse levels': '#e6c35c',
-    'flag': '#c49c94',
-    'load balance': '#8c564b',
-    'courant': '#e87ba4',
-}
 # colors of the modules not listed in MODULE_COLORS, and of 'other'
 EXTRA_COLORS = ['#e87ba4', '#e34948', '#6250d6', '#008300']
 OTHER_COLOR = '#a3a3a3'
@@ -77,8 +59,8 @@ OTHER_COLOR = '#a3a3a3'
 # (or block) per part of the code
 LEGEND_GROUPS = [
     ['hydro - godunov', 'hydro - communication', 'hydro - state copy'],
-    ['poisson - phi multigrid', 'poisson - rho', 'particles - update', 'particles - book keeping'],
-    ['refine', 'coarse levels', 'load balance', 'other'],
+    ['gravity - multigrid', 'gravity - rho (CIC)', 'particles - update', 'particles - book keeping'],
+    ['amr - refine', 'amr - coarse levels', 'load balance', 'other'],
 ]
 
 # matplotlib style of the module figures: light frame and grid, no top and right axes
@@ -89,34 +71,18 @@ STYLE = {'font.size': 9, 'axes.spines.top': False, 'axes.spines.right': False,
 LEGEND_NCOL = 2
 
 
-''' Modules of a setup, {module: label}, ordered as in MODULE_COLORS, i.e. grouped by
-    part of the code '''
-def setup_modules(setup):
-    modules = SETUP_MODULES.get(setup, {})
-    order = list(MODULE_COLORS)
-    return {name: modules[name] for name in sorted(modules, key=lambda name:
-                                                   order.index(name) if name in order else len(order))}
-
-
-''' Labels and colors of the modules, 'other' included '''
+''' Labels and colors of the modules (list of modules), 'other' included; the label of a module is
+    its name '''
 def module_labels_colors(modules):
-    labels = dict(modules)
+    labels = {name: name for name in modules}
     labels['other'] = 'other'
-    unknown = [name for name in modules if name not in MODULE_COLORS]
+    unknown = [name for name in modules if not MODULE_COLORS.get(name)]
     if len(unknown)>len(EXTRA_COLORS):
-        print('[timer breakdown] too many modules without a color in MODULE_COLORS, colors are reused')
-    colors = {name: MODULE_COLORS[name] for name in modules if name in MODULE_COLORS}
+        print('[timer breakdown] too many modules without a color in the timer table, colors are reused')
+    colors = {name: MODULE_COLORS[name] for name in modules if MODULE_COLORS.get(name)}
     colors.update({name: EXTRA_COLORS[i % len(EXTRA_COLORS)] for i, name in enumerate(unknown)})
     colors['other'] = OTHER_COLOR
     return labels, colors
-
-
-''' Sum the timers belonging to the same module, see TIMER_GROUPS '''
-def group_timers(timers):
-    grouped = defaultdict(float)
-    for name, value in timers.items():
-        grouped[TIMER_GROUPS.get(name, name)] += value
-    return dict(grouped)
 
 
 ''' Time of every module of a run and of 'other' (all remaining timers), and the
@@ -152,12 +118,13 @@ def config_module_times(runs, reso, modules):
     return result
 
 
-''' Module times of all configurations per resolution of the benchmark results, with the modules of
-    its setup: {reso: config_module_times}.
+''' Module times of all configurations per resolution of the benchmark results: {reso:
+    config_module_times}. modules: the modules to show (list), None for those selected from the runs
+    (timings.select_modules).
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
-def load(results_dir, runs=None):
+def load(results_dir, runs=None, modules=None):
     data = runs if runs is not None else load_results(results_dir)
-    modules = setup_modules(parse_results_dir(results_dir)['setup'])
+    modules = order_modules(modules) if modules is not None else select_modules(data)
     times = {reso: config_module_times(data, reso, modules) for reso in resolutions(data)}
     return {reso: values for reso, values in times.items() if len(values)>0}
 
@@ -233,14 +200,17 @@ def draw(ax, nodes, shares, colors, configs=None, all_nodes=None, config_size=6)
 
 ''' Figures of the module shares of the benchmark results, one per resolution (resos: list, ['all']
     for all of the benchmark results, None for the default one, see results.choose_resolutions),
-    written to outdir. configs: 'mpi' or 'best'. Returns the file names.
+    written to outdir. configs: 'mpi' or 'best'. modules: the modules to show (list), None for those
+    selected from the runs (timings.select_modules). Returns the file names.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
-def plot(results_dir, configs='best', resos=None, outdir='.', runs=None):
-    results = load(results_dir, runs)
+def plot(results_dir, configs='best', resos=None, outdir='.', runs=None, modules=None):
+    runs = runs if runs is not None else load_results(results_dir)
+    modules = order_modules(modules) if modules is not None else select_modules(runs)
+    results = load(results_dir, runs, modules)
     if len(results)==0:
         print('[timer breakdown] no data in', results_dir)
         return []
-    labels, colors = module_labels_colors(setup_modules(parse_results_dir(results_dir)['setup']))
+    labels, colors = module_labels_colors(modules)
 
     fig_names = []
     for reso in choose_resolutions(list(results), resos):
@@ -281,6 +251,7 @@ if __name__ == '__main__':
     # results_dir, -r/--resolutions and -o/--outdir, shared by the figures of the benchmark results
     # (no -t/--timer: all modules are shown)
     add_results_arguments(parser, timers=False)
+    add_timer_table_argument(parser)
     parser.add_argument('--configs', choices=['mpi', 'best'], default='best',
                         help='best: fastest configuration per number of nodes, MPI-only included; mpi: MPI-only runs')
     args = parser.parse_args()

@@ -9,7 +9,7 @@ the MPI-only total time, so that the contributions add up to the net gain
 stacked upwards and the losses downwards from zero. The axis on the right gives the
 speedup S = t_MPI/t_hybrid corresponding to a net gain.
 
-The modules, their timer groups, labels and colors are those of timer_breakdown.py. With -t,
+The modules, their timers and colors are those of timer_breakdown.py (gather/timer_modules.md). With -t,
 the given timers are shown instead (other groupings of the timers, or a subset), and 'other' is
 the rest of the total time, so that the contributions still add up to the net gain.
 --configs 4x28 decomposes the gain of that configuration instead of the fastest one (on the
@@ -41,13 +41,13 @@ import matplotlib.ticker as mticker
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 from results import (load_results, resolutions, parse_results_dir, choose_resolutions, results_title,  # noqa: E402
                      figure_name, add_results_arguments, timer_arguments)
-from timings import config_times, timer_specs, Other  # noqa: E402
+from timings import config_times, timer_specs, Other, select_modules, order_modules  # noqa: E402
 from style import (assign_config_markers, results_styles, add_config_legend, marker_size, save_figure, config_label,  # noqa: E402
                    place_legends_inside, hide_legends, LEGEND_PLACES, LEGEND_HELP)
 from openmp_speedup import config_speedups  # noqa: E402
 from strong_scaling import parse_config  # noqa: E402
 import timer_breakdown  # noqa: E402
-from timer_breakdown import setup_modules, module_names, best_hybrid_configs, STYLE  # noqa: E402
+from timer_breakdown import module_names, best_hybrid_configs, STYLE  # noqa: E402
 
 # speedups marked on the axis on the right, a loss written as ÷ and a gain as ×
 SPEEDUP_TICKS = [1/2., 1/1.5, 1/1.2, 1., 1.2, 1.5, 2., 3., 5.]
@@ -95,13 +95,14 @@ def config_timer_times(runs, reso, timers):
 
 ''' Gain decomposition of all resolutions of the benchmark results: {reso: decompose(...)}
     (resolutions without MPI-only and hybrid runs on the same number of nodes are left out).
-    timers: None for the modules of the setup (timer_breakdown.py), or {label: timer}
-    (timings.timer_specs), with 'other' the rest of the total time.
+    timers: None for the modules (timer_breakdown.py: the modules given, or those selected from the
+    runs if modules is None), or {label: timer} (timings.timer_specs), with 'other' the rest of the
+    total time.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
-def load(results_dir, runs=None, excluded_threads=(), timers=None, config='best'):
+def load(results_dir, runs=None, excluded_threads=(), timers=None, config='best', modules=None):
     results = {}
     if timers is None:
-        loaded = timer_breakdown.load(results_dir, runs)
+        loaded = timer_breakdown.load(results_dir, runs, modules)
     else:
         data = runs if runs is not None else load_results(results_dir)
         loaded = {reso: config_timer_times(data, reso, timers) for reso in resolutions(data)}
@@ -183,8 +184,9 @@ def set_gain_axes(ax, low, high, right_ax=None, tick_size=7.5):
 ''' Gain decomposition figures of the benchmark results, one per resolution (resos: list, ['all'] for
     all of the benchmark results, None for the default one, see results.choose_resolutions), written to
     outdir. The configurations with a number of threads in excluded_threads are left
-    out. timer: None (or 'total', 'modules') for the modules of the setup, otherwise the timers to
-    show (see timings.timer_specs), with 'other' the rest of the total time.
+    out. timer: None (or 'total', 'modules') for the modules, otherwise the timers to show (see
+    timings.timer_specs), with 'other' the rest of the total time. modules: the modules to show
+    (list), None for those selected from the runs (timings.select_modules).
     configs: 'best', the fastest hybrid configuration on every number of nodes, or one
       configuration, e.g. '4x28' or (4, 28) (excluded_threads then plays no role).
     legend: 'inside', the legends inside the axes, where they cover the fewest bars, 'outside',
@@ -192,22 +194,22 @@ def set_gain_axes(ax, low, high, right_ax=None, tick_size=7.5):
     Returns the file names.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
 def plot(results_dir, resos=None, outdir='.', runs=None, excluded_threads=(), timer=None, legend='inside',
-         configs='best'):
+         configs='best', modules=None):
     config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
     if config=='all' or config=='mpi' or (config!='best' and config[1]==0):
         raise ValueError('configuration: best or one hybrid configuration MPIxOMP, e.g. 4x28 '
                          '(MPI-only is the reference)')
-    setup = parse_results_dir(results_dir)['setup']
     texts = [] if timer is None else ([timer] if isinstance(timer, str) else list(timer))
     texts = [text for text in texts if text not in ('total', 'modules')] if not isinstance(timer, dict) else timer
-    timers = timer_specs(texts, setup) if len(texts)>0 else None
     runs = runs if runs is not None else load_results(results_dir)
-    results = load(results_dir, runs, excluded_threads, timers, config)
+    timers = timer_specs(texts, runs) if len(texts)>0 else None
+    modules = order_modules(modules) if modules is not None else select_modules(runs)
+    results = load(results_dir, runs, excluded_threads, timers, config, modules)
     if len(results)==0:
         print('[gain decomposition] no data in', results_dir)
         return []
     if timers is None:
-        labels, colors = timer_breakdown.module_labels_colors(setup_modules(setup))
+        labels, colors = timer_breakdown.module_labels_colors(modules)
     else:
         from strong_scaling import timer_labels
         styles = timer_labels(timers)

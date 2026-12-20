@@ -14,7 +14,8 @@ to choose the timers. The figure pages show examples:
 ## Contents
 
 - [Timer names](#timer-names)
-- [Modules: predefined sums of timers](#modules-predefined-sums-of-timers)
+- [Modules: timers summed by part of the code](#modules-timers-summed-by-part-of-the-code)
+- [The modules shown: `--modules`](#the-modules-shown---modules)
 - [Your own sums of timers](#your-own-sums-of-timers)
 - [Several timers in one figure](#several-timers-in-one-figure)
 - [Best configuration for the total time or for every timer](#best-configuration-for-the-total-time-or-for-every-timer)
@@ -70,59 +71,80 @@ mean over the repeats kept for the total time, so that all timers of a point com
 repeats (see [how the times are computed](README.md#how-the-times-are-computed)).
 
 
-## Modules: predefined sums of timers
+## Modules: timers summed by part of the code
 
-Some timers are summed into one module, also used by the [time per module](timer_breakdown.md)
-figure. A module name can be used everywhere a timer name can, e.g.
-`-t 'particles - book keeping'`:
+The timers are summed into modules, as given by the table
+[`gather/timer_modules.md`](../../gather/timer_modules.md): for example `particles - move` and
+`particles - synchro` into `particles - update`. A module name can be used everywhere a timer name
+can, e.g. `-t 'particles - book keeping'`, and the module is what the
+[time per module](timer_breakdown.md) figure shows. The name of a module is its name in the
+figures; it can be given without its part in brackets (`gravity - rho` for `gravity - rho (CIC)`).
 
-| Module | Timers |
+RAMSES versions name their timers differently. The table lists the names of all versions, so that
+the same module can be compared across versions where the names have an equivalent: e.g. `rho`
+(older versions) and `poisson - rho` (SPACE-v1.0) are both `gravity - rho (CIC)`. Where an older
+version has a single timer for what a newer one splits, the older timer has its own module, e.g.
+`poisson` in `gravity`, and `particles` in `particles`. A timer that is not in the table goes to
+the module named by the part of its name before ` - ` (e.g. `rt - chemistry` in `rt`), with a
+warning: add it to the table.
+
+The table also gives the kind of every timer: `compute` (pure computation, without communication
+between the MPI processes), `communication` or `mixed` (both, or not known). The
+[slow run check](../benchmarking/validation.md#checking-slow-runs) looks for a slow node in the
+compute timer with the most time.
+
+**Your own grouping.** To group the timers differently, copy `gather/timer_modules.md`, change it,
+and give it to any figure script with `--timer-table my_table.md` (in Python:
+`timings.use_timer_table('my_table.md')` before making the figures). The file needs a table with
+the columns `module | color` (the modules in the order of the figures, with their color) and a table
+with the columns `timer | module | kind`.
+
+```bash
+python analysis/timer_breakdown.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov \
+    --timer-table my_table.md
+```
+
+
+## The modules shown: `--modules`
+
+The figures with modules show every module that takes at least 5% of the total time in some run
+of the figure (`MODULE_THRESHOLD` in `gather/timings.py`); all other timers are summed into
+`other`. The choice is made over all the runs of the figure, so that a figure comparing several
+benchmark results shows the same modules for all of them. For example on LUMI with SPACE-v1.0:
+
+| Setup | Modules shown |
 |---|---|
-| `hydro - communication` | `hydro - rev ghostzones`, `hydro - ghostzones` |
-| `hydro - state copy` | `hydro - set uold`, `hydro - set unew` |
-| `particles - update` | `particles - move`, `particles - synchro` |
-| `particles - book keeping` | `particles - make tree`, `particles - merge tree`, `particles - kill tree` |
+| sedov | `hydro - godunov`, `hydro - communication`, `hydro - state copy`, `amr - coarse levels`, `courant` |
+| cosmo | `gravity - multigrid`, `gravity - rho (CIC)`, `particles - update`, `particles - book keeping` |
+| galaxy | `hydro - godunov`, `hydro - communication`, `gravity - multigrid`, `gravity - rho (CIC)`, `particles - book keeping`, `amr - refine`, `amr - coarse levels`, `load balance`, `cooling` |
 
-The modules are defined in `TIMER_GROUPS` in `gather/timings.py`. A module added there is
-available in all figures.
-
-
-## The modules of a setup: `--modules`
-
-For every setup, a list of modules is predefined: the modules that take a noticeable part of the
-time in that setup, shown by the [time per module](timer_breakdown.md) figure. All other timers are
-summed into `other`.
-
-| Setup | Modules |
-|---|---|
-| sedov | `hydro - godunov`, `hydro - communication`, `hydro - state copy`, `coarse levels` |
-| cosmo | `poisson - phi multigrid`, `poisson - rho`, `particles - update`, `particles - book keeping`, `coarse levels` |
-| galaxy | `hydro - godunov`, `hydro - communication`, `poisson - phi multigrid`, `poisson - rho`, `particles - book keeping`, `refine`, `coarse levels`, `load balance` |
-
-`--modules` adds these modules and `other` to the timers of a figure, with the labels and colors
-of the time per module figure. With the default `-t total`, it is a shortcut for
-`-t total <the modules of the setup> other`. In Python, give `'modules'` in the list of timers,
-e.g. `timer=['total', 'modules']`. The file name then says `modules` instead of listing them.
+`--modules` adds these modules and `other` to the timers of a figure, with the colors of the time
+per module figure. With the default `-t total`, it is a shortcut for `-t total <the modules> other`.
+In Python, give `'modules'` in the list of timers, e.g. `timer=['total', 'modules']`. The file name
+then says `modules` instead of listing them.
 Examples: [speedup](openmp_speedup.md#example-4-several-timers),
 [strong scaling](strong_scaling.md#example-7-several-timers-best-configuration-per-timer),
 [weak scaling](weak_scaling.md#example-7-several-timers-best-configuration-per-timer),
 [version speedup](version_speedup.md#example-2-several-timers) and
 [OpenMP configurations](openmp_configs.md#speedup-per-module) (one panel per module).
 
-The lists are defined in `SETUP_MODULES` in `gather/timings.py`. For other timers than these
-modules, list them with `-t`, see [the timers of a module](#example-the-timers-of-a-module).
+To show other modules, list them with `-t`, see [the timers of a module](#example-the-timers-of-a-module).
+In Python, the module figures (`timer_breakdown.plot`, `timer_breakdown.load`,
+`gain_decomposition.plot`) take `modules=[...]`, a fixed list of modules instead of the selection, as
+in the figures of a paper that must not change when new runs are added:
 
-The figures label these modules with a more readable name, e.g. `gravity - multigrid` for
-`poisson - phi multigrid` and `gravity - rho (CIC)` for `poisson - rho`. These labels can also be
-given to `-t`, with or without the part in brackets, so that the names shown in a figure can be
-reused:
+```python
+import timer_breakdown
+modules = ['gravity - multigrid', 'gravity - rho (CIC)', 'particles - update', 'particles - book keeping']
+timer_breakdown.plot('benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo', modules=modules)
+```
 
 ```bash
 python analysis/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_cosmo \
     -t total 'gravity - multigrid' 'gravity - rho' --configs mpi
 ```
 
-The label you type is kept in the legend and the file name. A timer with no data gives a hint with
+The name you type is kept in the legend and the file name. A timer with no data gives a hint with
 the closest names, e.g. `no data for timer gravity - multgrid (did you mean: 'gravity - multigrid',
 ...?)`.
 
@@ -245,5 +267,5 @@ configuration is chosen among the hybrid configurations only, as always in that 
 | [Time per module](timer_breakdown.md) | ignored | – | always | – |
 | [Memory](memory.md) | ignored | – | – | – |
 
-The time per module figure always shows the modules of the setup (`SETUP_MODULES` in
-`gather/timings.py`); `-t` has no effect there.
+The time per module figure always shows the modules (those taking at least 5% of the time, see
+[The modules shown](#the-modules-shown---modules)); `-t` has no effect there.

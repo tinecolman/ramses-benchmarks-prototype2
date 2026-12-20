@@ -28,7 +28,7 @@ Options:
 | `--legend` | `inside` | `inside`: the legends inside the axes, in the corner where they cover the fewest bars; `outside`: right of the axes; `none`: no legend. |
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
 | `-o` | current folder | Folder for the figures. |
-| `-t` | the modules | The timers to show instead of the modules of the setup: other groupings of the timers, or a subset, e.g. `-t 'gravity=poisson - phi multigrid+poisson - rho'`. `other` is then the rest of the total time, so that the contributions still add up to the net gain. See [working with timers](timers.md). |
+| `-t` | the modules | The timers to show instead of the modules: other groupings of the timers, or a subset, e.g. `-t 'gravity=poisson - phi multigrid+poisson - rho'`. `other` is then the rest of the total time, so that the contributions still add up to the net gain. See [working with timers](timers.md). |
 
 From a Python script:
 
@@ -83,7 +83,7 @@ gain_decomposition.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_leonard
 
 ![Gain decomposition into gravity, particles and other, cosmo 1024 on Leonardo](images/gain_decomposition_gravity+particles_cosmo_1024_leonardo_f5b7b39b.png)
 
-With `-t`, the bars show the given timers instead of the modules of the setup: here the gravity
+With `-t`, the bars show the given timers instead of the modules: here the gravity
 solver and the particles, each a sum of two modules. `other` is the rest of the total time, so
 that the bars still add up to the net gain. Timers can also be a subset, e.g. `-t 'poisson - rho'`
 to see how much of the gain a single timer makes, the rest going into `other`. See
@@ -104,10 +104,13 @@ from style import assign_config_markers, add_config_legend, save_figure
 
 ARCHIVE = f'{BENCH_ARCHIVE}/RAMSES_bench_SPACE-v1.0'
 clusters = ['marenostrum', 'lumi', 'leonardo']
-labels, colors = timer_breakdown.module_labels_colors(timer_breakdown.setup_modules('cosmo'))
+# the same modules in all panels
+modules = ['gravity - multigrid', 'gravity - rho (CIC)', 'particles - update', 'particles - book keeping']
+labels, colors = timer_breakdown.module_labels_colors(modules)
 
 # load first: the markers and the x- and y-axes are the same in all panels
-data = {cluster: gain_decomposition.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_{cluster}_cosmo')['1024']
+data = {cluster: gain_decomposition.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_{cluster}_cosmo',
+                                         modules=modules)['1024']
         for cluster in clusters}
 markers, core_configs = assign_config_markers([configs for nodes, configs, net, gains in data.values()])
 all_nodes = sorted({n for nodes, *rest in data.values() for n in nodes})

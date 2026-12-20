@@ -39,6 +39,15 @@ MAIN_COMMIT = 'f5b7b39b'
 MAIN_RESULTS = 'benchmark_openmp_2026-10-14_' + MAIN_COMMIT + '_{cluster}_{setup}'
 RESULTS_DIRS = {(cluster, setup): MAIN_RESULTS.format(cluster=cluster, setup=setup)
                 for cluster in CLUSTERS for setup, reso in SETUPS}
+# the modules of the module figures of every setup (gather/timer_modules.md), fixed for the paper
+# rather than selected from the runs (timings.select_modules)
+PAPER_MODULES = {
+    'sedov': ['hydro - godunov', 'hydro - communication', 'hydro - state copy', 'amr - coarse levels'],
+    'cosmo': ['gravity - multigrid', 'gravity - rho (CIC)', 'particles - update', 'particles - book keeping',
+              'amr - coarse levels'],
+    'galaxy': ['hydro - godunov', 'hydro - communication', 'gravity - multigrid', 'gravity - rho (CIC)',
+               'particles - book keeping', 'amr - refine', 'amr - coarse levels', 'load balance'],
+}
 # MeluXina sedov and cosmo were not run with the latest version: older OpenMP version
 RESULTS_DIRS[('meluxina', 'sedov')] = 'benchmark_openmp_2026-05-20_e9846974_meluxina_sedov'
 RESULTS_DIRS[('meluxina', 'cosmo')] = 'benchmark_openmp_2026-05-20_e9846974_meluxina_cosmo'

@@ -55,7 +55,7 @@ from style import (results_styles, config_colors, config_handles, mpi_best_handl
 from strong_scaling import (load, parse_config, parse_configs, config_kind, folder_curves, curve_style, make_curve, draw_curves,  # noqa: E402
                             differing_fields, compare_label, compare_title, compare_figure_name, figure_kind,
                             config_name, best_for_total, best_for_suffix, best_for_title, timer_title,
-                            timers_name, timer_labels, folder_runs,
+                            timers_name, timer_labels, folder_runs, all_runs,
                             COMPARE_CMAP, COMPARE_CMAP_RANGE, MPI_MARKER_SCALE, BEST_FOR_HELP)
 # the axes and legends are those of the speedup figure
 from openmp_speedup import finish_axes, add_legends, speedup_cells  # noqa: E402
@@ -207,12 +207,13 @@ def figure_inputs(results_dirs, configs, timer, best_for):
     if len(results_dirs)<2:
         raise ValueError('give the reference folder, then at least one folder to compare with it')
     config = parse_configs(configs)
-    timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
+    runs_of = folder_runs(results_dirs)
+    # the modules of 'modules' selected from the runs of all folders
+    timers = timer_specs(timer, all_runs(runs_of))
     if len(timers)>1 and len(results_dirs)>2:
         raise ValueError('several timers: one folder compared with the reference only')
     if len(timers)>1 and config_kind(config)=='all':
         raise ValueError('several timers: one curve per timer, use --configs best or one configuration')
-    runs_of = folder_runs(results_dirs)
     data = {label: {d: load(d, spec, runs_of[d]) for d in results_dirs} for label, spec in timers.items()}
     select = ({d: load(d, 'total', runs_of[d]) for d in results_dirs}
               if best_for_total(timers, config, best_for) else None)

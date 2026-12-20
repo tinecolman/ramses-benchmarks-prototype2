@@ -30,7 +30,7 @@ REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 sys.path[:0] = [os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather')]
 import timer_breakdown  # noqa: E402
 from timer_breakdown import STYLE, LEGEND_GROUPS  # noqa: E402
-from best_speedup import ARCHIVE, RESULTS_DIRS, SETUPS, setup_label  # noqa: E402
+from best_speedup import ARCHIVE, RESULTS_DIRS, PAPER_MODULES, SETUPS, setup_label  # noqa: E402
 # same width and font sizes as the module speedup figure
 from paper_module_speedup import FIG_WIDTH, TITLE_SIZE, LABEL_SIZE, TICK_SIZE  # noqa: E402
 
@@ -53,11 +53,12 @@ DPI = 200
 def gather_shares(archive, clusters, best=False):
     labels, colors, results = {}, {}, {}
     for setup, reso in SETUPS:
-        setup_labels, setup_colors = timer_breakdown.module_labels_colors(timer_breakdown.setup_modules(setup))
+        setup_labels, setup_colors = timer_breakdown.module_labels_colors(PAPER_MODULES[setup])
         labels.update(setup_labels)
         colors.update(setup_colors)
         for cluster in clusters:
-            times = timer_breakdown.load(os.path.join(archive, RESULTS_DIRS[(cluster, setup)])).get(reso, {})
+            times = timer_breakdown.load(os.path.join(archive, RESULTS_DIRS[(cluster, setup)]),
+                                         modules=PAPER_MODULES[setup]).get(reso, {})
             if len(times)==0:
                 result = [], {}, None
             elif best:

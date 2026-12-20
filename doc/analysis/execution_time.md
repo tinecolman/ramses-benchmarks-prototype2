@@ -39,7 +39,7 @@ several timers, only the total time gets the line (none without `total`).
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
 | `-o` | current folder | Folder for the figures. |
 | `-t` | total time | One or more timers instead of the total time, see [working with timers](timers.md). Several timers: one folder only, one curve per timer, not with `--configs all`. |
-| `--modules` | off | Adds the modules of the setup and `other` to the timers, see [working with timers](timers.md#the-modules-of-a-setup---modules). |
+| `--modules` | off | Adds the modules (those taking at least 5% of the time) and `other` to the timers, see [working with timers](timers.md#the-modules-shown---modules). |
 | `--best-for` | `total` | With `--configs best` and a timer: `total`, the configuration fastest for the total time; `timer`, the configuration fastest for every timer. |
 | `--legend` | `inside` | `inside`: the legends inside the axes, in the corner where they cover the least data; `outside`: right of the axes; `none`: no legend. |
 | `--table` | no table | `markdown`, `latex` or `csv`: also write the times as a table next to the figure (same name, `.md`, `.tex` or `.csv`), see [example 3](#example-3-comparison-of-clusters-with-a-table). `--no-table-configs` leaves out the configurations, for narrower tables. |

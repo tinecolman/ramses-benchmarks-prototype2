@@ -172,16 +172,20 @@ def add_results_arguments(parser, resolutions=True, default_resolutions=None, se
         parser.add_argument('-r', '--resolutions', nargs='+', default=None,
                             help=f"resolutions to plot, 'all' for all of the benchmark results (default: {default})")
     parser.add_argument('-o', '--outdir', default='.', help='folder for the figures (default: current folder)')
+    if timers:
+        # the table of timers and modules (imported here: timings imports this module)
+        from timings import add_timer_table_argument
+        add_timer_table_argument(parser)
     if not timers:
         pass
     elif several_timers:
         parser.add_argument('-t', '--timer', nargs='+', default=['total'],
                             help="timers to analyse, e.g. total 'poisson - phi multigrid' 'particles - book keeping'; "
-                                 "the module labels of the figures (e.g. 'gravity - multigrid') also work; "
+                                 "the modules of gather/timer_modules.md (e.g. 'gravity - multigrid') also work; "
                                  "a sum of timers as 'label=timer a+timer b' (default: total time; "
                                  "see doc/analysis/timers.md)")
         parser.add_argument('--modules', action='store_true',
-                            help="add the modules of the setup and 'other' to the timers (shortcut for "
+                            help="add the modules taking at least 5%% of the time and 'other' to the timers (shortcut for "
                                  "-t total modules, see doc/analysis/timers.md)")
     else:
         parser.add_argument('-t', '--timer', default='total',

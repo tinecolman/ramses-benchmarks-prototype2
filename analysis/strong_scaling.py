@@ -29,9 +29,9 @@ largest number of nodes next to every curve (the style of the paper). --markers 
 --markers circle simple circles. All combinations of the options are allowed, even those
 that make little sense.
 
--t gives one or more timers instead of the total time: timer names, modules of
-timings.TIMER_GROUPS (e.g. 'particles - book keeping'), the module labels of the figures
-(e.g. 'gravity - multigrid', timings.module_of_label) or sums 'label=timer a+timer b' (in
+-t gives one or more timers instead of the total time: timer names of the log, modules of
+gather/timer_modules.md (e.g. 'particles - book keeping', 'gravity - multigrid') or sums
+'label=timer a+timer b' (in
 Python also a dict {label: timer or list of timers}); see doc/analysis/timers.md. Several
 timers: one folder only, one curve per timer in the colors of the time per module figure, not
 with all. With best, the
@@ -69,7 +69,7 @@ import matplotlib.ticker as mticker
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
 from results import (load_results, resolutions, choose_resolutions, results_title, figure_name,  # noqa: E402
                      parse_results_dir, add_results_arguments, timer_arguments, CLUSTER_LABELS)
-from timings import config_times, best_time, is_mpi_only, timer_specs, close_timer_names, Other, ModuleTimer, TIMER_GROUPS  # noqa: E402
+from timings import config_times, best_time, is_mpi_only, timer_specs, close_timer_names, Other, ModuleTimer, module_of  # noqa: E402
 from style import (results_styles, config_colors, add_config_legend, save_figure, set_nodes_axis,  # noqa: E402
                    config_handles, config_label, mpi_best_handles, plot_config_markers, annotate_point,
                    MPI_COLOR, BEST_COLOR, arrange_legends, LEGEND_PLACES, LEGEND_HELP)
@@ -486,9 +486,9 @@ def check_timers(timers, results_dirs, config):
         raise ValueError('several timers: one curve per timer, use --configs best or one configuration')
 
 
-''' Color of a timer (label, timer as for timings.run_time): the total time black, a module of
-    the time per module figure (timer_breakdown.MODULE_COLORS) its color, found from the label,
-    the timer, or the module of all its timers (TIMER_GROUPS); None for the others '''
+''' Color of a timer (label, timer as for timings.run_time): the total time black, a module its
+    color in the table of modules (timings.MODULE_COLORS), found from the label, the timer, or the
+    module of all its timers (timings.module_of); None for the others '''
 def timer_color(label, timer):
     from timer_breakdown import MODULE_COLORS, OTHER_COLOR
     if timer=='total':
@@ -496,9 +496,9 @@ def timer_color(label, timer):
     if isinstance(timer, Other):
         return OTHER_COLOR
     names = [timer] if isinstance(timer, str) else timer
-    modules = {TIMER_GROUPS.get(name, name) for name in names}
+    modules = {name if name in MODULE_COLORS else module_of(name) for name in names}
     for candidate in [label] + names + (list(modules) if len(modules)==1 else []):
-        if candidate in MODULE_COLORS:
+        if MODULE_COLORS.get(candidate):
             return MODULE_COLORS[candidate]
     return None
 
@@ -570,10 +570,18 @@ def best_for_suffix(timers, config, best_for):
     return '_besttimer' if config=='best' and best_for=='timer' and not only_total(timers) else ''
 
 
-''' Runs of every folder (results.load_results), read once: runs if given (one folder only) '''
+''' Runs of every folder (results.load_results), read once: runs if given (one folder only), or
+    runs itself if it is already {results_dir: runs} '''
 def folder_runs(results_dirs, runs=None):
+    if isinstance(runs, dict):
+        return runs
     return {d: runs if runs is not None and len(results_dirs)==1 else load_results(d)
             for d in dict.fromkeys(results_dirs)}
+
+
+''' All runs of the folders, {results_dir: runs} (folder_runs), in one list '''
+def all_runs(runs_of):
+    return [run for runs in runs_of.values() for run in runs]
 
 
 ''' Data of a figure: (data, select, labels) for figure_curves, with load(results_dir, timer,
@@ -601,19 +609,19 @@ def figure_data(results_dirs, timers, config, best_for, runs, load):
     (config, timers, data, select, labels) '''
 def figure_inputs(results_dirs, configs, timer, runs, best_for):
     config = parse_configs(configs)
-    timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
+    # the runs of every folder, also to select the modules of 'modules' from all of them
+    runs_of = folder_runs(results_dirs, runs)
+    timers = timer_specs(timer, all_runs(runs_of))
     check_timers(timers, results_dirs, config)
-    data, select, labels = figure_data(results_dirs, timers, config, best_for, runs, load)
+    data, select, labels = figure_data(results_dirs, timers, config, best_for, runs_of, load)
     # a folder (or with several timers, a timer) without data is left out
     for d in [d for d, results in data.items() if not results]:
         if labels is None:
             print('[strong scaling] no data in', d)
         else:
             # a timer name that is not in the logs: the closest names that are
-            setup = parse_results_dir(results_dirs[0])['setup']
             names = timers[d] if isinstance(timers[d], list) else [timers[d]]
-            runs_d = folder_runs(results_dirs[:1], runs)[results_dirs[0]]
-            hints = [h for name in names if isinstance(name, str) for h in close_timer_names(name, runs_d, setup)]
+            hints = [h for name in names if isinstance(name, str) for h in close_timer_names(name, runs_of[results_dirs[0]])]
             print(f'[strong scaling] no data for timer {d}'
                   + (f" (did you mean: {', '.join(repr(h) for h in dict.fromkeys(hints))}?)" if hints else ''))
         del data[d]

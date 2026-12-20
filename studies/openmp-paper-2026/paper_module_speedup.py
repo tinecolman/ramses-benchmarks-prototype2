@@ -39,17 +39,17 @@ sys.path[:0] = [os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather')]
 import timer_breakdown  # noqa: E402
 from timer_breakdown import STYLE  # noqa: E402
 from openmp_configs import speedup_grids, module_config_times, draw_grid, add_colorbar  # noqa: E402
-from best_speedup import ARCHIVE, RESULTS_DIRS, setup_label  # noqa: E402
+from best_speedup import ARCHIVE, RESULTS_DIRS, PAPER_MODULES, setup_label  # noqa: E402
 
 # Panels of every setup, as rows of modules (timer groups), None for an empty spot
 LAYOUT = {
     ('sedov', '1024'): [['hydro - state copy', None],
                         ['hydro - godunov', 'hydro - communication']],
-    ('cosmo', '1024'): [['particles - update', 'poisson - rho'],
-                        ['particles - book keeping', 'poisson - phi multigrid']],
+    ('cosmo', '1024'): [['particles - update', 'gravity - rho (CIC)'],
+                        ['particles - book keeping', 'gravity - multigrid']],
     ('galaxy', 'highres'): [['hydro - godunov', 'hydro - communication',
-                             'particles - book keeping', 'poisson - phi multigrid'],
-                            ['coarse levels', 'refine', 'load balance', 'poisson - rho']],
+                             'particles - book keeping', 'gravity - multigrid'],
+                            ['amr - coarse levels', 'amr - refine', 'load balance', 'gravity - rho (CIC)']],
 }
 # position of the first panel of every setup on the 4x4 grid (row, column)
 ORIGIN = {
@@ -100,7 +100,7 @@ def gather_ratios(archive, cluster):
     results = {}
     for setup, reso in LAYOUT:
         results_dir = os.path.join(archive, RESULTS_DIRS[(cluster, setup)])
-        times = timer_breakdown.load(results_dir)[reso]
+        times = timer_breakdown.load(results_dir, modules=PAPER_MODULES[setup])[reso]
         results[(setup, reso)] = speedup_grids(module_config_times(times), EXCLUDED_THREADS.get(cluster, []),
                                                               min_threads=1 if cluster in SINGLE_THREAD_CLUSTERS else 2)
 
@@ -144,7 +144,6 @@ def plot(cluster, archive=ARCHIVE, outdir='.'):
                                 wspace=wspace, hspace=ROW_GAP/mean_height)
 
         for (setup, reso), rows in LAYOUT.items():
-            labels = timer_breakdown.setup_modules(setup)
             axes = []
             for irow, row in enumerate(rows):
                 for icol, name in enumerate(row):
@@ -156,7 +155,7 @@ def plot(cluster, archive=ARCHIVE, outdir='.'):
                     axes.append(ax)
                     image = draw_grid(ax, results[(setup, reso)][name], nodes, configs, aspect=CELL_ASPECT,
                                       tick_size=TICK_SIZE, frame=True)
-                    ax.set_title(labels[name], fontsize=TITLE_SIZE)
+                    ax.set_title(name, fontsize=TITLE_SIZE)
                     # only label the outer panels of every setup
                     if irow<len(rows)-1:
                         ax.set_xticklabels([])

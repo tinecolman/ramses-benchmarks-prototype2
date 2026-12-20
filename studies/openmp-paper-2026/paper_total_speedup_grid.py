@@ -32,7 +32,7 @@ sys.path[:0] = [os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather')]
 import timer_breakdown  # noqa: E402
 from timer_breakdown import STYLE  # noqa: E402
 from openmp_configs import speedup_grids, module_config_times, draw_grid, draw_stars, add_colorbar  # noqa: E402
-from best_speedup import ARCHIVE, RESULTS_DIRS, SETUPS, CLUSTERS, setup_label, cluster_label  # noqa: E402
+from best_speedup import ARCHIVE, RESULTS_DIRS, PAPER_MODULES, SETUPS, CLUSTERS, setup_label, cluster_label  # noqa: E402
 # same width, cell shape and font sizes as the module speedup figure
 from paper_module_speedup import FIG_WIDTH, CELL_ASPECT, TITLE_SIZE, LABEL_SIZE, TICK_SIZE  # noqa: E402
 
@@ -56,7 +56,8 @@ def load_panels(archive, clusters):
     data = {}
     for cluster in clusters:
         for setup, reso in SETUPS:
-            times = timer_breakdown.load(os.path.join(archive, RESULTS_DIRS[(cluster, setup)]))[reso]
+            times = timer_breakdown.load(os.path.join(archive, RESULTS_DIRS[(cluster, setup)]),
+                                         modules=PAPER_MODULES[setup])[reso]
             nodes, configs, ratios = speedup_grids(module_config_times(times), GRID_EXCLUDED_THREADS.get(cluster, []),
                                                    min_threads=2)
             data[(cluster, setup)] = (nodes, configs, ratios['total'])

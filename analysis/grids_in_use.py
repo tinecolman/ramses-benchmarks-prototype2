@@ -1,7 +1,8 @@
 '''
 Number of grids (left) and particles (right) in use in the MPI×OMP configurations, for one set of
 benchmark results (code version × cluster × setup), one figure per resolution, with the number of
-grids of the mesh and (cosmo) of particles as a reference. The difference with the reference is the
+grids of the mesh and (for a setup that sets PARTICLES_PER_COARSE_CELL in its scaling_config.sh, e.g. cosmo)
+of particles as a reference. The difference with the reference is the
 overhead of the domain decomposition: ghost grids and the imbalance between processes.
 
 --configs chooses the curves, as in the other figures (strong_scaling.py): all (default), best
@@ -34,6 +35,7 @@ from results import (load_results, parse_results_dir, resolutions, choose_resolu
                      figure_name, add_results_arguments)
 from timings import select_full_node_runs, config_times  # noqa: E402
 from namelist import read_namelist, allocation_per_process  # noqa: E402
+from definitions import particles_of  # noqa: E402
 from style import save_figure, set_nodes_axis, LEGEND_PLACES, LEGEND_HELP  # noqa: E402
 from strong_scaling import parse_configs, config_kind, config_name, figure_kind  # noqa: E402
 from openmp_speedup import add_legends  # noqa: E402
@@ -158,8 +160,8 @@ def plot(results_dir, configs='all', resos=None, outdir='.', timer='total', runs
             continue
         # square panels, the title close above them
         fig, axes = plt.subplots(nrows=1, ncols=2, figsize=(9., 4.), layout='constrained')
-        # reso³ particles: the number of dark matter particles of cosmo
-        particles = int(reso)**3 if setup=='cosmo' else None
+        # number of particles of the setup as a reference (PARTICLES_PER_COARSE_CELL of setups/<setup>/scaling_config.sh)
+        particles = particles_of(setup, reso)
         first = draw_panels(axes, results[reso], particles, reso, config, colors, markers)
         if first is None:
             plt.close(fig)

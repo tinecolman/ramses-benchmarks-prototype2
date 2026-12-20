@@ -21,7 +21,7 @@ setup). Nothing checks that the comparison makes sense: any folders can be compa
 cross; --markers circle simple circles.
 
 -t gives one or more timers instead of the total time (see doc/analysis/timers.md), --modules
-adds the modules of the setup; several timers: one folder only, one curve per timer, not with
+adds the modules taking at least 5% of the time; several timers: one folder only, one curve per timer, not with
 all. With best, the configuration is the fastest for the total time (--best-for total, default)
 or for every timer (--best-for timer).
 

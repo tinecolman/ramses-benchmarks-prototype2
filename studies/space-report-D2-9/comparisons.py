@@ -30,7 +30,7 @@ import sys
 # the figure scripts are in ../../openmp, the data reading in ../../gather
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 sys.path[:0] = [os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather')]
-from timings import Other, TIMER_GROUPS  # noqa: E402
+from timings import Other, module_of  # noqa: E402
 
 ARCHIVE = os.path.join(os.path.expanduser('~'), 'Dropbox', 'SPACE', 'BENCHMARK_ARCHIVE')
 # dev2024-10 folder without cluster and setup
@@ -58,7 +58,7 @@ PARTICLES = ['particles', 'particles - make tree', 'particles - kill tree', 'par
              'particles - synchro', 'particles - move']
 
 # the modules of every setup, {label: timer or list of timers} (see timings.timer_specs);
-# hydro - communication and hydro - state copy are groups of timings.TIMER_GROUPS
+# hydro - communication and hydro - state copy are modules of gather/timer_modules.md
 SETUP_TIMERS = {
     'sedov': {
         'hydro - godunov': 'hydro - godunov',
@@ -86,12 +86,12 @@ SETUP_TIMERS = {
 
 
 ''' The timers of a setup for version_speedup: the total time, the modules of SETUP_TIMERS, and
-    'other', all timers outside the modules (timings.Other, compared after grouping with
-    timings.TIMER_GROUPS) '''
+    'other', all timers outside the modules (timings.Other, compared after grouping into the modules
+    of gather/timer_modules.md) '''
 def setup_timers(setup):
     modules = SETUP_TIMERS[setup]
     names = [n for timer in modules.values() for n in ([timer] if isinstance(timer, str) else timer)]
     timers = {'total': 'total'}
     timers.update(modules)
-    timers['other'] = Other(sorted({TIMER_GROUPS.get(n, n) for n in names}))
+    timers['other'] = Other(sorted({module_of(n) for n in names}))
     return timers

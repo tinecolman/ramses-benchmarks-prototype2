@@ -212,7 +212,7 @@ slower is classified as:
 | Kind | Meaning | Detail printed |
 |---|---|---|
 | `stall` | Most of the extra time comes from a few steps much longer than the others: all processes waited, e.g. a hiccup of the file system or the network. | the longest steps, and the median step time |
-| `imbalance` | In a compute timer (no communication: `hydro - godunov` for sedov and galaxy, `particles - move` for cosmo), the slowest process is more than 10% further above the average than in the fastest repeat: one slow node. | the rank of the slowest process and its node, and how much larger the imbalance (max/avg) is than in the fastest repeat |
+| `imbalance` | In the compute timer (the timer of kind `compute` in [`gather/timer_modules.md`](../../gather/timer_modules.md), i.e. without communication, with the most time, if it takes at least 5% of the time: e.g. `hydro - godunov` for sedov and galaxy, `particles - synchro` for cosmo), the slowest process is more than 10% further above the average than in the fastest repeat: one slow node. | the rank of the slowest process and its node, and how much larger the imbalance (max/avg) is than in the fastest repeat |
 | `uniform` | All steps slower, without a slow process, e.g. network contention. | the two timers with the most extra time, see below |
 
 For a uniform run, the timers tell which part of the code slowed down: the extra time is the

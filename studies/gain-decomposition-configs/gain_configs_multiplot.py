@@ -33,6 +33,9 @@ import timer_breakdown  # noqa: E402
 ARCHIVE = os.path.join(os.environ.get('BENCH_ARCHIVE', os.path.expanduser('~/Dropbox/SPACE/BENCHMARK_ARCHIVE')),
                        'RAMSES_bench_SPACE-v1.0')
 FOLDER = 'benchmark_openmp_2026-10-14_f5b7b39b'
+# the modules of the figure (gather/timer_modules.md), fixed rather than selected from the runs
+MODULES = ['hydro - godunov', 'hydro - communication', 'gravity - multigrid', 'gravity - rho (CIC)',
+               'particles - book keeping', 'amr - refine', 'amr - coarse levels', 'load balance']
 
 
 ''' The figure, written to outdir. Returns the file name. '''
@@ -41,14 +44,14 @@ def plot(archive=ARCHIVE, cluster='marenostrum', setup='galaxy', reso='highres',
     results_dir = os.path.join(archive, f'{FOLDER}_{cluster}_{setup}')
     runs = load_results(results_dir)
     configs = [parse_config(c) if isinstance(c, str) else tuple(c) for c in configs]
-    labels, colors = timer_breakdown.module_labels_colors(timer_breakdown.setup_modules(setup))
+    labels, colors = timer_breakdown.module_labels_colors(MODULES)
     # the marker of every configuration as in the single figures (gain_decomposition.plot)
     markers = results_styles([list(config_speedups(config_times(runs, r))) for r in resolutions(runs)])[0]
 
     # load first: the x- and y-axes are the same in all panels
     data = {}
     for config in configs:
-        result = gain_decomposition.load(results_dir, runs, config=config).get(reso)
+        result = gain_decomposition.load(results_dir, runs, config=config, modules=MODULES).get(reso)
         if result is None:
             print(f'[gain configs] no MPI-only and {config_label(config)} runs at resolution {reso}, left out')
         else:

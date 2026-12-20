@@ -67,7 +67,7 @@ def config_times(runs, reso, nnodes=1, timer='total'):
 ''' Times per resolution of the benchmark results on nnodes nodes: {reso: config_times} '''
 def load(results_dir, nnodes=1, timer='total', runs=None):
     data = runs if runs is not None else load_results(results_dir)
-    timer = resolve_labels(timer, parse_results_dir(results_dir)['setup'])
+    timer = resolve_labels(timer)
     times = {reso: config_times(data, reso, nnodes, timer) for reso in resolutions(data)}
     return {reso: values for reso, values in times.items() if len(values)>0}
 

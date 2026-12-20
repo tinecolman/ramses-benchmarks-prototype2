@@ -39,11 +39,14 @@ Elements in the figure:
 - **Horizontal axis:** number of nodes. **Vertical axis:** % of the total time, stacked to 100%.
 - **Colored areas:** one per module or module group (sum of multiple timers). The time of a module is read from the timer table at the end
   of the RAMSES log (average over the MPI processes).
-- **Listed timer groups** are the ones pre-defined for a setup (see `SETUP_MODULES` in
-`gather/timings.py`). To make your own groups, see LINK TO TIMER PAGE. All timers not shown separately are grouped under **`other` (grey)**.
+- **Modules shown** are those that take at least 5% of the total time in some run (see
+[the modules shown](timers.md#the-modules-shown---modules)). The timers are summed into modules as
+given by [`gather/timer_modules.md`](../../gather/timer_modules.md); to group them differently, see
+[your own grouping](timers.md#modules-timers-summed-by-part-of-the-code). All timers not shown
+separately are grouped under **`other` (grey)**.
 - **MPI x OMP config at the top**: when using `best`, the configuration used on every number of nodes is written above the axes. It is the fastest configuration in total time, MPI-only included.
 
-The colors for modules are defined in TODO FILL IN, so a module keeps the same color across all figures (see for example [speedup per module](openmp_configs.md#speedup-per-module) and 
+The colors for modules are defined in [`gather/timer_modules.md`](../../gather/timer_modules.md), so a module keeps the same color across all figures (see for example [speedup per module](openmp_configs.md#speedup-per-module) and 
 [gain decomposition](gain_decomposition.md)). By default: blues for hydro, greens for gravity, oranges for
 particles, yellows and browns for AMR and load balance.
 
@@ -63,6 +66,8 @@ The MPI-only shares of sedov, cosmo and galaxy on Leonardo, with one legend, as 
 from matplotlib import pyplot as plt
 import matplotlib.patches as mpatches
 import timer_breakdown
+from results import load_results
+from timings import select_modules
 from style import save_figure
 
 ARCHIVE = f'{BENCH_ARCHIVE}/RAMSES_bench_SPACE-v1.0'
@@ -71,10 +76,14 @@ setups = {'sedov': '1024', 'cosmo': '1024', 'galaxy': 'highres'}
 # load first: the legend holds the modules of all setups, and the panels share the x-axis
 labels, colors, data = {}, {}, {}
 for setup, reso in setups.items():
-    setup_labels, setup_colors = timer_breakdown.module_labels_colors(timer_breakdown.setup_modules(setup))
+    results_dir = f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_leonardo_{setup}'
+    runs = load_results(results_dir)
+    # the modules taking at least 5% of the time in the runs of the setup
+    modules = select_modules(runs)
+    setup_labels, setup_colors = timer_breakdown.module_labels_colors(modules)
     labels.update(setup_labels)
     colors.update(setup_colors)
-    times = timer_breakdown.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_leonardo_{setup}')[reso]
+    times = timer_breakdown.load(results_dir, runs, modules)[reso]
     data[setup] = timer_breakdown.mpi_shares(times)
 all_nodes = sorted({n for nodes, shares in data.values() for n in nodes})
 
@@ -115,8 +124,10 @@ import timer_breakdown
 from style import save_figure
 
 ARCHIVE = f'{BENCH_ARCHIVE}/RAMSES_bench_SPACE-v1.0'
-times = timer_breakdown.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo')['1024']
-labels, colors = timer_breakdown.module_labels_colors(timer_breakdown.setup_modules('cosmo'))
+# a fixed list of modules (or timings.select_modules(runs), as the figure script)
+modules = ['gravity - multigrid', 'gravity - rho (CIC)', 'particles - update', 'particles - book keeping']
+times = timer_breakdown.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo', modules=modules)['1024']
+labels, colors = timer_breakdown.module_labels_colors(modules)
 
 mpi_nodes, mpi = timer_breakdown.mpi_shares(times)
 best_nodes, best, configs = timer_breakdown.best_shares(times)

@@ -16,8 +16,9 @@ setup). Nothing checks that the comparison makes sense: any folders can be compa
 circle simple circles. The legends are inside the axes, in the corner where they cover the least
 data; --legend outside puts them right of the axes.
 
--t gives one or more timers instead of the total time: timer names, modules of
-timings.TIMER_GROUPS (e.g. 'particles - book keeping') or sums 'label=timer a+timer b' (in
+-t gives one or more timers instead of the total time: timer names of the log, modules of
+gather/timer_modules.md (e.g. 'particles - book keeping', 'gravity - multigrid') or sums
+'label=timer a+timer b' (in
 Python also a dict {label: timer or list of timers}); see doc/analysis/timers.md. Several
 timers: one folder only, one curve per timer in the colors of the time per module figure, not
 with all. With best, the
@@ -60,7 +61,7 @@ from style import (results_styles, config_colors, plot_config_markers, add_confi
 # the comparisons are labelled and named as in the strong scaling figure
 from strong_scaling import (parse_config, parse_configs, config_kind, is_several, differing_fields, compare_label, compare_title,  # noqa: E402
                             compare_figure_name, figure_kind, config_name, check_timers,
-                            figure_data, timers_name, timer_title, best_for_title, best_for_suffix,
+                            figure_data, folder_runs, all_runs, timers_name, timer_title, best_for_title, best_for_suffix,
                             curves_table, entry_names,
                             COMPARE_CMAP, COMPARE_CMAP_RANGE, CIRCLE_SIZE, BEST_FOR_HELP)
 from style import arrange_legends, LEGEND_PLACES, LEGEND_HELP  # noqa: E402
@@ -238,9 +239,11 @@ def figure_inputs(results_dirs, configs, timer, runs, best_for):
     config = parse_configs(configs)
     if config=='mpi' or (is_several(config) and 'mpi' in config):
         raise ValueError('configuration mpi: MPI-only is the reference (speedup 1), use best, all or MPIxOMP')
-    timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
+    # the runs of every folder, also to select the modules of 'modules' from all of them
+    runs_of = folder_runs(results_dirs, runs)
+    timers = timer_specs(timer, all_runs(runs_of))
     check_timers(timers, results_dirs, config)
-    data, select, labels = figure_data(results_dirs, timers, config, best_for, runs, load)
+    data, select, labels = figure_data(results_dirs, timers, config, best_for, runs_of, load)
     for d in [d for d, results in data.items() if not results]:
         print('[openmp speedup] no data in', d)
         del data[d]

@@ -33,8 +33,9 @@ comparison makes sense: any folders can be compared.
 a cross; --markers circle simple circles. All combinations of the options are allowed, even
 those that make little sense.
 
--t gives one or more timers instead of the total time: timer names, modules of
-timings.TIMER_GROUPS (e.g. 'particles - book keeping') or sums 'label=timer a+timer b' (in
+-t gives one or more timers instead of the total time: timer names of the log, modules of
+gather/timer_modules.md (e.g. 'particles - book keeping', 'gravity - multigrid') or sums
+'label=timer a+timer b' (in
 Python also a dict {label: timer or list of timers}); see doc/analysis/timers.md. Several
 timers: one folder only, one curve per timer in the colors of the time per module figure, not
 with all. With best, the
@@ -71,7 +72,7 @@ from style import (results_styles, config_colors, save_figure, set_nodes_axis, a
 # the curves are chosen, styled and labelled as in the strong scaling figure
 from strong_scaling import (parse_config, parse_configs, config_kind, folder_curves, figure_curves, draw_curves, draw_legends,  # noqa: E402
                             compare_title, compare_figure_name, figure_kind, config_name,
-                            check_timers, figure_data, timers_name, timer_title, best_for_title, best_for_suffix,
+                            check_timers, figure_data, folder_runs, all_runs, timers_name, timer_title, best_for_title, best_for_suffix,
                             BEST_FOR_HELP)
 import strong_scaling  # noqa: E402
 
@@ -253,7 +254,9 @@ def finish_panel(ax, curves, annotate=False):
     without a standard series are left out (with a message). '''
 def series_data(results_dirs, configs, timer, runs, best_for):
     config = parse_configs(configs)
-    timers = timer_specs(timer, parse_results_dir(results_dirs[0])['setup'])
+    # the runs of every folder, also to select the modules of 'modules' from all of them
+    runs = folder_runs(results_dirs, runs)
+    timers = timer_specs(timer, all_runs(runs))
     check_timers(timers, results_dirs, config)
     series = {}
     def series_load(d, timer, runs):

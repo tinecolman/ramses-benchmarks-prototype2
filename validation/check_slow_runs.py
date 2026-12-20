@@ -5,8 +5,8 @@ Every completed run is compared with the fastest repeat of its configuration. A 
 5% slower (SLOW_FACTOR) is classified as:
   stall      most of the extra time comes from one or a few steps much longer than the
              others: all processes waited (a hiccup of the file system or the network)
-  imbalance  the slowest process in a compute timer (COMPUTE_TIMER, no communication) is
-             more than 10% (IMBALANCE_FACTOR) further above the average than in the fastest
+  imbalance  the slowest process in the compute timer (the timer of kind compute in
+             gather/timer_modules.md, i.e. without communication, with the most time) is more than 10% (IMBALANCE_FACTOR) further above the average than in the fastest
              repeat: one slow node. Its host is found from the MPI binding in
              slurm_<jobid>.err, when the cluster prints it (see check_binding.py).
   uniform    all steps slower, without a slow process (e.g. network contention)
@@ -36,6 +36,7 @@ from collections import Counter, defaultdict
 
 from colors import red, green, yellow, cyan, bold
 from runs import load_runs, is_completed, read_mpi_masks, results_setup, TOTAL
+from timings import timer_kind, add_timer_table_argument  # noqa: E402 (gather/, on the path after runs)
 
 
 # slower than the fastest repeat of the configuration by more than this factor: a slow run
@@ -51,8 +52,6 @@ KINDS = {'stall': 'a few steps much longer than the others, all processes waited
          'uniform': 'all steps slower, no slow process (e.g. network contention)'}
 # at most this many suspect nodes are printed, the strongest first
 MAX_SUSPECTS = 10
-# timer without communication per setup, in which a slow node shows as one slow process
-COMPUTE_TIMER = {'sedov': 'hydro - godunov', 'cosmo': 'particles - move', 'galaxy': 'hydro - godunov'}
 
 STEP_TIME = re.compile(r'Time elapsed since last coarse step:\s*(\S+)')
 NODE_LIST = re.compile(r'Node list: (\S+)')
@@ -113,6 +112,21 @@ def extra_time_text(run, fastest, n=2):
     return 'extra time in ' + ', '.join(parts) if parts else ''
 
 
+''' The compute timer of the runs: of kind compute in the table of timers (gather/timer_modules.md),
+    without communication, so that a slow node shows as one slow process; the one with the most
+    time (average over the processes) summed over the runs, if it takes at least 5% of their total
+    time; None otherwise '''
+def choose_compute_timer(runs):
+    times = defaultdict(float)
+    for run in runs:
+        for name, timer in read_timers(run['text']).items():
+            if timer_kind(name)=='compute':
+                times[name] += timer['avg']
+    total = sum(float(TOTAL.search(run['text']).group(1)) for run in runs)
+    name = max(sorted(times), key=times.get, default=None)
+    return name if name is not None and times[name]>=0.05*total else None
+
+
 ''' What the classification needs from a completed run, added to the run dict '''
 def read_times(run, compute_timer):
     text = run['text']
@@ -166,11 +180,12 @@ def classify(run, fastest):
 
 ''' Print the slow runs per kind and the suspect nodes '''
 def report(runs, setup):
-    compute_timer = COMPUTE_TIMER.get(setup.split('-')[0]) if setup else None
     completed = [run for run in runs if is_completed(run)]
+    # timer without communication, in which a slow node shows as one slow process
+    compute = choose_compute_timer(completed)
     by_config = defaultdict(list)
     for run in completed:
-        read_times(run, compute_timer)
+        read_times(run, compute)
         run['slowest host'] = None
         by_config[run['run_dir']].append(run)
     for repeats in by_config.values():
@@ -185,7 +200,7 @@ def report(runs, setup):
           f"{KIND_COLOR['stall'](str(counts['stall']) + ' stall')}, "
           f"{KIND_COLOR['imbalance'](str(counts['imbalance']) + ' imbalance')}, "
           f"{KIND_COLOR['uniform'](str(counts['uniform']) + ' uniform')}"
-          + ('' if compute_timer else f' (no compute timer known for {setup}: no imbalance check)'))
+          + (f' (imbalance in {compute})' if compute else ' (no compute timer with 5% of the time: no imbalance check)'))
     for kind, explanation in KINDS.items():
         kind_runs = [run for run in slow if run['kind']==kind]
         if not kind_runs:
@@ -200,7 +215,8 @@ def report(runs, setup):
     ok_hosts = Counter(host for run in completed if run['kind']=='ok' for host in set(run['hosts']))
     held = Counter(run['slowest host'] for run in slow if run['slowest host'])
     unexplained = [run for run in slow if run['kind']!='stall' and not run['slowest host']]
-    in_unexplained = Counter(host for run in unexplained for host in set(run['hosts']))
+    # hosts in sorted order, so that the nodes with the same count are listed in that order
+    in_unexplained = Counter(host for run in unexplained for host in sorted(set(run['hosts'])))
     suspects = [host for host, n in held.most_common() if n>=2 or ok_hosts[host]==0]
     suspects += [host for host, n in in_unexplained.most_common()
                  if n>=2 and ok_hosts[host]==0 and host not in held]
@@ -222,6 +238,7 @@ def report(runs, setup):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('results_dir', help='benchmark results folder')
+    add_timer_table_argument(parser)
     args = parser.parse_args()
     report(load_runs(args.results_dir), results_setup(args.results_dir))
 

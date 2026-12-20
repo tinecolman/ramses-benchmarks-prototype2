@@ -64,7 +64,7 @@ that are useful.
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
 | `-o` | current folder | Folder for the figures. |
 | `-t` | total time | One or more timers instead of the total time: timer names, modules (e.g. `'particles - book keeping'`) or sums of timers (`'label=timer a+timer b'`), see [working with timers](timers.md). Several timers: one folder only, one curve per timer, not with `--configs all`. |
-| `--modules` | off | Adds the modules of the setup and `other` to the timers: a shortcut for `-t total <modules> other`, see [working with timers](timers.md#the-modules-of-a-setup---modules). |
+| `--modules` | off | Adds the modules (those taking at least 5% of the time) and `other` to the timers: a shortcut for `-t total <modules> other`, see [working with timers](timers.md#the-modules-shown---modules). |
 | `--best-for` | `total` | With `--configs best` and a timer: `total`, the configuration fastest for the total time; `timer`, the configuration fastest for every timer. See [working with timers](timers.md#best-configuration-for-the-total-time-or-for-every-timer). |
 | `--legend` | `inside` | `inside`: the legends inside the axes, in the corner where they cover the least data; `outside`: right of the axes; `none`: no legend. |
 | `--table` | no table | `markdown`, `latex` or `csv`: also write the efficiency of every curve as a table next to the figure (same name, `.md`, `.tex` or `.csv`), see [example 8](#example-8-table-of-the-efficiencies). `--no-table-configs` leaves out the configurations, for narrower tables. |
@@ -253,9 +253,9 @@ strong_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo'
 
 ![Strong scaling of the total time and the modules, best configuration per timer, cosmo on LUMI](images/strong_best_nompi_besttimer_total+modules_cosmo_1024_lumi_f5b7b39b.png)
 
-`--modules` adds the modules of the setup to the total time: the modules of the
+`--modules` adds the modules to the total time: the modules (those taking at least 5% of the time) of the
 [time per module](timer_breakdown.md) figure, and `other` for the rest of the time. It is a shortcut
-for listing them with `-t` (see [working with timers](timers.md#the-modules-of-a-setup---modules)):
+for listing them with `-t` (see [working with timers](timers.md#the-modules-shown---modules)):
 the timers of example 6, plus `amr - coarse levels` and `other`. Every one is now shown on the
 configuration that is the fastest *for that timer*, on every number of nodes (`--best-for timer`):
 the best each part of the code could do on its own.
