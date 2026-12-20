@@ -256,11 +256,12 @@ strong_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo'
 `--modules` adds the modules to the total time: the modules (those taking at least 5% of the time) of the
 [time per module](timer_breakdown.md) figure, and `other` for the rest of the time. It is a shortcut
 for listing them with `-t` (see [working with timers](timers.md#the-modules-shown---modules)):
-the timers of example 6, plus `amr - coarse levels` and `other`. Every one is now shown on the
+the timers of example 6 (as modules, e.g. `gravity - multigrid` for `poisson - phi multigrid`) and
+`other`. Every one is now shown on the
 configuration that is the fastest *for that timer*, on every number of nodes (`--best-for timer`):
 the best each part of the code could do on its own.
 
-In the example, `poisson - rho` and the particle book keeping are the fastest with MPI-only
+In the example, `gravity - rho (CIC)` (`poisson - rho`) and the particle book keeping are the fastest with MPI-only
 (crosses) up to 32 or 64 nodes, and then scale better than in example 6. This shows that these modules have significant overhead with OpenMP in their current implementation.
 
 ## Example 8: table of the efficiencies

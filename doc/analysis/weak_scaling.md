@@ -264,7 +264,8 @@ weak_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
 
 `--modules` adds the modules and `other` to the total time, a shortcut for listing
 them with `-t` (see [working with timers](timers.md#the-modules-shown---modules)): the timers
-of example 6, plus `amr - coarse levels` and `other`. Every one is now shown on the configuration
+of example 6 (as modules, e.g. `gravity - multigrid` for `poisson - phi multigrid`) and `other`.
+Every one is now shown on the configuration
 that is the fastest *for that timer* (`--best-for timer`): the best each part of the code could do
 on its own.
 
