@@ -1,6 +1,6 @@
-# Lumi
+# LUMI
 
-## Info
+### Info
 
 Hosted at CSC data center in Kajaani, Finland
 
@@ -12,6 +12,37 @@ Hosted at CSC data center in Kajaani, Finland
 
 Support: https://lumi-supercomputer.eu/user-support/need-help/ (submit a ticket through the forms )
 
+### Contents
+
+- [Characteristics](#characteristics)
+- [Access](#access)
+  - [Applying for time](#applying-for-time)
+  - [Account creation](#account-creation)
+  - [Login procedure](#login-procedure)
+- [Usage](#usage)
+  - [Getting and compiling the code](#getting-and-compiling-the-code)
+  - [Running jobs](#running-jobs)
+  - [Accounting](#accounting)
+
+
+## Characteristics
+
+CPU partition (LUMI-C, `standard`):
+
+| | |
+|---|---|
+| Nodes | 2048 (1888 standard, 128 with 512 GB, 32 with 1 TB) |
+| Processors per node | 2 x AMD EPYC 7763 (Zen 3 "Milan"), 64 cores, 2.45 GHz |
+| Cores per node | 128 |
+| Cache | L1 32 KB data + 32 KB instructions and L2 512 KB per core, L3 32 MB per 8 cores |
+| Memory per node | 256 GB, 512 GB or 1 TB |
+| Network | Slingshot-11, 200 Gb/s per node, dragonfly (8 groups of 256 nodes) |
+
+Source: [LUMI-C hardware](https://docs.lumi-supercomputer.eu/hardware/lumic/), [LUMI network](https://docs.lumi-supercomputer.eu/hardware/network/)
+
+The nodes with more memory are in the `small` partition.
+
+The LUMI-G partition has the GPU nodes (4 AMD MI250X each).
 
 ## Access
 
@@ -80,8 +111,6 @@ module swap craype-x86-rome craype-x86-milan
 The fortran compiler wrapper is called `ftn`. 
 Only mpich mpi is available.
 
-Remark: I had trouble making it work with the Cray compiler. I get a runtime error. It worked with gnu.
-
 ### Running jobs
 
 The system uses the SLURM job schedular.
@@ -115,4 +144,3 @@ To check disk and allocation quota:
 ```
 $ lumi-workspaces
 ```
-

@@ -23,9 +23,10 @@ After adding the new cluster, test it in a variety of configurations.
 
 Information for future users of the cluster, with the sections:
 
-- **Info:** the machine (CPU, cores and memory per node, network) and links to its documentation.
+- **Info:** where the machine is hosted, links to its documentation and the support contact.
+- **Characteristics:** number of nodes, CPU, cores and memory per node, cache and network.
 - **Access:** how to apply for time, create an account and log in.
-- **Usage:** how to get RAMSES, compile it and submit a job.
+- **Usage:** how to get RAMSES, compile it, submit a job and check the time left.
 
 Add a link to it in the cluster list of the `README.md` of this repository.
 

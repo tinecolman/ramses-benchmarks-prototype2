@@ -1,6 +1,6 @@
 # MeluXina
 
-## Info
+### Info
 
 Hosted by LuxProvide in Luxemburg.
 
@@ -12,9 +12,37 @@ Hosted by LuxProvide in Luxemburg.
 
 Support email: servicedesk@lxp.lu (create ticket on user portal)
 
+### Contents
+
+- [Characteristics](#characteristics)
+- [Access](#access)
+  - [Applying for time](#applying-for-time)
+  - [Account creation](#account-creation)
+  - [Login procedure](#login-procedure)
+- [Usage](#usage)
+  - [Getting and compiling the code](#getting-and-compiling-the-code)
+  - [Running jobs](#running-jobs)
+  - [Accounting](#accounting)
+
+
 ## Characteristics
 
-TODO which cpu etc
+CPU partition (Cluster module, `cpu`):
+
+| | |
+|---|---|
+| Nodes | 573 |
+| Processors per node | 2 x AMD EPYC 7H12 (Zen 2 "Rome"), 64 cores, 2.6 GHz |
+| Cores per node | 128 |
+| Cache | L1 32 KB data + 32 KB instructions and L2 512 KB per core, L3 16 MB per 4 cores (256 MB per processor) |
+| Memory per node | 512 GB |
+| Network | InfiniBand HDR, 200 Gb/s per node, Dragonfly+ |
+
+Source: [MeluXina system overview](https://docs.lxp.lu/system/overview/), [EuroHPC systems report (2021)](https://eurohpc-ju.europa.eu/system/files/2023-07/EuroHPC%20Systems%20Report-Sep2021.pdf)
+
+There are also 20 large memory nodes (same processors, 4 TB of memory)
+
+200 GPU nodes (4 NVIDIA A100 each)
 
 ## Access
 

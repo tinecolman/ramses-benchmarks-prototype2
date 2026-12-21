@@ -1,6 +1,6 @@
-# Leonardo Usage
+# Leonardo
 
-## Info
+### Info
 
 Hosted by CINECA in Italy
 
@@ -8,6 +8,36 @@ Hosted by CINECA in Italy
 |
 
 Support email: superc@cineca.it
+
+### Contents
+
+- [Characteristics](#characteristics)
+- [Access](#access)
+  - [Applying for time](#applying-for-time)
+  - [Account creation](#account-creation)
+  - [Login procedure](#login-procedure)
+- [Usage](#usage)
+  - [Getting and compiling the code](#getting-and-compiling-the-code)
+  - [Running jobs](#running-jobs)
+  - [Accounting](#accounting)
+
+
+## Characteristics
+
+CPU partition (Data Centric General Purpose, DCGP, `dcgp_usr_prod`):
+
+| | |
+|---|---|
+| Nodes | 1536 |
+| Processors per node | 2 x Intel Xeon Platinum 8480+ (Sapphire Rapids), 56 cores, 2.0 GHz |
+| Cores per node | 112 |
+| Cache | L1 48 KB data + 32 KB instructions and L2 2 MB per core, L3 105 MB per processor |
+| Memory per node | 512 GB |
+| Network | InfiniBand HDR, 200 Gb/s, Dragonfly+ |
+
+Source: [Leonardo hardware details](https://docs.hpc.cineca.it/hpc/leonardo.html), [Intel](https://www.intel.com/content/www/us/en/products/sku/231746/specifications.html)
+
+The Booster partition has 3456 GPU nodes (4 NVIDIA A100 each).
 
 ## Access
 

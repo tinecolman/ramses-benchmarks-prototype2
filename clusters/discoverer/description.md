@@ -1,6 +1,6 @@
 # Discoverer
 
-## Info
+### Info
 
 Hosted in Bulgaria.
 
@@ -8,6 +8,35 @@ Hosted in Bulgaria.
 |
 
 Support email: helpdesk@discoverer.bg
+
+### Contents
+
+- [Characteristics](#characteristics)
+- [Access](#access)
+  - [Applying for time](#applying-for-time)
+  - [Account creation](#account-creation)
+  - [Login procedure](#login-procedure)
+- [Usage](#usage)
+  - [Getting and compiling the code](#getting-and-compiling-the-code)
+  - [Running jobs](#running-jobs)
+  - [Accounting](#accounting)
+  - [OpenMP](#openmp)
+
+
+## Characteristics
+
+CPU partition (`cn`):
+
+| | |
+|---|---|
+| Nodes | 1128 (1110 regular, 18 fat) |
+| Processors per node | 2 x AMD EPYC 7H12 (Zen 2 "Rome"), 64 cores, 2.6 GHz |
+| Cores per node | 128 |
+| Cache | L1 32 KB data + 32 KB instructions and L2 512 KB per core, L3 16 MB per 4 cores |
+| Memory per node | 256 GB (regular), 1 TB (fat) |
+| Network | InfiniBand HDR, 200 Gb/s per node, Dragonfly+ (192 nodes per island) |
+
+Source: [Discoverer resource overview](https://docs.discoverer.bg/resource_overview.html), [EuroHPC systems report (2021)](https://eurohpc-ju.europa.eu/system/files/2023-07/EuroHPC%20Systems%20Report-Sep2021.pdf)
 
 ## Access
 
@@ -110,7 +139,7 @@ Instead of choosing the general CPU partition cn, you can also directly choose t
 https://docs.discoverer.bg/resource_overview.html
 Note that when choosing 24 nodes or less, the schedular seems to automatically put the job on nodes in the same IB group, if available. 
 
-Be careful: slurmids are recycles quickly.
+Be careful: slurmids are recycled quickly.
 
 ### Accounting
 

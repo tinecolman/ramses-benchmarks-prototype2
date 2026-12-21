@@ -1,14 +1,49 @@
-# Vega Usage
+# Vega
 
-## Info
+### Info
 
 Hosted at IZUM, Maribor, Slovenia
 
-Docs: https://doc.vega.izum.si/
+| [Docs](https://doc.vega.izum.si/)
+|
 
 Support email: support@sling.si
 
+### Contents
+
+- [Characteristics](#characteristics)
+- [Access](#access)
+  - [Applying for time](#applying-for-time)
+  - [Account creation](#account-creation)
+  - [Login procedure](#login-procedure)
+- [Usage](#usage)
+  - [Getting and compiling the code](#getting-and-compiling-the-code)
+  - [Running jobs](#running-jobs)
+
+
+## Characteristics
+
+CPU partition (`cpu`):
+
+| | |
+|---|---|
+| Nodes | 960 (768 standard, 192 high memory) |
+| Processors per node | 2 x AMD EPYC 7H12 (Zen 2 "Rome"), 64 cores, 2.6 GHz |
+| Cores per node | 128 |
+| Cache | L1 32 KB data + 32 KB instructions, L2 512 KB per core, L3 16 MB per 4 cores |
+| Memory per node | 256 GB (standard), 1 TB (high memory) |
+| Network | InfiniBand HDR100, 100 Gb/s per node, Dragonfly+ |
+
+Source: [Vega architecture](https://doc.vega.izum.si/architecture/), [EuroHPC systems report (2021)](https://eurohpc-ju.europa.eu/system/files/2023-07/EuroHPC%20Systems%20Report-Sep2021.pdf)
+
+The nodes are divided into 10 racks: 8 with standard nodes and 2 with high memory nodes. Each rack has 96 nodes, in 32 blades of 3 nodes.
+
+There are also 60 GPU nodes (4 NVIDIA A100 each).
+
 ## Access
+
+### Applying for time
+Time on the Vega cluster can be obtained through [EuroHPC](https://access.eurohpc-ju.europa.eu/).
 
 ### Account creation
 
@@ -35,7 +70,7 @@ To add your key to the ssh agent:
 ssh-add .ssh/id_ed25519_vega
 ```
 
-### Setup two-factor authentication
+#### Setup two-factor authentication
 
 Follow the instructions in the email send by support.
 Install the authenticator app mentioned in the email on your phone.
@@ -46,7 +81,7 @@ ssh <username>@otp.vega.izum.si
 Scan the QR code in the authenticator app on your phone. Confirm the link by inputting the code now displayed on your phone. 
 Write down the secret key outputted in the OTP ssh terminal. You can use the key later to configure the OTP generator on other devices.
 
-### Login to cluster
+### Login procedure
 
 Add your key to the ssh agent:
 ```
@@ -66,73 +101,17 @@ Host vega
         Hostname login.vega.izum.si            
 ```
 
-## Running RAMSES
+## Usage
 
 ### Getting and compiling the code
 
-You can get the code with git clone:
-```
-git clone https://git-cral.univ-lyon1.fr/hpc/space/ramses.git
-```
+To get the code, you can simply use `git clone`.
 
 There are several compilers and mpi versions available as loadable modules, see:
 - https://doc.vega.izum.si/compilers/
 - https://doc.vega.izum.si/mpi/
 
-Since the machine is made up of AMD processors, the following modules are a good start:
-```
-module load GCC
-module load openmpi/gnu/4.1.2.1
-```
 
-### Submitting a job
+### Running jobs
 
-Use `sbatch`. Example job script:
-```
-#!/bin/bash
-#SBATCH --job-name=sedov16
-#SBATCH --partition=cpu
-#SBATCH --nodes=16
-#SBATCH --ntasks-per-node=128
-#SBATCH --cpus-per-task=1
-#SBATCH --threads-per-core=1
-#SBATCH --exclusive
-#SBATCH --time=00:10:00
-#SBATCH --output=slurm_%j.out
-#SBATCH --error=slurm_%j.err
-
-module load GCC
-module load openmpi/gnu/4.1.2.1
-
-export DATE=`date +%F_%Hh%M`
-
-srun ./ramses3d sedov3d_2048.nml > run_${DATE}_${SLURM_JOBID}.log
-```
-
-## Specifications CPU partition
-
-### Processor
-
-- Type: AMD Epyc 7H12
-- 64 cores or 128 threads
-- Cache:
-    - L1: 	 96 KB (per core)
-    - L2: 	512 KB (per core)
-    - L3: 	256 MB (shared)
-
-### Architecture
-
-- Each computing node has 2 processors, equalling 128 cores per node.
-- A total of 960 compute nodes divided into standard (8 racks) and large memory nodes (2 racks).
-- Each rack has 96 nodes, divided into 32 blades of 3 nodes.
-
-Standard nodes:
-- total of 768 nodes
-- 256 GB of RAM per node
-
-High memory nodes:
-- total of 192 nodes
-- 1 TB of RAM per node
-
-## SPACE notes
-minimum number of nodes for the sedov 2048 test is more then 12???
+The system uses SLURM.
