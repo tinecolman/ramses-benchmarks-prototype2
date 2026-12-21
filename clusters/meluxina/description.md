@@ -66,7 +66,7 @@ Host meluxina
         User yourusername
         Hostname login.lxp.lu
         Port 8822
-        IdentityFile ~.ssh/id_ed25519_MeluXina
+        IdentityFile ~/.ssh/id_ed25519_MeluXina
         IdentitiesOnly yes
         ForwardAgent no
 ```

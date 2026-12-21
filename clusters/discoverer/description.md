@@ -108,7 +108,7 @@ Host discoverer
 Launch the VPN client (see previous section).
 Add the ssh key you generated previously to your ssh agent
 ```
-ssh-add .ssh/id_ecdsa_discoverer
+ssh-add .ssh/id_ed25519_discoverer
 ```
 You can now login
 ```
