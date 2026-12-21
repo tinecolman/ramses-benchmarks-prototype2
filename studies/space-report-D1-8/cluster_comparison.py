@@ -12,6 +12,8 @@ cluster (Leonardo, MareNostrum 5, LUMI, MeluXina).
   number of nodes: 1 is the fastest cluster, 1.3 means 30% slower. Shows the differences between the
   clusters without the scaling.
 --mpi also draws MPI-only, thin and dashed, in the color of the cluster.
+The marker of every point shows its MPI×OMP configuration (a cross for MPI-only), the same in all
+panels, with the legend right of them.
 
 The benchmark results, colors and the setup names are those of the paper
 (openmp-paper-2026/best_speedup.py: results_name, commit f5b7b39b), with Leonardo added. MeluXina sedov
@@ -35,7 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.join(HERE, '..', '..')
 sys.path[:0] = [os.path.join(REPO, 'analysis'), os.path.join(REPO, 'gather'),
                 os.path.join(REPO, 'studies', 'openmp-paper-2026')]
-from style import save_figure, set_nodes_axis  # noqa: E402
+from style import results_styles, add_config_legend, save_figure, set_nodes_axis  # noqa: E402
 from results import CLUSTER_LABELS  # noqa: E402
 import strong_scaling  # noqa: E402
 import execution_time  # noqa: E402
@@ -48,7 +50,7 @@ CLUSTERS = ['leonardo', 'marenostrum', 'lumi', 'meluxina']
 CLUSTER_COLORS = dict(best_speedup.CLUSTER_COLORS, leonardo='#3C8D5A')
 PANEL_SIZE = 3.2
 DPI = 300
-# space between the panel titles and the legend, in figure fraction
+# space between the panels and the legends above and right of them, in figure fraction
 LEGEND_GAP = 0.01
 
 
@@ -121,19 +123,26 @@ def plot(archive=ARCHIVE, outdir='.', quantity='time', show_mpi=False):
     fig, axes = plt.subplots(1, len(SETUPS), figsize=(PANEL_SIZE*len(SETUPS), PANEL_SIZE+0.5), squeeze=False)
     axes = axes[0]
     older_any = False
-    for ax, (setup, reso) in zip(axes, SETUPS):
-        ax.set_title(setup_label(setup, reso))
-        curves = []
+    panels = {}
+    for setup, reso in SETUPS:
+        curves = panels[setup] = []
         for cluster in CLUSTERS:
             if (cluster, setup) not in data:
                 continue
             older = is_older(results_name(cluster, setup))
             older_any |= older
             curves += cluster_curves(data[(cluster, setup)], quantity, CLUSTER_COLORS[cluster], older, show_mpi)
+    # the same marker for a configuration in all panels: assigned over the configurations on the
+    # curves (None, plain circles, if there are not enough marker shapes)
+    markers, core_configs, _ = results_styles([list(curve['configs'].values())
+                                               for curves in panels.values() for curve in curves])
+    for ax, (setup, reso) in zip(axes, SETUPS):
+        ax.set_title(setup_label(setup, reso))
+        curves = panels[setup]
         if not curves:
             continue
         convert_panel(curves, quantity)
-        strong_scaling.draw_curves(ax, None, curves)
+        strong_scaling.draw_curves(ax, None, curves, markers)
         if quantity=='time':
             execution_time.finish_panel(ax, curves, ylabel='', ideal='per_color')
         elif quantity=='speedup':
@@ -163,9 +172,15 @@ def plot(archive=ARCHIVE, outdir='.', quantity='time', show_mpi=False):
     top = max(ax.title.get_window_extent().transformed(fig.transFigure.inverted()).y1 for ax in axes)
     legend = fig.legend(handles=handles, loc='lower center', bbox_to_anchor=(0.5, top+LEGEND_GAP), ncol=4,
                         frameon=False)
+    legends = [legend]
+    # the configurations right of the panels
+    if core_configs:
+        box = axes[-1].get_window_extent().transformed(fig.transFigure.inverted())
+        legends.append(add_config_legend(fig, core_configs, markers, loc='center left',
+                                         bbox_to_anchor=(box.x1+LEGEND_GAP, (box.y0+box.y1)/2), frameon=False))
     os.makedirs(outdir, exist_ok=True)
     name = os.path.join(outdir, f'cluster_comparison_{quantity}_best{"_mpi" if show_mpi else ""}_SPACE-v1.0.png')
-    save_figure(fig, name, [legend], dpi=DPI)
+    save_figure(fig, name, legends, dpi=DPI)
     return name
 
 
