@@ -6,7 +6,7 @@ Newest entries at the top.
 ## Compiler toolchains as cluster variants (2026-11-25)
 
 **Problem.** The compiler is fixed per cluster (`MPIF90` and `COMPILER_FLAVOR` in
-`clusters/<cluster>/cluster_info.sh`, modules in `modules.sh`). Comparing compilers
+`clusters/<cluster>/info.sh`, modules in `modules.sh`). Comparing compilers
 (e.g. ifort and ifx on MareNostrum 5) means editing these files. The launcher then refuses
 to reuse the existing build of the benchmark results, because the make command differs. Older data mixed
 compilers in the same run directories and was filtered at loading time
@@ -16,7 +16,7 @@ compilers in the same run directories and was filtered at loading time
 
 1. One file per toolchain in the cluster definition, e.g.
    `clusters/marenostrum/compilers/ifort.sh` and `ifx.sh`, setting `MPIF90`,
-   `COMPILER_FLAVOR` and the modules. `cluster_info.sh` names the default one.
+   `COMPILER_FLAVOR` and the modules. `info.sh` names the default one.
 2. Launcher option, e.g. `-C ifx`; the default toolchain when omitted.
 3. Folder name: the cluster field becomes `<cluster>-<toolchain>` for a non-default
    toolchain, e.g. `benchmark_openmp_2026-10-14_f5b7b39b_marenostrum-ifx_sedov`. Benchmark results

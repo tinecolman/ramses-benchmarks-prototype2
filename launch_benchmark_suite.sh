@@ -120,7 +120,7 @@ fi
 # directory of this script, holding the setups and cluster settings
 RAMSES_BENCHMARK_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 CLUSTER_DIR="${RAMSES_BENCHMARK_DIR}/clusters/${CLUSTER}"
-CLUSTER_INFO="${CLUSTER_DIR}/cluster_info.sh"
+CLUSTER_INFO="${CLUSTER_DIR}/info.sh"
 MODULES="${CLUSTER_DIR}/modules.sh"
 if $USE_MINIRAMSES ; then
    RAMSES_BIN_DIR="${SOURCE_DIR_OPTION:-$MINI_RAMSES_SOURCE_DIR}/bin";
@@ -140,8 +140,8 @@ available () {
 }
 
 # check that the cluster, the benchmark and its resolutions exist
-if [[ ! -f "${CLUSTER_DIR}/cluster_info.sh" ]]; then
-   echo "ERROR: unknown cluster '${CLUSTER}' (-c), available: $(available ${RAMSES_BENCHMARK_DIR}/clusters cluster_info.sh)" >&2
+if [[ ! -f "${CLUSTER_DIR}/info.sh" ]]; then
+   echo "ERROR: unknown cluster '${CLUSTER}' (-c), available: $(available ${RAMSES_BENCHMARK_DIR}/clusters info.sh)" >&2
    exit 1
 fi
 # the cluster and the setup are the last two fields of the name of the

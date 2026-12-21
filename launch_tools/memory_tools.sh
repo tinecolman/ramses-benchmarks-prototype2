@@ -15,13 +15,13 @@
 #  + MEM_PER_RANK_IN_RUN_KB x number of ranks in the run
 #  + MPI_MEMORY_PER_PROCESS_GB
 # The first four are set in the scaling_config.sh of the setup (fitted on
-# measured runs), the last one in the cluster_info.sh of the cluster (memory
+# measured runs), the last one in the info.sh of the cluster (memory
 # of the MPI library). The allocated grids and particles per rank are read
 # from the namelist of the run: ngridmax (npartmax), or ngridtot (nparttot)
 # divided over the ranks. The memory per node is that times the ranks per
 # node, times MEM_SAFETY_FACTOR.
 #
-# The node types are set in the cluster_info.sh of the cluster, smallest
+# The node types are set in the info.sh of the cluster, smallest
 # memory first:
 #    NODE_TYPES        names, used by job_script_params.sh of the cluster
 #    NODE_MEMORY_GB    usable memory per node

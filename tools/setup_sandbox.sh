@@ -25,7 +25,7 @@ cp -r $P/launch_tools $S/repo/
 mkdir -p $S/repo/setups && cp -r $P/setups/sedov $S/repo/setups/
 cp -r $P/clusters $S/repo/
 for c in marenostrum lumi leonardo; do
-   sed -i "s#^CLUSTER_SCRATCH=.*#CLUSTER_SCRATCH=$S/fakegpfs#" $S/repo/clusters/$c/cluster_info.sh
+   sed -i "s#^CLUSTER_SCRATCH=.*#CLUSTER_SCRATCH=$S/fakegpfs#" $S/repo/clusters/$c/info.sh
 done
 
 # fake RAMSES repository: HEAD~1 has a Makefile whose OpenMP builds fail, HEAD a working one

@@ -170,7 +170,7 @@ The binding is only known if the run printed it, which is set per cluster in `cl
 
 | Binding | Printed by | Where | Set in |
 |---|---|---|---|
-| MPI | `srun --cpu-bind=verbose` | `slurm_<jobid>.err` | `RUN_COMMAND` in `cluster_info.sh` |
+| MPI | `srun --cpu-bind=verbose` | `slurm_<jobid>.err` | `RUN_COMMAND` in `info.sh` |
 | OpenMP | `OMP_DISPLAY_AFFINITY=TRUE` (Intel and LLVM OpenMP runtimes) | run log | `openmp.sh` |
 
 Currently Leonardo prints both, LUMI the MPI binding only. Runs that do not print the binding are counted,

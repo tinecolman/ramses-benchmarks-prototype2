@@ -2,7 +2,7 @@
 What the analysis knows about the setups and the clusters, read from their folders in this
 repository, so that adding a setup or a cluster needs no change to the Python code:
 
-  clusters/<cluster>/cluster_info.sh   CLUSTER_LABEL, the name of the cluster in the figures
+  clusters/<cluster>/info.sh              CLUSTER_LABEL, the name of the cluster in the figures
   setups/<setup>/scaling_config.sh        PARTICLES_PER_COARSE_CELL, for the number of particles
                                           shown as a reference in the grids in use figures
 
@@ -34,9 +34,9 @@ def read_shell_variable(path, name):
     return match.group(2) if match else None
 
 
-''' Label of a cluster: CLUSTER_LABEL in clusters/<cluster>/cluster_info.sh, None if not set '''
+''' Label of a cluster: CLUSTER_LABEL in clusters/<cluster>/info.sh, None if not set '''
 def read_cluster_label(cluster):
-    return read_shell_variable(os.path.join(CLUSTERS_DIR, cluster, 'cluster_info.sh'), 'CLUSTER_LABEL')
+    return read_shell_variable(os.path.join(CLUSTERS_DIR, cluster, 'info.sh'), 'CLUSTER_LABEL')
 
 
 ''' Names of the subfolders of folder that contain the file name '''
@@ -47,7 +47,7 @@ def _folders_with(folder, name):
 
 
 # Names of the clusters in the figures, as {cluster: label} (the folder name is used for the others)
-CLUSTER_LABELS = {cluster: label for cluster in _folders_with(CLUSTERS_DIR, 'cluster_info.sh')
+CLUSTER_LABELS = {cluster: label for cluster in _folders_with(CLUSTERS_DIR, 'info.sh')
                   for label in [read_cluster_label(cluster)] if label}
 
 

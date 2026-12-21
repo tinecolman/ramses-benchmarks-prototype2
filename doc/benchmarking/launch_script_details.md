@@ -84,7 +84,7 @@ The benchmark results folder is created in `$CLUSTER_SCRATCH`, if it does not ex
 
 ### 3. Compile the code
 The launcher builds one executable per variant needed by the requested configurations: serial,
-MPI, OpenMP or hybrid. The RAMSES make options are setup depended and read from `setups/<setup>/config.txt`. The compiler and modules are cluster dependent and set in `clusters/<cluster>/cluster_info.sh` and `modules.sh`.
+MPI, OpenMP or hybrid. The RAMSES make options are setup depended and read from `setups/<setup>/config.txt`. The compiler and modules are cluster dependent and set in `clusters/<cluster>/info.sh` and `modules.sh`.
 
 The compilation is done on a compute node, through a compile job script. The launcher waits until
 the compile job is finished. The executables are stored in the `builds/` folder of the results,
@@ -132,10 +132,10 @@ the tables for the number of MPI ranks of the run (see
 The memory needed per node is estimated for every configuration, from the grids (and particles)
 allocated per rank in the namelist of the run directory, so after the adaptation above. The
 constants of the estimate are set in `setups/<setup>/scaling_config.sh`, and the memory of the MPI
-library in `clusters/<cluster>/cluster_info.sh`. A safety factor of 1.1 is applied.
+library in `clusters/<cluster>/info.sh`. A safety factor of 1.1 is applied.
 
 The smallest node type of the cluster with enough memory is selected (node types in
-`clusters/<cluster>/cluster_info.sh`, e.g. standard and large-memory nodes). A configuration
+`clusters/<cluster>/info.sh`, e.g. standard and large-memory nodes). A configuration
 that fits on no node type is skipped with a warning. Setups without memory constants are run on
 the first node type of the cluster.
 

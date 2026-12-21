@@ -2,7 +2,7 @@
 
 CLUSTER_PARTITION=gpp
 CLUSTER_QOS=gp_ehpc
-# lowmem or highmem nodes, as chosen by the launcher (NODE_TYPE, see cluster_info.sh)
+# lowmem or highmem nodes, as chosen by the launcher (NODE_TYPE, see info.sh)
 MEM_NODE=${NODE_TYPE:-lowmem}
 
 cat <<JOBSCRIPT > "$OUTPUT_FILE"

@@ -8,7 +8,7 @@ Currently, only clusters with the Slurm job scheduler are supported.
 
 A cluster folder contains:
 - `description.md`: information on how to use the cluster.
-- `cluster_info.sh`: a set of variables that describe the configuration of the cluster: scratch path, cores per node, compiler, run command, node types.
+- `info.sh`: a set of variables that describe the configuration of the cluster: scratch path, cores per node, compiler, run command, node types.
 - `modules.sh`: commands to load the modules, used to compile and to run RAMSES.
 - `job_script_params.sh`: template of the `#SBATCH` block of the job scripts.
 - `openmp.sh`: (only for OpenMP runs) OpenMP environment setting for the job scripts.
@@ -30,7 +30,7 @@ Information for future users of the cluster, with the sections:
 Add a link to it in the cluster list of the `README.md` of this repository.
 
 
-## cluster_info.sh
+## info.sh
 
 This file contains bash variables describing the cluster, which are needed to configure the benchmark jobs. It is read by the launcher after the project account has been
 chosen (so `CLUSTER_ACCOUNT` can be used in the paths). Example for LUMI:
@@ -69,7 +69,7 @@ The memory setting are used to choose, for every configuration, the node types w
 all jobs use the nodes requested by `job_script_params.sh`.
 
 The launcher also passes `MACHINE=<cluster>` to the Makefile, which selects the cluster-specific
-options in `bin/clusters.mk` of RAMSES, if the cluster is listed there. Variables given in `cluster_info.sh` take precedence over those in 
+options in `bin/clusters.mk` of RAMSES, if the cluster is listed there. Variables given in `info.sh` take precedence over those in 
 make command line take precedence over `clusters.mk`. This allows using old versions of RAMSES for which `clusters.mk` does not exist. When adding a new cluster, we encourage to create a pull request to the RAMSES repository to update `clusters.mk`.
 
 ## modules.sh

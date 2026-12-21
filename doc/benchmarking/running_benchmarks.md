@@ -51,11 +51,11 @@ This script will compile the code, create run directories, write job scripts and
 
 > [!WARNING]
 > Remark that some benchmark setups require **initial conditions** that are not included in this package. They can be downloaded from [Zenodo]() and should be placed into the folder `ICs/` of the scratch folder of the cluster 
-(see `clusters/<cluster>/cluster_info.sh`).
+(see `clusters/<cluster>/info.sh`).
 
 ## 3. Retrieve results
 
-The results can be found on the scratch of the cluster (`$CLUSTER_SCRATCH`, as set in `clusters/<cluster>/cluster_info.sh`). They are gathered in a folder specific to the code version, cluster and setup:
+The results can be found on the scratch of the cluster (`$CLUSTER_SCRATCH`, as set in `clusters/<cluster>/info.sh`). They are gathered in a folder specific to the code version, cluster and setup:
 ```
 benchmark_<branch>_<commit date>_<commit_hash>_<cluster>_<setup>/
 ```
