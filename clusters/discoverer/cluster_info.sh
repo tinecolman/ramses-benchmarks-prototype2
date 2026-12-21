@@ -1,4 +1,3 @@
-# name of the cluster in the figures and the results pages
 CLUSTER_LABEL="Discoverer"
 CLUSTER_SCRATCH=/discofs/$USER
 CLUSTER_CORES_PER_NODE=128

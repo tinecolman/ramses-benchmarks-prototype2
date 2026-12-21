@@ -3,9 +3,8 @@
 CLUSTER_PARTITION=standard
 MEM_LINE=""
 
-# Large memory nodes, as chosen by the launcher (NODE_TYPE, see cluster_info.sh):
-# the 512 GiB and 1 TiB nodes are in the small partition, and are allocated
-# when requesting more memory than a smaller node has
+# Large memory nodes are in the small partition
+# Allocated by specifying memory
 case "$NODE_TYPE" in
     largemem)
         CLUSTER_PARTITION=small

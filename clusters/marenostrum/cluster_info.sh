@@ -1,4 +1,3 @@
-# name of the cluster in the figures and the results pages
 CLUSTER_LABEL="MareNostrum 5"
 CLUSTER_SCRATCH=/gpfs/scratch/${CLUSTER_ACCOUNT}
 CLUSTER_CORES_PER_NODE=112

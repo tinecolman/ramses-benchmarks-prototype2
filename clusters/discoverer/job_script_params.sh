@@ -1,6 +1,5 @@
 #!/bin/bash
 
-# cluster specific settings
 # QoS is mandatory for Discoverer
 CLUSTER_PARTITION=cn
 CLUSTER_QOS=$CLUSTER_ACCOUNT
@@ -22,7 +21,3 @@ cat <<JOBSCRIPT > "$OUTPUT_FILE"
 #SBATCH --error=slurm_%j.err
 
 JOBSCRIPT
-
-# TODO
-# add openmp clause here?
-# check how to run openmp in different clusters
