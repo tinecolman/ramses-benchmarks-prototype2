@@ -40,9 +40,9 @@ CPU partition (Cluster module, `cpu`):
 
 Source: [MeluXina system overview](https://docs.lxp.lu/system/overview/), [EuroHPC systems report (2021)](https://eurohpc-ju.europa.eu/system/files/2023-07/EuroHPC%20Systems%20Report-Sep2021.pdf)
 
-There are also 20 large memory nodes (same processors, 4 TB of memory)
+There are also 20 large memory nodes (same processors, 4 TB of memory).
 
-200 GPU nodes (4 NVIDIA A100 each)
+The GPU partition has 200 nodes (4 NVIDIA A100 each)
 
 ## Access
 
@@ -72,7 +72,7 @@ Host meluxina
 ```
 Add your ssh key to the ssh agent.
 ```
-ssh-add .ssh/id_ed25519_MeluXina
+ssh-add ~/.ssh/id_ed25519_MeluXina
 ```
 
 ### Login procedure

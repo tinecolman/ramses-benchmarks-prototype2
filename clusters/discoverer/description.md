@@ -52,11 +52,11 @@ https://docs.discoverer.bg/ssh_key_generation.html
 Generate an ssh key
 
 ```
-ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_vega
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_discoverer
 ```
 To show the public part:
 ```
-cat .ssh/id_ed25519_vega.pub
+cat .ssh/id_ed25519_discoverer.pub
 ```
 
 Send the public ssh key in reply to the welcome email from support, together with your name and institutional email address.

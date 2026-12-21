@@ -49,7 +49,7 @@ Time on the Karolina cluster can be obtained through [EuroHPC](https://access.eu
 
 If not already done so, generate an ssh key:
 ```
-ssh-keygen -t rsa
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519_karolina
 ```
 
 #### Obtain a certificate to be able to send a digitally signed email
@@ -99,7 +99,7 @@ $ ssh myusername@karolina.it4i.cz
 For convenience, you can add this information to your ssh config file:
 ```
 Host karolina
-        User it4i-tcolman
+        User it4i-myusername
         Hostname karolina.it4i.cz
 ```
 and simply use

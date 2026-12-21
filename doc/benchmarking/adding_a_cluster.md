@@ -28,7 +28,7 @@ Information for future users of the cluster, with the sections:
 - **Access:** how to apply for time, create an account and log in.
 - **Usage:** how to get RAMSES, compile it, submit a job and check the time left.
 
-Add a link to it in the cluster list of the `README.md` of this repository.
+Add a link to it in the cluster list in the file `doc/benchmarking/cluster.md`.
 
 
 ## info.sh
