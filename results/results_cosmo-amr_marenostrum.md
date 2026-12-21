@@ -2,7 +2,7 @@
 
 Benchmark description: [cosmo-amr](../setups/cosmo-amr/description.md)
 
-Cluster info: [marenostrum](../HPCclusters/marenostrum/cluster_description.md)
+Cluster info: [marenostrum](../clusters/marenostrum/description.md)
 
 On this page:
 * Evolution of execution time with code version (figure & table with speedup)

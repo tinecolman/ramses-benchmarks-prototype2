@@ -2,7 +2,7 @@
 
 Benchmark description: [cosmo-amr](../setups/cosmo-amr/description.md)
 
-Cluster info: [meluxina](../HPCclusters/meluxina/cluster_description.md)
+Cluster info: [meluxina](../clusters/meluxina/description.md)
 
 On this page:
 * Evolution of execution time with code version (figure & table with speedup)

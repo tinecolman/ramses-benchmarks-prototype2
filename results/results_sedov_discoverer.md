@@ -2,7 +2,7 @@
 
 Benchmark description: [sedov](../setups/sedov/description.md)
 
-Cluster info: [discoverer](../HPCclusters/discoverer/cluster_description.md)
+Cluster info: [discoverer](../clusters/discoverer/description.md)
 
 On this page:
 * [if unigrid] Strong and weak scaling of the latest code release (figure)

@@ -2,7 +2,7 @@
 
 # Results data layout
 
-The results of a benchmark run can be found on the scratch of the cluster (`$CLUSTER_SCRATCH`, as set in `HPCclusters/<cluster>/cluster_info.sh`), in a folder specific to the version, cluster and setup (called the **benchmark results**):
+The results of a benchmark run can be found on the scratch of the cluster (`$CLUSTER_SCRATCH`, as set in `clusters/<cluster>/info.sh`), in a folder specific to the version, cluster and setup (called the **benchmark results**):
 
 ```
 benchmark_<branch>_<commit date>_<commit_hash>_<cluster>_<setup>/
