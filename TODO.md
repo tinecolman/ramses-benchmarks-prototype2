@@ -18,8 +18,7 @@
   migration of our own old data. Remove or move out of the package.
 - `studies/`: scripts with hard-coded paths to our archive (`/home/tcolman/Dropbox/...`). Move to a
   separate repository, or make the paths arguments and mark them as examples.
-- `results/` (old pages, tracked) and `new_results/` (new pages, untracked, linked from the
-  README): keep one, commit it.
+- `results/` (old pages): remove, the new pages are in the `ramses-benchmarks-results` repository.
 - `.gitignore`: `*.txt`, `*.png` and `result*.md` are ignored everywhere, and some tracked folders
   are ignored (`setups/galaxy-agora-cg`, `setups-mini-ramses`). New files of contributors (e.g.
   `clusters/leonardo/topology_dcgp.txt`, images of a setup description) are then ignored
