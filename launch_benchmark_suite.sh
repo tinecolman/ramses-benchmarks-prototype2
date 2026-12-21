@@ -223,6 +223,8 @@ if [[ "$BRANCH" == "HEAD" ]]; then
       BRANCH="detached"
    fi
 fi
+# the branch is part of the name of the benchmark directory: no "/" (feature/foo)
+BRANCH=${BRANCH//\//-}
 
 #######################################################################
 # Display info
@@ -355,6 +357,7 @@ source ${RAMSES_BENCHMARK_DIR}/launch_tools/memory_tools.sh
 source ${RAMSES_BENCHMARK_DIR}/launch_tools/job_tools.sh
 
 # Loop over configurations
+FAILED_SUBMISSIONS=0
 for RESO in "${RESO_LIST[@]}"; do
 for NBNODES in "${NODES_LIST[@]}"; do
 for OMP_THREADS in "${OMP_THREAD_LIST[@]}"; do
@@ -431,7 +434,12 @@ for MPI_PROC in "${MPI_PROC_LIST[@]}"; do
    #----------------------------------------------------------------------
 
    for iter in $(seq $ITERS); do
-      SUBMIT_MESSAGE=$(sbatch ${SBATCH_EXCLUDE} --chdir=${RUN_DIR} ${OUTPUT_FILE})
+      # sbatch prints the reason itself when it refuses the job
+      if ! SUBMIT_MESSAGE=$(sbatch ${SBATCH_EXCLUDE} --chdir=${RUN_DIR} ${OUTPUT_FILE}) || [[ -z "$SUBMIT_MESSAGE" ]]; then
+         log "ERROR: submission failed for ${TEST_NAME} ${RESO} on ${NBNODES} nodes with ${ACT_MPI} procs/node and ${ACT_OMP} threads/proc (see the sbatch message above)"
+         FAILED_SUBMISSIONS=$((FAILED_SUBMISSIONS + 1))
+         continue
+      fi
       STRINGARRAY=($SUBMIT_MESSAGE)
       JOB_ID=${STRINGARRAY[-1]}
       log "Launched ${TEST_NAME} ${RESO} on ${NBNODES} nodes with ${ACT_MPI} procs/node and ${ACT_OMP} threads/proc [JOB ID ${JOB_ID}]"
@@ -441,3 +449,8 @@ done
 done
 done
 done
+
+if (( FAILED_SUBMISSIONS > 0 )); then
+   log "ERROR: ${FAILED_SUBMISSIONS} job(s) could not be submitted"
+   exit 1
+fi
