@@ -27,19 +27,3 @@ python analysis/strong_scaling.py benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo -
 <p align="center">
   <img src="doc/analysis/images/strong_compare_best_nompi_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.png" width="420" alt="Strong scaling of cosmo 1024 on Leonardo, LUMI and MareNostrum 5, best configuration">
 </p>
-
-## Repository layout
-
-```
-launch_benchmark_suite.sh   benchmark launcher (bash)
-setups/                     predefined setups
-setups-mini-ramses/         setups for mini-ramses
-clusters/                   predefined clusters
-validation/                 checks of the results
-analysis/                   scripts for making figures and tables
-doc/                        documentation
-results/                    results pages
-launch_tools/               helper functions for the launcher
-gather/                     parser for the results
-studies/                    figures and tables of papers and reports
-```
