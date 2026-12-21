@@ -9,7 +9,7 @@
 - **Other job schedulers** than Slurm, e.g. PBS (`qsub`). Slurm commands are in
   `launch_tools/slurm_tools.sh` (`sacctmgr`, `sacct`, `squeue`), in the launcher and
   `build_tools.sh` (`sbatch`), and in the job scripts (`srun`, `sacct`, `#SBATCH` in
-  `HPCclusters/<cluster>/job_script_params.sh`).
+  `clusters/<cluster>/job_script_params.sh`).
 
 ## Cleanup before publishing
 
@@ -22,10 +22,10 @@
   README): keep one, commit it.
 - `.gitignore`: `*.txt`, `*.png` and `result*.md` are ignored everywhere, and some tracked folders
   are ignored (`setups/galaxy-agora-cg`, `setups-mini-ramses`). New files of contributors (e.g.
-  `HPCclusters/leonardo/topology_dcgp.txt`, images of a setup description) are then ignored
+  `clusters/leonardo/topology_dcgp.txt`, images of a setup description) are then ignored
   without notice. Restrict the patterns to the folders where the files are generated.
-- Incomplete clusters: `HPCclusters/deucalion` (only `cluster_description.md`) and
-  `HPCclusters/psmn-cascade` (no `cluster_description.md`, no `openmp.sh`). Complete, remove or
+- Incomplete clusters: `clusters/deucalion` (only `cluster_description.md`) and
+  `clusters/psmn-cascade` (no `cluster_description.md`, no `openmp.sh`). Complete, remove or
   mark as untested in `doc/benchmarking/clusters.md`.
 - `gather/timings.py`: remove the `TC:` review notes (or act on them: rename
   `get_cores_per_node`, cores per node from the cluster rather than from the runs).

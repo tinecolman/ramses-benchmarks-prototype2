@@ -460,7 +460,7 @@ def leaf_page(outdir, version, versions, entry, ref_version=None, ref_entry=None
     lines = [f'[Results]({os.path.relpath(os.path.join(outdir, "README.md"), page_dir)}) › {version} › '
              f'{setup} on {name}', '', f'# Benchmark: {setup} on {name}', '',
              f'* Benchmark description: [{setup}]({repo_link(f"setups/{setup}/description.md", page_dir)})',
-             f'* Cluster info: [{name}]({repo_link(f"HPCclusters/{cluster}/cluster_description.md", page_dir)})',
+             f'* Cluster info: [{name}]({repo_link(f"clusters/{cluster}/cluster_description.md", page_dir)})',
              f'* Code version: {kind}{version} (commit `{info["commit"]}`, branch {info["branch"]}, {info["date"]})']
     if entry['other_toolchain']:
         lines.append(f'* Toolchain: another one than the default of the cluster ({info["cluster"]})')

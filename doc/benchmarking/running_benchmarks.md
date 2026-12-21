@@ -2,7 +2,7 @@
 
 # Running benchmarks
 
-This page is a guide on how to run your own benchmarks. We will assume your simulation setup is already defined in the `setups` folder (see the [list of setups](setups.md)) and the cluster you are running on is listed in the `HPCclusters` folder (see the [list of clusters](clusters.md)). If this is not the case, consult the pages [Adding a setup](adding_a_setup.md) or [Adding a cluster](adding_a_cluster.md).
+This page is a guide on how to run your own benchmarks. We will assume your simulation setup is already defined in the `setups` folder (see the [list of setups](setups.md)) and the cluster you are running on is listed in the `clusters` folder (see the [list of clusters](clusters.md)). If this is not the case, consult the pages [Adding a setup](adding_a_setup.md) or [Adding a cluster](adding_a_cluster.md).
 
 The process goes as follows
 
@@ -51,11 +51,11 @@ This script will compile the code, create run directories, write job scripts and
 
 > [!WARNING]
 > Remark that some benchmark setups require **initial conditions** that are not included in this package. They can be downloaded from [Zenodo]() and should be placed into the folder `ICs/` of the scratch folder of the cluster 
-(see `HPCclusters/<cluster>/cluster_info.sh`).
+(see `clusters/<cluster>/cluster_info.sh`).
 
 ## 3. Retrieve results
 
-The results can be found on the scratch of the cluster (`$CLUSTER_SCRATCH`, as set in `HPCclusters/<cluster>/cluster_info.sh`). They are gathered in a folder specific to the code version, cluster and setup:
+The results can be found on the scratch of the cluster (`$CLUSTER_SCRATCH`, as set in `clusters/<cluster>/cluster_info.sh`). They are gathered in a folder specific to the code version, cluster and setup:
 ```
 benchmark_<branch>_<commit date>_<commit_hash>_<cluster>_<setup>/
 ```

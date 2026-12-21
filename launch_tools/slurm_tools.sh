@@ -96,7 +96,7 @@ check_compile_queue () {
    fi
 }
 
-# Read the bad nodes of the cluster from HPCclusters/<cluster>/bad_nodes.txt
+# Read the bad nodes of the cluster from clusters/<cluster>/bad_nodes.txt
 # (first word of every line that is not empty or a comment) into
 # EXCLUDE_NODES (comma-separated), and set SBATCH_EXCLUDE to the sbatch option
 # excluding them (empty if there are none)

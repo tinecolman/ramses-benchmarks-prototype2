@@ -2,7 +2,7 @@
 
 # Adding a new compute cluster
 
-Each cluster is defined by a folder in `HPCclusters/`. The folder name is the name used with
+Each cluster is defined by a folder in `clusters/`. The folder name is the name used with
 `-c` and in the name of the results folders, so keep it short and use lower case, e.g. `lumi`. It should not contain `_`.
 Currently, only clusters with the Slurm job scheduler are supported.
 

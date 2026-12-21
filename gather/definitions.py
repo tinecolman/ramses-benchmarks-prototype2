@@ -2,7 +2,7 @@
 What the analysis knows about the setups and the clusters, read from their folders in this
 repository, so that adding a setup or a cluster needs no change to the Python code:
 
-  HPCclusters/<cluster>/cluster_info.sh   CLUSTER_LABEL, the name of the cluster in the figures
+  clusters/<cluster>/cluster_info.sh   CLUSTER_LABEL, the name of the cluster in the figures
   setups/<setup>/scaling_config.sh        PARTICLES_PER_COARSE_CELL, for the number of particles
                                           shown as a reference in the grids in use figures
 
@@ -19,7 +19,7 @@ import re
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SETUPS_DIR = os.path.join(REPO, 'setups')
-CLUSTERS_DIR = os.path.join(REPO, 'HPCclusters')
+CLUSTERS_DIR = os.path.join(REPO, 'clusters')
 
 
 ''' Value of the bash variable name set in the file path, e.g. CLUSTER_LABEL="MareNostrum 5" (also
@@ -34,7 +34,7 @@ def read_shell_variable(path, name):
     return match.group(2) if match else None
 
 
-''' Label of a cluster: CLUSTER_LABEL in HPCclusters/<cluster>/cluster_info.sh, None if not set '''
+''' Label of a cluster: CLUSTER_LABEL in clusters/<cluster>/cluster_info.sh, None if not set '''
 def read_cluster_label(cluster):
     return read_shell_variable(os.path.join(CLUSTERS_DIR, cluster, 'cluster_info.sh'), 'CLUSTER_LABEL')
 

@@ -34,7 +34,7 @@ python analysis/strong_scaling.py benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo -
 launch_benchmark_suite.sh   benchmark launcher (bash)
 setups/                     predefined setups
 setups-mini-ramses/         setups for mini-ramses
-HPCclusters/                   predefined clusters
+clusters/                   predefined clusters
 validation/                 checks of the results
 analysis/                   scripts for making figures and tables
 doc/                        documentation

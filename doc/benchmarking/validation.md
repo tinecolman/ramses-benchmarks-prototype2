@@ -66,7 +66,7 @@ relaunching. Some examples of possible issues:
   ```
   Slurm could not start all processes, so RAMSES did not start (the log stops at the launcher
   header). A problem of the cluster, not of the run: relaunch. If it happens again on the same node,
-  add it to `HPCclusters/<cluster>/bad_nodes.txt`.
+  add it to `clusters/<cluster>/bad_nodes.txt`.
 
 ## Checking the physics
 
@@ -166,7 +166,7 @@ thread its own core of that block. The script checks:
 - **OpenMP**: one line per thread, every thread bound to a single core, and the threads of a
   process bound to the cores of its MPI mask (matched by the process ID, which both print).
 
-The binding is only known if the run printed it, which is set per cluster in `HPCclusters/<cluster>/`:
+The binding is only known if the run printed it, which is set per cluster in `clusters/<cluster>/`:
 
 | Binding | Printed by | Where | Set in |
 |---|---|---|---|
@@ -281,7 +281,7 @@ lrdn4473 is less clear, as it is also in 8 runs without problem. The stalls of 1
 all started between 14h12 and 15h25: a problem of the cluster at that time. The uniform runs lost
 their time in the exchange of ghost zones, i.e. in communication.
 
-**What to do.** Add the bad nodes to `HPCclusters/<cluster>/bad_nodes.txt`, so that the launcher keeps them out
+**What to do.** Add the bad nodes to `clusters/<cluster>/bad_nodes.txt`, so that the launcher keeps them out
 of the next jobs, and report them to the computing centre. Relaunch the runs they slowed down. For
 stalls and uniform slowdowns, relaunch at another time (see
 [how to deal with outliers](../analysis/inspect_runs.md#how-to-deal-with-outliers)).

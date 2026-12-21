@@ -87,4 +87,4 @@ shown.
 - With `--configs best`, the fastest configuration is often MPI-only on a few nodes, and a hybrid
   configuration that needs much less memory on many nodes.
 - To check whether a problem fits on a number of nodes, compare the memory per node with the memory
-  of the nodes of the cluster (`NODE_MEMORY_GB` in `HPCclusters/<cluster>/cluster_info.sh`).
+  of the nodes of the cluster (`NODE_MEMORY_GB` in `clusters/<cluster>/cluster_info.sh`).

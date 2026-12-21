@@ -15,7 +15,7 @@ can contain '_').
 import os
 import re
 from logs import read_log
-# names of the clusters in the figures, from CLUSTER_LABEL in HPCclusters/<cluster>/cluster_info.sh
+# names of the clusters in the figures, from CLUSTER_LABEL in clusters/<cluster>/cluster_info.sh
 from definitions import CLUSTER_LABELS, cluster_label  # noqa: F401
 
 

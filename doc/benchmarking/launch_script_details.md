@@ -16,7 +16,7 @@ The table below shows an overview of all available options.
 
 | Option | Meaning | Example |
 |---|---|---|
-| `-c` | Cluster (mandatory): a folder of `HPCclusters/`. | `-c lumi` |
+| `-c` | Cluster (mandatory): a folder of `clusters/`. | `-c lumi` |
 | `-b` | Benchmark setup (mandatory): a folder of `setups/`. | `-b sedov` |
 | `-r` | Resolutions (mandatory). The setup needs a namelist `setups/<setup>/<setup>_<resolution>.nml` for each. | `-r "256 512 1024"` |
 | `-n` | Numbers of nodes (mandatory). | `-n "1 2 4 8"` |
@@ -84,7 +84,7 @@ The benchmark results folder is created in `$CLUSTER_SCRATCH`, if it does not ex
 
 ### 3. Compile the code
 The launcher builds one executable per variant needed by the requested configurations: serial,
-MPI, OpenMP or hybrid. The RAMSES make options are setup depended and read from `setups/<setup>/config.txt`. The compiler and modules are cluster dependent and set in `HPCclusters/<cluster>/cluster_info.sh` and `modules.sh`.
+MPI, OpenMP or hybrid. The RAMSES make options are setup depended and read from `setups/<setup>/config.txt`. The compiler and modules are cluster dependent and set in `clusters/<cluster>/cluster_info.sh` and `modules.sh`.
 
 The compilation is done on a compute node, through a compile job script. The launcher waits until
 the compile job is finished. The executables are stored in the `builds/` folder of the results,
@@ -132,23 +132,23 @@ the tables for the number of MPI ranks of the run (see
 The memory needed per node is estimated for every configuration, from the grids (and particles)
 allocated per rank in the namelist of the run directory, so after the adaptation above. The
 constants of the estimate are set in `setups/<setup>/scaling_config.sh`, and the memory of the MPI
-library in `HPCclusters/<cluster>/cluster_info.sh`. A safety factor of 1.1 is applied.
+library in `clusters/<cluster>/cluster_info.sh`. A safety factor of 1.1 is applied.
 
 The smallest node type of the cluster with enough memory is selected (node types in
-`HPCclusters/<cluster>/cluster_info.sh`, e.g. standard and large-memory nodes). A configuration
+`clusters/<cluster>/cluster_info.sh`, e.g. standard and large-memory nodes). A configuration
 that fits on no node type is skipped with a warning. Setups without memory constants are run on
 the first node type of the cluster.
 
 ### 7. Write and submit job scripts
 One job script `job.sh` is written per configuration. It combines, in following order:
-- the filled in job parameters template of the cluster (`HPCclusters/<cluster>/job_script_params.sh`)
-- the OpenMP environment for runs with threads (`HPCclusters/<cluster>/openmp.sh`)
+- the filled in job parameters template of the cluster (`clusters/<cluster>/job_script_params.sh`)
+- the OpenMP environment for runs with threads (`clusters/<cluster>/openmp.sh`)
 - the module load commands
 - the writing of a header at the top of the run log (configuration, node list, ...)
 - the run command for RAMSES
 - the recording the Slurm accounting of the job to `slurm_<job id>.out`.
 
-Nodes listed in `HPCclusters/<cluster>/bad_nodes.txt` are excluded from all
+Nodes listed in `clusters/<cluster>/bad_nodes.txt` are excluded from all
 jobs, including the compile job (`sbatch --exclude`). The file has one node per line, with the
 date and the reason; lines starting with `#` are ignored.
 

@@ -36,7 +36,7 @@ Full description: `doc/benchmarking/result_data_layout.md`.
 - `<commit date>`: committer date of the RAMSES commit, `YYYY-MM-DD`:
   `git -C ~/Codes/ramses_clean log -1 --format=%cd --date=format:%Y-%m-%d <commit>`.
 - `<commit>`: first 8 characters of the commit hash.
-- `<cluster>`: lower case, as in `HPCclusters/`: `marenostrum`, `lumi`, `leonardo`, `meluxina`,
+- `<cluster>`: lower case, as in `clusters/`: `marenostrum`, `lumi`, `leonardo`, `meluxina`,
   `discoverer`, ...
 - `<setup>`: as in `setups/`: `sedov`, `cosmo`, `galaxy`, `sedov-amr`, `cosmo-amr`, ...
 

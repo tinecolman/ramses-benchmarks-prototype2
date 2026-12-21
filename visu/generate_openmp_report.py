@@ -33,7 +33,7 @@ def text_section_intro(args, data):
 
 Benchmark description: [{args.benchmark}](../setups/{args.benchmark}/description.md)
 
-Cluster info: [{args.cluster}](../HPCclusters/{args.cluster}/cluster_description.md)
+Cluster info: [{args.cluster}](../clusters/{args.cluster}/cluster_description.md)
 
 OpenMP version: commit {data[0]['metadata']['commit']} on branch {data[0]['metadata']['branch']}
 

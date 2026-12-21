@@ -19,7 +19,7 @@ setups/collapse-MHD/lvl20
 setups/galaxy-dwarf
 setups/ism-galbox
 setups/cosmo-hydro_lvl008
-HPCclusters/lumi/compilers/*
+clusters/lumi/compilers/*
 setups/galaxy-noe
 paper_notes/
 result*.md
@@ -28,7 +28,7 @@ setups/ICs
 setups/galaxy-agora-cg
 setups-mini-ramses
 # text files that are part of the benchmark settings (despite *.txt above)
-!HPCclusters/*/bad_nodes.txt
+!clusters/*/bad_nodes.txt
 !setups/*/config.txt
 # example figures of the documentation (despite *.png above)
 !doc/analysis/images/*.png

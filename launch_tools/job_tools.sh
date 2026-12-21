@@ -17,14 +17,14 @@ write_job_script () {
    LOGFILE_RUN="run_\${DATE}_\${SLURM_JOBID}.log"
 
    # job parameters from template
-   source ${RAMSES_BENCHMARK_DIR}/HPCclusters/${CLUSTER}/job_script_params.sh
+   source ${RAMSES_BENCHMARK_DIR}/clusters/${CLUSTER}/job_script_params.sh
 
    # export the date, which is used to add the execution timestamp to the name of the log-file of the simulation.
    echo "export DATE=\$(date +%F_%Hh%M)" >> "$OUTPUT_FILE"
 
    # OMP export statements (cluster specific)
    if (( $ACT_OMP != 0 )); then
-      source ${RAMSES_BENCHMARK_DIR}/HPCclusters/${CLUSTER}/openmp.sh
+      source ${RAMSES_BENCHMARK_DIR}/clusters/${CLUSTER}/openmp.sh
    fi
 
    # modules to load

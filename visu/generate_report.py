@@ -22,7 +22,7 @@ def text_section_intro(args):
 
 Benchmark description: [{args.benchmark}](../setups/{args.benchmark}/description.md)
 
-Cluster info: [{args.cluster}](../HPCclusters/{args.cluster}/cluster_description.md)
+Cluster info: [{args.cluster}](../clusters/{args.cluster}/cluster_description.md)
 
 On this page:
 * Evolution of execution time with code version (figure & table with speedup)

@@ -23,9 +23,9 @@ cp $P/*.sh $S/repo/
 cp -r $P/launch_tools $S/repo/
 # only the small sedov setup: setups/ holds 38 GB of initial conditions
 mkdir -p $S/repo/setups && cp -r $P/setups/sedov $S/repo/setups/
-cp -r $P/HPCclusters $S/repo/
+cp -r $P/clusters $S/repo/
 for c in marenostrum lumi leonardo; do
-   sed -i "s#^CLUSTER_SCRATCH=.*#CLUSTER_SCRATCH=$S/fakegpfs#" $S/repo/HPCclusters/$c/cluster_info.sh
+   sed -i "s#^CLUSTER_SCRATCH=.*#CLUSTER_SCRATCH=$S/fakegpfs#" $S/repo/clusters/$c/cluster_info.sh
 done
 
 # fake RAMSES repository: HEAD~1 has a Makefile whose OpenMP builds fail, HEAD a working one
