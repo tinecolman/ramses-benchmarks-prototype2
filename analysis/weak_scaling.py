@@ -68,7 +68,7 @@ from results import (load_results, resolutions, results_title, figure_name, add_
                      timer_arguments, parse_results_dir)
 from timings import config_times, timer_specs  # noqa: E402
 from style import (results_styles, config_colors, save_figure, set_nodes_axis, annotate_point,  # noqa: E402
-                   place_legends_outside, hide_legends, LEGEND_PLACES)
+                   place_legends_outside, hide_legends, set_legend_loc, LEGEND_PLACES)
 # the curves are chosen, styled and labelled as in the strong scaling figure
 from strong_scaling import (parse_config, parse_configs, config_kind, folder_curves, figure_curves, draw_curves, draw_legends,  # noqa: E402
                             compare_title, compare_figure_name, figure_kind, config_name,
@@ -165,7 +165,7 @@ def axes_box(ax, artist):
 def place_legends(ax, legends):
     if len(legends)<2:
         return
-    legends[1].set_loc('lower left')
+    set_legend_loc(legends[1], 'lower left')
     ax.figure.canvas.draw()
     legends[0].set_bbox_to_anchor((0, axes_box(ax, legends[1])[3]), transform=ax.transAxes)
 

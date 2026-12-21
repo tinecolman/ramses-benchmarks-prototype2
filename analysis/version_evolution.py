@@ -38,6 +38,7 @@ import re
 import sys
 from collections import Counter
 
+import matplotlib
 import matplotlib.colors as mcolors
 import matplotlib.lines as mlines
 from matplotlib import pyplot as plt
@@ -55,6 +56,11 @@ from strong_scaling import (load, parse_config, folder_curves, compare_title, co
 
 # colors of the numbers of nodes (log scale), as in the old EuroHPC dashboard
 NODES_CMAP = 'managua'
+# managua exists only since matplotlib 3.10: for older versions, the same colormap from 17 of its colors
+if NODES_CMAP not in matplotlib.colormaps:
+    matplotlib.colormaps.register(mcolors.LinearSegmentedColormap.from_list(NODES_CMAP, [
+        '#ffcf67', '#ebb05d', '#d89353', '#c5794a', '#b16243', '#9a4c3d', '#813939', '#692c3b', '#572948',
+        '#4e3361', '#4c4680', '#505d9c', '#5775b4', '#618fc7', '#6baada', '#76c7ec', '#81e7ff']))
 # line at speedup 1, the first version
 REFERENCE_STYLE = {'color': 'lightgrey', 'linewidth': 1.5}
 # height of the speedup panel relative to the time panel

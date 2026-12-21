@@ -248,6 +248,15 @@ def data_points(ax):
     return np.concatenate(points) if points else np.zeros((0, 2))
 
 
+''' Set the location (e.g. 'lower left') of an existing legend. Legend.set_loc exists only since
+    matplotlib 3.8, older versions have the same in a private method, with the code of the location '''
+def set_legend_loc(legend, loc):
+    if hasattr(legend, 'set_loc'):
+        legend.set_loc(loc)
+    else:
+        legend._set_loc(legend.codes[loc])
+
+
 ''' Put the legends (made with ax.legend, in order) inside ax where they cover the fewest data points
     (data_points): all in one corner, stacked in a column or side by side in a row, or each in its
     own corner. The axes limits must be final. '''
@@ -312,7 +321,7 @@ def place_legends_inside(ax, legends):
     best = min(choices, key=covered)
     to_axes = ax.transAxes.inverted()
     for legend, (x0, y0) in zip(legends, best):
-        legend.set_loc('lower left')
+        set_legend_loc(legend, 'lower left')
         legend.borderaxespad = 0.
         legend.set_bbox_to_anchor(to_axes.transform((x0, y0)), transform=ax.transAxes)
         legend.get_frame().set_alpha(0.9)
@@ -325,7 +334,7 @@ def place_legends_outside(ax, legends):
     for i, legend in enumerate(legends):
         if i<len(legends)-1 and legend not in ax.artists:
             ax.add_artist(legend)
-        legend.set_loc('upper left')
+        set_legend_loc(legend, 'upper left')
         legend.set_bbox_to_anchor((1.02, top), transform=ax.transAxes)
         ax.figure.canvas.draw()
         top = ax.transAxes.inverted().transform(legend.get_window_extent().get_points())[0][1] - 0.02
