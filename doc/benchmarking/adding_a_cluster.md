@@ -7,7 +7,7 @@ Each cluster is defined by a folder in `clusters/`. The folder name is the name 
 Currently, only clusters with the Slurm job scheduler are supported.
 
 A cluster folder contains:
-- `cluster_description.md`: information on how to use the cluster.
+- `description.md`: information on how to use the cluster.
 - `cluster_info.sh`: a set of variables that describe the configuration of the cluster: scratch path, cores per node, compiler, run command, node types.
 - `modules.sh`: commands to load the modules, used to compile and to run RAMSES.
 - `job_script_params.sh`: template of the `#SBATCH` block of the job scripts.
@@ -19,7 +19,7 @@ Below we provide more details for each of these files. For examples, look at the
 After adding the new cluster, test it in a variety of configurations.
 
 
-## cluster_description.md
+## description.md
 
 Information for future users of the cluster, with the sections:
 

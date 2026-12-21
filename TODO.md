@@ -24,9 +24,8 @@
   are ignored (`setups/galaxy-agora-cg`, `setups-mini-ramses`). New files of contributors (e.g.
   `clusters/leonardo/topology_dcgp.txt`, images of a setup description) are then ignored
   without notice. Restrict the patterns to the folders where the files are generated.
-- Incomplete clusters: `clusters/deucalion` (only `cluster_description.md`) and
-  `clusters/psmn-cascade` (no `cluster_description.md`, no `openmp.sh`). Complete, remove or
-  mark as untested in `doc/benchmarking/clusters.md`.
+- Incomplete cluster: `clusters/psmn-cascade` (no `description.md`, no `openmp.sh`).
+  Complete, remove or mark as untested in `doc/benchmarking/clusters.md`.
 - `gather/timings.py`: remove the `TC:` review notes (or act on them: rename
   `get_cores_per_node`, cores per node from the cluster rather than from the runs).
 - `tools/setup_sandbox.sh`: personal account and folder names (`ehpc414`, `ramses_tine_github`);

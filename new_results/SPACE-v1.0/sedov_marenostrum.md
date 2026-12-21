@@ -3,7 +3,7 @@
 # Benchmark: sedov on MareNostrum 5
 
 * Benchmark description: [sedov](../../setups/sedov/description.md)
-* Cluster info: [MareNostrum 5](../../clusters/marenostrum/cluster_description.md)
+* Cluster info: [MareNostrum 5](../../clusters/marenostrum/description.md)
 * Code version: SPACE-v1.0 (commit `f5b7b39b`, branch openmp, 2026-10-14)
 * Data: Zenodo (link to come)
 

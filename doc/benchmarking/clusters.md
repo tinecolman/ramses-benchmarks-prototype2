@@ -6,11 +6,10 @@ This page gives an overview of the clusters for which this packages has predefin
 
 ## EuroHPC systems
 
-* [Leonardo](../../clusters/leonardo/cluster_description.md)
-* [MareNostrum](../../clusters/marenostrum/cluster_description.md)
-* [LUMI](../../clusters/lumi/cluster_description.md)
-* [MeluXina](../../clusters/meluxina/cluster_description.md)
-* [Discoverer](../../clusters/discoverer/cluster_description.md)
-* [Vega](../../clusters/vega/cluster_description.md)
-* [Karolina](../../clusters/karolina/cluster_description.md)
-* [Deucalion](../../clusters/deucalion/cluster_description.md)
+* [Leonardo](../../clusters/leonardo/description.md)
+* [MareNostrum](../../clusters/marenostrum/description.md)
+* [LUMI](../../clusters/lumi/description.md)
+* [MeluXina](../../clusters/meluxina/description.md)
+* [Discoverer](../../clusters/discoverer/description.md)
+* [Vega](../../clusters/vega/description.md)
+* [Karolina](../../clusters/karolina/description.md)
