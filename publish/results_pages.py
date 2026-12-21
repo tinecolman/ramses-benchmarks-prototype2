@@ -2,6 +2,7 @@
 Results pages: markdown pages with the figures and tables of the benchmark results of the archive,
 for the users (scaling numbers of a version on a cluster) and the developers (performance across
 code versions). Everything is generated: do not edit the pages by hand, change this script.
+The pages are published in https://github.com/ramses-organisation/ramses-benchmarks-results.
 
 The archive holds one folder per code version, RAMSES_bench_<version>/, with the benchmark results
 folders benchmark_<branch>_<date>_<commit>_<cluster>_<setup>/. A cluster folder name with a suffix
@@ -25,9 +26,9 @@ The figures and tables are made by the scripts of analysis/ (plot and table func
 doc/analysis/. Only the setups of SETUPS are shown.
 
 Examples (from any folder):
-    python publish/results_pages.py ~/Dropbox/SPACE/BENCHMARK_ARCHIVE -o results
-    python publish/results_pages.py $ARCHIVE -o results --setups sedov --clusters marenostrum
-    python publish/results_pages.py $ARCHIVE -o results --pages overview
+    python publish/results_pages.py ~/Dropbox/SPACE/BENCHMARK_ARCHIVE -o ../ramses-benchmarks-results
+    python publish/results_pages.py $ARCHIVE -o ../ramses-benchmarks-results --setups sedov --clusters marenostrum
+    python publish/results_pages.py $ARCHIVE -o ../ramses-benchmarks-results --pages overview
 '''
 
 import os
@@ -63,6 +64,8 @@ DEVELOPMENT = {
 WIDTH_PAIR, WIDTH_ONE, WIDTH_GRID, WIDTH_REPEATS = 380, 420, 560, 640
 OTHER_TOOLCHAIN = '\\* with another toolchain or compiler than the default one of the cluster'
 DATA_LINE = 'Data: Zenodo (link to come)'
+# web address of the files of this repository, for the links of the pages to it
+REPO_URL = 'https://github.com/ramses-organisation/ramses-benchmarks/blob/main'
 # names of the colors of the reference (latest release) and the compared version in the comparison
 # figures (execution_time, strong_scaling and weak_scaling with two folders)
 REF_COLOR, COMPARED_COLOR = 'dark blue', 'orange'
@@ -134,9 +137,10 @@ def chronological(versions):
 
 #--------- Markdown ----------------------------------------------------------------------------
 
-''' Link from a page in page_dir to a file of this repository (path relative to its root) '''
-def repo_link(path, page_dir):
-    return os.path.relpath(os.path.join(REPO, path), page_dir)
+''' Web address of a file of this repository (path relative to its root), for the links of the
+    pages, which are published in another repository '''
+def repo_link(path):
+    return f'{REPO_URL}/{path}'
 
 
 ''' Resolution as written on the pages, e.g. 1024³ '''
@@ -408,11 +412,11 @@ def section_about(d, ref, labels, runs, ref_runs, setup, resos, images, page_dir
         'is the mean of the kept repeats, the value used on this page; the numbers at the top give the kept '
         'and total repeats per number of nodes, in red when fewer than 2 are kept. Bottom: the difference of '
         'every repeat with the mean, with ±5% as dotted lines and the rejection threshold as a red dashed '
-        f'line. See [Inspect runs]({repo_link("doc/analysis/inspect_runs.md", page_dir)}).')
+        f'line. See [Inspect runs]({repo_link("doc/analysis/inspect_runs.md")}).')
     folders = ', '.join(f'`{os.path.basename(p)}`' for p in ([ref] if ref else []) + [d])
     bullets.append(f'The figures are made by the scripts of `analysis/` from the benchmark results folders '
                    f'{folders}; see [Analysing benchmark results]'
-                   f'({repo_link("doc/analysis/README.md", page_dir)}).')
+                   f'({repo_link("doc/analysis/README.md")}).')
     def block(reso):
         if reso not in figs:
             return None
@@ -459,8 +463,8 @@ def leaf_page(outdir, version, versions, entry, ref_version=None, ref_entry=None
     kind = 'release ' if version not in DEVELOPMENT else ''
     lines = [f'[Results]({os.path.relpath(os.path.join(outdir, "README.md"), page_dir)}) › {version} › '
              f'{setup} on {name}', '', f'# Benchmark: {setup} on {name}', '',
-             f'* Benchmark description: [{setup}]({repo_link(f"setups/{setup}/description.md", page_dir)})',
-             f'* Cluster info: [{name}]({repo_link(f"clusters/{cluster}/description.md", page_dir)})',
+             f'* Benchmark description: [{setup}]({repo_link(f"setups/{setup}/description.md")})',
+             f'* Cluster info: [{name}]({repo_link(f"clusters/{cluster}/description.md")})',
              f'* Code version: {kind}{version} (commit `{info["commit"]}`, branch {info["branch"]}, {info["date"]})']
     if entry['other_toolchain']:
         lines.append(f'* Toolchain: another one than the default of the cluster ({info["cluster"]})')
@@ -547,12 +551,12 @@ def evolution_page(outdir, setup, versions, clusters=None):
              '- Only the releases and the versions in development are shown, benchmarked with the default '
              'toolchain of the cluster.\n'
              f'- The figures are made by [`version_evolution.py`]'
-             f'({repo_link("doc/analysis/version_evolution.md", page_dir)}) and the tables by '
-             f'[`version_speedup.py`]({repo_link("doc/analysis/version_speedup.md", page_dir)}).')
+             f'({repo_link("doc/analysis/version_evolution.md")}) and the tables by '
+             f'[`version_speedup.py`]({repo_link("doc/analysis/version_speedup.md")}).')
     sections.append(('About these numbers', about))
     headings = [f'{i+1}. {title}' for i, (title, text) in enumerate(sections)]
     lines = ['[Results](../README.md) › Evolution › ' + setup, '', f'# {setup} across code versions', '',
-             f'How the performance of the [{setup}]({repo_link(f"setups/{setup}/description.md", page_dir)}) '
+             f'How the performance of the [{setup}]({repo_link(f"setups/{setup}/description.md")}) '
              f'setup (resolution {reso_text(page_reso)}) changed from one code version to the next, on every '
              'cluster with more than one version benchmarked.', '', '**Contents**']
     lines += [f'{h.split(". ")[0]}. [{h.split(". ", 1)[1]}](#{anchor(h)})' for h in headings]
@@ -601,7 +605,7 @@ def version_table(outdir, page_dir, version, version_info):
     previous_releases.md. Returns the page names. '''
 def overview_pages(outdir, versions):
     all_releases = releases(versions)
-    lines = [f'[Home]({repo_link("README.md", outdir)}) › Results', '', '# Benchmark results', '',
+    lines = [f'[Home]({repo_link("README.md")}) › Results', '', '# Benchmark results', '',
              'Performance of RAMSES on European supercomputers, for every benchmark setup.', '']
     if all_releases:
         latest = all_releases[0]
@@ -623,7 +627,7 @@ def overview_pages(outdir, versions):
         page = os.path.join(outdir, 'evolution', f'{setup}.md')
         lines.append(f'   * [{setup}](evolution/{setup}.md)' if os.path.exists(page) else f'   * {setup}')
     lines.append(f'* [How to add your own benchmarks to the database]'
-                 f'({repo_link("doc/benchmarking/results_pages.md", outdir)})')
+                 f'({repo_link("doc/benchmarking/results_pages.md")})')
     readme = os.path.join(outdir, 'README.md')
     with open(readme, 'w') as out:
         out.write('\n'.join(lines) + '\n')
