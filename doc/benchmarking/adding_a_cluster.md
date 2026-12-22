@@ -12,7 +12,7 @@ A cluster folder contains:
 - `modules.sh`: commands to load the modules, used to compile and to run RAMSES.
 - `job_script_params.sh`: template of the `#SBATCH` block of the job scripts.
 - `openmp.sh`: (only for OpenMP runs) OpenMP environment setting for the job scripts.
-- `bad_nodes.txt`: (optional) Nodes to keep out of the jobs. |
+- `bad_nodes.txt`: (optional) Nodes to keep out of the jobs.
 
 Below we provide more details for each of these files. For examples, look at the existing clusters in this repository. The easiest way to start is to copy the folder of a similar cluster and adapt it. For example LUMI (AMD, Cray compiler), Leonardo (Intel) or MeluXina (AMD, GNU).
 
@@ -28,7 +28,7 @@ Information for future users of the cluster, with the sections:
 - **Access:** how to apply for time, create an account and log in.
 - **Usage:** how to get RAMSES, compile it, submit a job and check the time left.
 
-Add a link to it in the cluster list in the file `doc/benchmarking/cluster.md`.
+Add a link to it in the cluster list in the file [`doc/benchmarking/clusters.md`](clusters.md).
 
 
 ## info.sh
@@ -70,8 +70,8 @@ The memory setting are used to choose, for every configuration, the node types w
 all jobs use the nodes requested by `job_script_params.sh`.
 
 The launcher also passes `MACHINE=<cluster>` to the Makefile, which selects the cluster-specific
-options in `bin/clusters.mk` of RAMSES, if the cluster is listed there. Variables given in `info.sh` take precedence over those in 
-make command line take precedence over `clusters.mk`. This allows using old versions of RAMSES for which `clusters.mk` does not exist. When adding a new cluster, we encourage to create a pull request to the RAMSES repository to update `clusters.mk`.
+options in `bin/clusters.mk` of RAMSES, if the cluster is listed there. The variables of `info.sh` are passed on the make command line, so they take precedence over
+those of `clusters.mk`. This allows using old versions of RAMSES for which `clusters.mk` does not exist. When adding a new cluster, we encourage to create a pull request to the RAMSES repository to update `clusters.mk`.
 
 ## modules.sh
 

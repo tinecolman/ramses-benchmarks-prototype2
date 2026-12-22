@@ -51,7 +51,7 @@ To compare MPI-only with hybrid MPI+OpenMP on full nodes using different number 
 ```
 Make sure your branch actually supports OpenMP.
 
-Setting `-p` explicitly allows for specific configurations: `-p 0 -m 0` is a serial run, and `-p 0 - m "<values>"` gives OpenMP-only runs.
+Setting `-p` explicitly allows for specific configurations: `-p 0 -m 0` is a serial run, and `-p 0 -m "<values>"` gives OpenMP-only runs.
 When using `0 < p < N_cores`, partial nodes can be used. This allows to check whether some setups perform better when leaving some cores idle (possibly due to memory access contention). For example, to scan the entire parameter space on one node:
 ```bash
 ./launch_benchmark_suite.sh -c meluxina -b collapse-MHD -r high -n "1" -p "0 1 2 4 8 16 32 64 128" -m "0 2 4 8 16 32 64 128"
@@ -66,14 +66,14 @@ The launcher prepares and submits jobs for benchmarking the code. It is run on t
 ### 1. Check input
 First, the options given to the launcher are checked: the mandatory options must be given, and the cluster (`-c`), setup (`-b`) and resolutions (`-r`) must exist. If not, the launcher stops and lists the available ones. Cluster and setup names cannot contain `_`.
 
-The launcher then retrieved the information about the RAMSES repository: branch, commit, commit date, version and the uncommitted changes. **
+The launcher then retrieves the information about the RAMSES repository: branch, commit, commit date, version and the uncommitted changes.
 > [!WARNING]
 > Code info is **read at launch time**. Do not change branch or modify the code until the launcher has finished. 
 
 If no account is given with `-a`, your project accounts are looked up with `sacctmgr`. A single account is used directly; if there are several, you are asked to choose.
 
 The launcher then checks that the initial conditions of the namelists (`initfile`) exist, relative
-to the run directories (see [Initial conditions](running_benchmarks.md#initial-conditions)), and
+to the run directories (see [Initial conditions](adding_a_setup.md#namelists) in Adding a setup), and
 stops with the missing paths otherwise.
 
 ### 2. Create results folder

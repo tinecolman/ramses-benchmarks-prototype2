@@ -20,7 +20,7 @@ On the login node of the cluster, execute the benchmark launcher, for example th
 ```bash
 ./launch_benchmark_suite.sh -c lumi -b sedov -r 1024 -n "1 2 4 8" -i 3
 ```
-Once the runs are done, copy the results folder to your computer and to make figures. For example, the strong scaling comparing three clusters, with the fastest MPI×OpenMP configuration on every number of nodes:
+Once the runs are done, copy the results folder to your computer to make figures. For example, the strong scaling of the cosmo setup comparing three clusters, with the fastest MPI×OpenMP configuration on every number of nodes:
 ```bash
 python analysis/strong_scaling.py benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo
 ```

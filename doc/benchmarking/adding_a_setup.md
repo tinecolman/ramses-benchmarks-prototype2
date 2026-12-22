@@ -22,7 +22,7 @@ This file contains a short description of the setup. Describe what is being simu
 
 Lists which RAMSES modules are used and where most of the time is spend, as shown by the RAMSES timers outputted at the end of the log or in individual outputs. If known, comment on the behaviour with OpenMP.
 
-To register your setup, add a link to this description file in the list of setups on the `README.md` of this repository.
+To register your setup, add a link to this description file in the [list of setups](setups.md) (`doc/benchmarking/setups.md`).
 
 
 ## config.txt

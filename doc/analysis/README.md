@@ -53,6 +53,8 @@ Use these to verify what problem size to run on how many nodes for your producti
 
 ## 3. Memory usage
 
+For understanding the memory requirements of the benchmark runs.
+
 | Figure | Script | What it shows |
 |---|---|---|
 | [Memory](memory.md) | `analysis/memory.py` | Memory per node and reduction with respect to MPI-only. Whether a problem fits in memory, and how much OpenMP saves. |
