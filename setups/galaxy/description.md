@@ -35,7 +35,7 @@ To find the optimimal MPI-OpenMP configuration, the reader is advised to consult
 
 ### How to generate the initial conditions
 
-The initial conditions used for the benchmarks can be downloaded from [Zenodo]().
+The initial conditions used for the benchmarks can be downloaded from [Zenodo](https://zenodo.org/records/25394744).
 The rest of this section explains how they were generated.
 
 The code to generate the initial conditions is included in the source code of RAMSES (ramses/utils/ic/galaxy ic/Galic). It is written in C and the default Makefile uses `gcc` to compile the code. The only thing you may need to change is the number of particles, which is hardcoded in `main.c`:

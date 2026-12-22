@@ -37,7 +37,7 @@ This benchmark corresponds to use-case 2 in the SPACE project.
 
 ### Generating initial conditions
 
-The initial conditions used for the benchmarks can be downloaded from [Zenodo]().
+The initial conditions used for the benchmarks can be downloaded from [Zenodo](https://zenodo.org/records/25393782).
 The rest of this section explains how they were generated.
 
 The initial conditions are generated with the publicly available [MUSIC](https://www-n.oca.eu/ohahn/MUSIC/) software package, which is commonly used for most cosmological codes.
