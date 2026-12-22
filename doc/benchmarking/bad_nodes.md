@@ -46,5 +46,4 @@ prints the excluded nodes at launch. The file is optional.
 Then:
 - **Report** the node to the support of the computing centre, with the evidence. Once it is fixed,
   comment it out.
-- **Relaunch** the runs it slowed down (see
-  [Verify and relaunch](running_benchmarks.md#4-verify-and-relaunch)).
+- **Relaunch** the runs it slowed down.

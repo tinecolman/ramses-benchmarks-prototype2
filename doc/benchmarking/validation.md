@@ -285,3 +285,37 @@ their time in the exchange of ghost zones, i.e. in communication.
 of the next jobs, and report them to the computing centre. Relaunch the runs they slowed down. For
 stalls and uniform slowdowns, relaunch at another time (see
 [how to deal with outliers](inspect_runs.md#how-to-deal-with-outliers)).
+
+### Symptoms and causes
+
+Slow runs come in two kinds: a repeat slower than the other repeats of its configuration, and a
+configuration of which all repeats are slow. Only the first kind shows up in the
+[inspect runs](inspect_runs.md) figures and in `check_slow_runs.py`.
+
+**One repeat slower than the others of its configuration** (rejected repeats or a large scatter
+in the inspect runs figures):
+
+| Symptom | Kind | Likely cause | What to do |
+|---|---|---|---|
+| A few steps much longer than the others, the other steps at normal speed | `stall` | All processes waited: a hiccup of the file system or the network. | Relaunch. Stalls of runs that started close together point at a problem of the cluster at that time. |
+| One process much slower than the average in the compute timer, larger imbalance (max/avg) than in the fastest repeat | `imbalance` | One slow node: lower clock frequency, hardware fault, overheating. | Find the node, add it to `bad_nodes.txt`, report it and relaunch (see [Bad nodes](bad_nodes.md)). |
+| The same node holds the slowest process of several runs and is in no run without problem | `imbalance` | A bad node, e.g. `lrdn4780` on Leonardo, `nid002654` on LUMI. | As above. |
+| Slow runs have a node in common, on a cluster that does not print the binding | not explained otherwise | A bad node or a bad network link of a node, e.g. `lrdn4067` on Leonardo, in all 8 slow cosmo runs on 128 nodes. | As above. |
+| All steps slower, extra time in the communication timers (`hydro - ghostzones`, `hydro - rev ghostzones`, `poisson - phi multigrid`), compute timers as usual | `uniform` | Network contention by other jobs on the cluster, mostly in large runs. | Relaunch at another time of day. If it persists, contact the support of the cluster. |
+| All steps slower, extra time in the compute timers, no slow process | `uniform` | All nodes slower than usual, e.g. a lower clock frequency on the whole partition. | Relaunch at another time and compare. |
+| A run of less than a second more than 5% slower | `uniform` | Noise: a few hundredths of a second are enough. | Nothing. |
+
+**All repeats of a configuration slow** (no scatter between repeats, but a point that does not fit
+the curve, or a configuration slower than expected):
+
+| Symptom | Likely cause | What to do |
+|---|---|---|
+| Fewer MPI masks than expected, masks sharing cores, threads outside the cores of their process | Bad binding: processes or threads sharing cores, or spread over NUMA domains. | Run [check_binding.py](#checking-the-binding), fix `RUN_COMMAND`, `job_script_params.sh` or `openmp.sh` of the cluster and relaunch. |
+| Hybrid runs much slower than MPI-only on a new cluster | OpenMP threads not bound (`OMP_PLACES`, `OMP_PROC_BIND` not set). | Set `OMP_DISPLAY_AFFINITY=TRUE` in `openmp.sh` and check the binding of the threads. |
+| Twice as many threads as cores in the binding | Hyperthreads used. | Add `--threads-per-core=1` (or `--hint=nomultithread`) in `job_script_params.sh`. |
+| All runs on one cluster slower than expected compared with the other clusters | Toolchain: compiler, compiler flags (e.g. no `-march=native`) or MPI library. | Check the make command in `builds/<exe>.txt` and the modules in `builds/<exe>.env`; compare with another toolchain. |
+| Times differ from an earlier campaign with the same code version | Uncommitted changes in the build, another commit, or a change of the software stack of the cluster. | Compare `builds/<exe>.txt` and `builds/<exe>.env` of the two benchmark results folders. |
+| Runs on partial nodes faster per core than on full nodes | Contention for memory bandwidth on a full node. | A property of the setup, not an error: see [partial nodes](launch_script_details.md#mpi-and-openmp-configurations). |
+| Many threads per MPI process slow on a few nodes | Parts of the code not parallelised with OpenMP. | Expected: choose the configuration with the [OpenMP configurations](../analysis/openmp_configs.md) figure. |
+| Speedup that flattens or goes down at many nodes | Too little work per process: communication dominates. | Expected strong scaling limit: use a larger resolution or fewer nodes. |
+| AMR setups that scale worse than the uniform-grid ones | Load imbalance of the refined region, e.g. the centre of the galaxy. | A property of the setup: look at the imbalance (max/avg) of the timers. |

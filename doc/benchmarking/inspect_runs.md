@@ -79,19 +79,9 @@ Every panel has two parts, sharing the number of nodes on the horizontal axis:
 ## How to deal with outliers
 
 Normally the spread between repeats is small (2-5%).
-Outliers can occur for various reasons. A single outlier is usually not a big issue and can simply be a system hiccup. Try relaunching the offending run. Ideally, you should be able to reproduce the execution time at least twice. The figure warns when there are fewer than two repeats whose time is within 15% of the fastest (red labels, e.g. 1/3). In that case, the value of a data point would rest on a single run. Relaunch runs that need more repeats
-(see [Verify and relaunch](running_benchmarks.md#4-verify-and-relaunch)).
+Outliers can occur for various reasons. A single outlier is usually not a big issue and can simply be a system hiccup. Try relaunching the offending run. Ideally, you should be able to reproduce the execution time at least twice. The figure warns when there are fewer than two repeats whose time is within 15% of the fastest (red labels, e.g. 1/3). In that case, the value of a data point would rest on a single run. Relaunch runs that need more repeats.
 
-If there are many outliers or the spread between points is often larger than 5%, you should check the following in the RAMSES logs. [check_slow_runs](validation.md#checking-slow-runs) does these checks for you.
-
-- Check whether slow runs have a node in common (see list at the top of the log files). This could indicate a **bad node** on the cluster.
-
-- **Bad nodes** will also show up in the timer breakdown. If there is a large difference between the min and max for a compute- or memory-bound timer, this implies nodes have to wait for the slow node to complete computation.
-
-- If the timers for communication-heavy regions show a slowdown while the times for compute-bound regions remain similar, this points to an issue with **MPI** or the **network**.
-
-
-**To exclude suspected bad nodes**, add them to `clusters/<cluster>/bad_nodes.txt` (see [Bad nodes](bad_nodes.md)). It is encouraged to also report these to the computing center.
-
-**Network issues** are more tricky to handle. You can try resubmitting at a different time of the day. If the problem persists, you may try changing the MPI configuration. Best is simply to contact the cluster support.
+If there are many outliers or the spread between repeats is often larger than 5%, the cause is
+usually a **bad node** or the **network**. The output of 
+[check_slow_runs](validation.md#checking-slow-runs) should give some clues about how to address these issues.
 
