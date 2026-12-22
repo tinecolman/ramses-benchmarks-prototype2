@@ -11,7 +11,7 @@ cat <<JOBSCRIPT > "$OUTPUT_FILE"
 #SBATCH --ntasks-per-node=${NTASKS_PER_NODE}
 #SBATCH --cpus-per-task=${CPUS_PER_TASK}
 #SBATCH --threads-per-core=1
-#SBATCH --time=${TEST_TIME}
+#SBATCH --time=${TIME_LIMIT}
 #SBATCH --output=slurm_%j.out
 #SBATCH --error=slurm_%j.err
 

@@ -2,12 +2,12 @@
 #######################################################################
 #
 # Per-rank allocation of grids and particles, used by
-# launch_benchmark_suite.sh (sourced from it, after the scaling_config.sh
+# launch_benchmark_suite.sh (sourced from it, after the resources.sh
 # of the setup, whose values of the parameters below are kept).
 #
 #######################################################################
 
-# defaults, used for the parameters not set in scaling_config.sh
+# defaults, used for the parameters not set in resources.sh
 ALLOC_GHOST_COEF=${ALLOC_GHOST_COEF:-}   # empty: no adaptation
 ALLOC_OCCUPANCY=${ALLOC_OCCUPANCY:-0.7}
 ALLOC_TARGET=${ALLOC_TARGET:-0.8}
@@ -16,7 +16,7 @@ ALLOC_TARGET=${ALLOC_TARGET:-0.8}
 # With many ranks, the ghost zones around the domain of each rank take up a
 # growing fraction of the allocated grids, until the run fails with
 # "Increase ngridmax". For setups that set ALLOC_GHOST_COEF in their
-# scaling_config.sh, ngridtot is replaced by a per-rank ngridmax that leaves
+# resources.sh, ngridtot is replaced by a per-rank ngridmax that leaves
 # room for the ghost zones, when ngridtot/nranks is too small:
 #    own      = ALLOC_OCCUPANCY * ngridtot / nranks   (grids owned per rank)
 #    need     = own * (1 + ALLOC_GHOST_COEF * own^(-1/3))
@@ -82,7 +82,7 @@ adapt_ngridmax () {
 # many more grids than ngridtot/nranks while the initial grid is built, which
 # makes runs with many ranks stop with "Increase ngridmax".
 #
-# The tables of resolution <reso> are set in scaling_config.sh as
+# The tables of resolution <reso> are set in resources.sh as
 #    NPARTMAX_BY_RANKS_<reso>=("1:22000000" "4:6000000" "128:2400000")
 #    NGRIDMAX_BY_RANKS_<reso>=("1024:180000" "2048:90000")
 # entries "minimum number of ranks:value", by increasing number of ranks. The
@@ -124,7 +124,7 @@ set_alloc_by_ranks () {
          log "WARNING: no ${param} or ${total} in $(basename $namelist), ${table} not applied"
          continue
       fi
-      sed -i -E "s/^(\s*)(${param}|${total})\s*=.*/\1${param}=${value} ! for ${nranks} MPI ranks (${table} of scaling_config.sh)/I" $namelist
+      sed -i -E "s/^(\s*)(${param}|${total})\s*=.*/\1${param}=${value} ! for ${nranks} MPI ranks (${table} of resources.sh)/I" $namelist
       log "   ${param}=${value} for ${nranks} MPI ranks"
    done
 }

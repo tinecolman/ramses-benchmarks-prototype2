@@ -116,7 +116,7 @@ launcher creates a run directory `reso<R>_nodes<N>_cores<C>_mpi<P>_omp<M>/` and 
 namelist of the setup into it. The executable is not copied: the job runs it from `../builds/`.
 
 The launcher then adapts the grid and particle allocation of the namelist to the number of MPI
-ranks of the run, for setups that ask for it in their `scaling_config.sh`: a larger per-rank
+ranks of the run, for setups that ask for it in their `resources.sh`: a larger per-rank
 `ngridmax` with room for the ghost zones (`ALLOC_GHOST_COEF`), or per-rank `npartmax` and
 `ngridmax` from tables (`NPARTMAX_BY_RANKS_<reso>`, `NGRIDMAX_BY_RANKS_<reso>`). The changed lines
 are marked with a comment in the namelist of the run directory. See

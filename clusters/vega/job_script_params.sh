@@ -13,7 +13,7 @@ cat <<JOBSCRIPT > "$OUTPUT_FILE"
 #SBATCH --threads-per-core=1
 #SBATCH --exclusive
 #SBATCH --mem 249G
-#SBATCH --time=${TEST_TIME}
+#SBATCH --time=${TIME_LIMIT}
 #SBATCH --output=slurm_%j.out
 #SBATCH --error=slurm_%j.err
 

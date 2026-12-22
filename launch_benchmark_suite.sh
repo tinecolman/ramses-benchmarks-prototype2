@@ -150,8 +150,8 @@ if [[ "${CLUSTER}" == *_* || "${TEST_NAME}" == *_* ]]; then
    echo "ERROR: cluster (-c) and benchmark (-b) names cannot contain '_'" >&2
    exit 1
 fi
-if [[ ! -f "${SETUP_DIR}/scaling_config.sh" ]]; then
-   echo "ERROR: unknown benchmark '${TEST_NAME}' (-b), available: $(available ${RAMSES_BENCHMARK_DIR}/${SETUPS_DIR} scaling_config.sh)" >&2
+if [[ ! -f "${SETUP_DIR}/resources.sh" ]]; then
+   echo "ERROR: unknown benchmark '${TEST_NAME}' (-b), available: $(available ${RAMSES_BENCHMARK_DIR}/${SETUPS_DIR} resources.sh)" >&2
    exit 1
 fi
 for reso in "${RESO_LIST[@]}"; do
@@ -170,7 +170,7 @@ log () {
 }
 
 # load benchmark configuration
-source ${SETUP_DIR}/scaling_config.sh
+source ${SETUP_DIR}/resources.sh
 
 #######################################################################
 # Get code repository info

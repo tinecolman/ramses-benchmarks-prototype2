@@ -14,7 +14,7 @@
 #  + MEM_PER_RANK_GB
 #  + MEM_PER_RANK_IN_RUN_KB x number of ranks in the run
 #  + MPI_MEMORY_PER_PROCESS_GB
-# The first four are set in the scaling_config.sh of the setup (fitted on
+# The first four are set in the resources.sh of the setup (fitted on
 # measured runs), the last one in the info.sh of the cluster (memory
 # of the MPI library). The allocated grids and particles per rank are read
 # from the namelist of the run: ngridmax (npartmax), or ngridtot (nparttot)

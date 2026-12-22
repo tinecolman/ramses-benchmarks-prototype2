@@ -34,14 +34,14 @@ relaunching. Some examples of possible issues:
   NOT COMPLETED reso256_nodes4_cores112_mpi112_omp0 job ...: log ends with 'Increase ngridmax', slurm: 'Abort(1) on node 200 (rank 200 in comm 0): application called MPI_Abort(...)'
   ```
   One MPI process needed more grids (or particles, 'Increase npartmax') than allocated. This can happen with many MPI processes when ghostzones become large, or when the grids are not spread evenly over the processes. 
-  Either increase `ngridtot`/`nparttot` manually for the affected configurations or recalibrate the parameters `ALLOC_GHOST_COEF`,  `NGRIDMAX_BY_RANKS_<reso>`, `NPARTMAX_BY_RANKS_<reso>`, in the `scaling_config.sh` of the setup (see
+  Either increase `ngridtot`/`nparttot` manually for the affected configurations or recalibrate the parameters `ALLOC_GHOST_COEF`,  `NGRIDMAX_BY_RANKS_<reso>`, `NPARTMAX_BY_RANKS_<reso>`, in the `resources.sh` of the setup (see
   [Grid allocation and memory](grids_and_memory.md)).
 
 - **Time limit**
   ```
   NOT COMPLETED resolvl5-10_nodes64_cores128_mpi128_omp0 job ...: log ends with 'Total running time:   894.459961     s', slurm: 'error: *** job 4612507 CANCELLED DUE TO TIME LIMIT ***'
   ```
-  Increase `TEST_TIME` in `scaling_config.sh` of the setup: it must
+  Increase `TIME_LIMIT` in `resources.sh` of the setup: it must
   fit the slowest configuration, the fewest nodes at the largest resolution.
 
 - **Out of memory**

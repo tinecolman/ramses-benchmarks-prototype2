@@ -115,7 +115,7 @@ cat <<JOBSCRIPT > "$OUTPUT_FILE"
 #SBATCH --cpus-per-task=${CPUS_PER_TASK}
 #SBATCH --threads-per-core=1
 #SBATCH --exclusive
-#SBATCH --time=${TEST_TIME}
+#SBATCH --time=${TIME_LIMIT}
 #SBATCH --output=slurm_%j.out
 #SBATCH --error=slurm_%j.err
 
@@ -131,7 +131,7 @@ The following variables are set automatically by the launcher:
 | `NBNODES` | Number of nodes. |
 | `NTASKS_PER_NODE` | MPI processes per node (1 for serial and OpenMP-only runs). |
 | `CPUS_PER_TASK` | OpenMP threads per process (1 without OpenMP). |
-| `TEST_TIME` | Time limit, from `scaling_config.sh` of the setup. |
+| `TIME_LIMIT` | Time limit, from `resources.sh` of the setup. |
 | `NODE_TYPE` | Node type chosen for the memory, if `NODE_TYPES` is set (see the LUMI file, which selects the partition and `--mem` from it). |
 
 Points to watch:

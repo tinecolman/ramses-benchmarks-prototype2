@@ -1,4 +1,4 @@
-TEST_TIME=00:20:00
+TIME_LIMIT=00:20:00
 # memory estimate per MPI rank (see launch_tools/memory_tools.sh), fitted on the LUMI runs
 # of the openmp branch of 2026-10/11: per allocated grid (kB), per allocated
 # particle (bytes), fixed per rank (GB), per rank in the run (kB)

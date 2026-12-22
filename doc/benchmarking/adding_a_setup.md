@@ -10,7 +10,7 @@ A setup folder contains:
 - `description.md`: a description of the setup and which parts of the code it benchmarks.
 - `config.txt`: the compilation parameters, same format as for the test suite.
 - `<setup>_<resolution>.nml`: the RAMSES namelist, one per resolution
-- `scaling_config.sh`: some additional run parameters, i.e. time limit, grid allocation and memory estimate.
+- `resources.sh`: some additional run parameters, i.e. time limit, grid allocation and memory estimate.
 
 Below we provide more details for each of these files. For examples, look into the existing setups in this repository.
 
@@ -53,12 +53,12 @@ with `-r` and in the run directory names, e.g. `sedov_1024.nml` for `-r 1024`.
   `initfile(1)='../../ICs/cosmo_256/'`. The launcher does not copy them, but checks that they
   exist before compiling. Add them to the [Zenodo]() so other people can download them.
 
-## scaling_config.sh
+## resources.sh
 
 This file contains bash variables read by the launcher. For example:
 
 ```bash
-TEST_TIME=00:15:00
+TIME_LIMIT=00:15:00
 ALLOC_GHOST_COEF=12
 
 MEM_PER_GRID_KB=0.87
@@ -69,13 +69,13 @@ MEM_PER_RANK_IN_RUN_KB=12
 
 | Variable | Mandatory | Meaning |
 |---|---|---|
-| `TEST_TIME` | yes | Time limit of the jobs (`hh:mm:ss`). Long enough for the slowest configuration (the smallest number of nodes at the largest resolution), with some margin. |
+| `TIME_LIMIT` | yes | Time limit of the jobs (`hh:mm:ss`). Long enough for the slowest configuration (the smallest number of nodes at the largest resolution), with some margin. |
 | `ALLOC_GHOST_COEF` | no | Enables the adaptation of the grid allocation per rank, for runs with many ranks. `12` fits the uniform-grid sedov and cosmo setups. |
 | `ALLOC_OCCUPANCY`, `ALLOC_TARGET` | no | Further parameters of that adaptation (defaults 0.7 and 0.8). |
 | `NPARTMAX_BY_RANKS_<reso>`, `NGRIDMAX_BY_RANKS_<reso>` | no | Tables of the per-rank `npartmax` and `ngridmax` of resolution `<reso>` by number of MPI ranks, for setups with concentrated particles and refinement (galaxy). |
 | `MEM_PER_GRID_KB`, `MEM_PER_PARTICLE_B`, `MEM_PER_RANK_GB`, `MEM_PER_RANK_IN_RUN_KB` | no | Constants of the memory estimate, used to choose a node type with enough memory. |
 
-All but `TEST_TIME` are explained in [Grid allocation and memory](grids_and_memory.md): what they
+All but `TIME_LIMIT` are explained in [Grid allocation and memory](grids_and_memory.md): what they
 do, and how to determine them for a new setup.
 
 ## Testing the new setup
@@ -85,7 +85,7 @@ do, and how to determine them for a new setup.
    ./launch_benchmark_suite.sh -c <cluster> -b <setup> -r <resolution> -n 1
    ```
 2. Check the end of the run log (`run_<date>_<job id>.log`): it ends with the timer table and a
-   `TOTAL` line. Check the run time against `TEST_TIME`.
+   `TOTAL` line. Check the run time against `TIME_LIMIT`.
 3. Launch the largest numbers of nodes you plan to use, to check the grid allocation with many
    ranks (no "Increase ngridmax"), and the largest resolution on the smallest number of nodes, to
    check the memory.

@@ -15,7 +15,7 @@ with enough of it.
 4. [Node types](#node-types): standard and large-memory nodes
 5. [When a run fails](#when-a-run-fails)
 
-The parameters of the setup are set in `setups/<setup>/scaling_config.sh`, those of the cluster in
+The parameters of the setup are set in `setups/<setup>/resources.sh`, those of the cluster in
 `clusters/<cluster>/info.sh`. All of them are optional: without them, the namelist is used as it is
 and all jobs use the nodes requested by `job_script_params.sh` of the cluster. The code is in
 `launch_tools/ngridmax_tools.sh` and `launch_tools/memory_tools.sh`.
@@ -29,7 +29,7 @@ In the namelist, set `ngridtot` (and `nparttot`), the total over all MPI ranks, 
 `ngridmax`. RAMSES divides it over the ranks. With many ranks, the ghost zones around each rank's
 domain take up a growing part of its grids, until the run stops with "Increase ngridmax".
 
-For setups that set `ALLOC_GHOST_COEF` in `scaling_config.sh`, the launcher replaces `ngridtot` by a
+For setups that set `ALLOC_GHOST_COEF` in `resources.sh`, the launcher replaces `ngridtot` by a
 larger per-rank `ngridmax` when `ngridtot`/ranks is too small:
 
 ```
@@ -66,7 +66,7 @@ the allocation per rank cannot be derived from the total:
   `ngridtot`/ranks while the initial grid is built, and runs with many ranks stop with "Increase
   ngridmax".
 
-Tables in `scaling_config.sh` set `npartmax` and `ngridmax` per number of MPI ranks instead, one pair
+Tables in `resources.sh` set `npartmax` and `ngridmax` per number of MPI ranks instead, one pair
 per resolution `<reso>`, with entries "minimum number of ranks:value":
 
 ```bash
@@ -102,10 +102,10 @@ times the ranks per node, times a safety factor of 1.1.
 
 | Variable | Set in | Meaning |
 |---|---|---|
-| `MEM_PER_GRID_KB` | `scaling_config.sh` | Memory per allocated grid (kB). |
-| `MEM_PER_PARTICLE_B` | `scaling_config.sh` | Memory per allocated particle (bytes). |
-| `MEM_PER_RANK_GB` | `scaling_config.sh` | Fixed memory per MPI rank (GB). Without it, no estimate is made. |
-| `MEM_PER_RANK_IN_RUN_KB` | `scaling_config.sh` | Memory per rank that grows with the total number of ranks in the run (kB per rank), e.g. communication buffers. |
+| `MEM_PER_GRID_KB` | `resources.sh` | Memory per allocated grid (kB). |
+| `MEM_PER_PARTICLE_B` | `resources.sh` | Memory per allocated particle (bytes). |
+| `MEM_PER_RANK_GB` | `resources.sh` | Fixed memory per MPI rank (GB). Without it, no estimate is made. |
+| `MEM_PER_RANK_IN_RUN_KB` | `resources.sh` | Memory per rank that grows with the total number of ranks in the run (kB per rank), e.g. communication buffers. |
 | `MPI_MEMORY_PER_PROCESS_GB` | `info.sh` | Memory used by the MPI library per process (GB). |
 
 Example, the uniform-grid sedov setup:
