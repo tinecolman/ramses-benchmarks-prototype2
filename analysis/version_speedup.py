@@ -47,7 +47,7 @@ import matplotlib.lines as mlines
 
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
-from results import choose_resolutions, add_results_arguments, timer_arguments, parse_results_dir  # noqa: E402
+from results import reso_key, choose_resolutions, add_results_arguments, timer_arguments, parse_results_dir  # noqa: E402
 from timings import timer_specs  # noqa: E402
 from style import (results_styles, config_colors, config_handles, mpi_best_handles, save_figure,  # noqa: E402
                    MPI_COLOR, BEST_COLOR)
@@ -258,7 +258,7 @@ def table(results_dirs, configs='best', resos=None, timer='total', runs=None, sh
     results_dirs, config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, best_for)
     ref_dir = results_dirs[0]
     available = sorted({reso for t in data for reso in data[t][ref_dir]},
-                       key=lambda r: (not r.isdigit(), int(r) if r.isdigit() else r))
+                       key=reso_key)
     tables = {}
     for reso in choose_resolutions(available, resos):
         columns, rows = table_rows(data, results_dirs, reso, config, show_mpi, select, labels, with_configs)
@@ -312,7 +312,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
     ylabel = f'speedup w.r.t. {compare_label(ref_dir, differ)}'
 
     available = sorted({reso for t in data for reso in data[t][ref_dir]},
-                       key=lambda r: (not r.isdigit(), int(r) if r.isdigit() else r))
+                       key=reso_key)
     fig_names = []
     for reso in choose_resolutions(available, resos):
         if reso not in available:

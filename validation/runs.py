@@ -9,7 +9,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
-from results import parse_run_dir, parse_results_dir  # noqa: E402
+from results import parse_run_dir, parse_results_dir, reso_key  # noqa: E402
 
 
 ''' One dict per log run_<date>_<jobid>.log of the benchmark results, sorted by run directory,
@@ -106,6 +106,4 @@ def config_label(run):
 ''' Key to sort runs by resolution, nodes, then from MPI-only to the most threads '''
 def config_order(run):
     reso = run['resolution']
-    # numbers first in numerical order (256 before 1024), then names such as highres
-    reso_key = (0, int(reso), '') if reso.isdigit() else (1, 0, reso)
-    return (reso_key, run['nodes'], -run['mpi_procs_per_node'], run['job'])
+    return (reso_key(reso), run['nodes'], -run['mpi_procs_per_node'], run['job'])

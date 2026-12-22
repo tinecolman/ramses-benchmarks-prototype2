@@ -45,7 +45,7 @@ from matplotlib import pyplot as plt
 
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
-from results import parse_results_dir, choose_resolutions, add_results_arguments  # noqa: E402
+from results import parse_results_dir, reso_key, choose_resolutions, add_results_arguments  # noqa: E402
 from timings import timer_specs  # noqa: E402
 from style import (results_styles, add_config_legend, plot_config_markers, save_figure,  # noqa: E402
                    set_log_speedup_ticks, pad_limits, arrange_legends, LEGEND_PLACES, LEGEND_HELP)
@@ -246,7 +246,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
     kind = figure_kind(config, False, show_mpi, 'own', prefix='evolution') + best_for_suffix(timers, config, best_for)
 
     available = sorted({reso for results in data for reso in results},
-                       key=lambda r: (not r.isdigit(), int(r) if r.isdigit() else r))
+                       key=reso_key)
     fig_names = []
     for reso in choose_resolutions(available, resos):
         lines = evolution_lines(data, select, reso, config, show_mpi)

@@ -1,24 +1,33 @@
 '''
-Result pages: one page per benchmark results folder of the latest release and of the
-versions in development, version_<version>/<setup>_<cluster>.md, with the figures in images/. A
-version in development is compared with the latest release on the same cluster if there is one.
+Result page of one benchmark results folder of the archive, version_<version>/<setup>_<cluster>.md
+in the output folder, with the figures in images/. The version is the name of the
+RAMSES_bench_<version> folder it is in. With --compare, the page compares it with another
+benchmark results folder of the same setup (the reference), e.g. a version in development with
+the latest release.
+
+generate_all_pages.py makes the pages of the whole archive: the latest release, and the versions
+in development compared with the latest release on the same cluster (make_result_pages).
 
 The figures and tables are made by the scripts of analysis/ (plot and table functions), see
 doc/analysis/. Settings and archive: see page_utils.py.
 
 Examples (from any folder; run generate_overview_tables.py afterwards to link new pages):
-    python publish/generate_result_page.py $ARCHIVE -o ../ramses-benchmarks-results
-    python publish/generate_result_page.py $ARCHIVE -o ../ramses-benchmarks-results --setups sedov --clusters marenostrum
+    python publish/generate_result_page.py $ARCHIVE/RAMSES_bench_2026.05/benchmark_dev_2026-05-20_7050a55b_lumi_sedov \
+        -o ../ramses-benchmarks-results
+    python publish/generate_result_page.py $ARCHIVE/RAMSES_bench_SPACE-v1.0/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov \
+        --compare $ARCHIVE/RAMSES_bench_2026.05/benchmark_dev_2026-05-20_7050a55b_lumi_sedov -o ../ramses-benchmarks-results
 '''
 
+import argparse
 import os
+import sys
 
 from matplotlib import pyplot as plt
 
 # page_utils first: it gives access to the scripts of analysis/, gather/ and validation/
 from page_utils import (DEVELOPMENT, DATA_LINE, WIDTH_PAIR, WIDTH_ONE, WIDTH_GRID, WIDTH_REPEATS,
-                          scan_archive, releases, repo_link, image, reso_blocks, md_table, by_reso,
-                          version_columns, fastest, contents_and_sections, parse_arguments)
+                          releases, repo_link, folder_entry, version_text, image, reso_blocks, md_table, by_reso,
+                          version_columns, fastest, contents_and_sections)
 from results import load_results, resolutions, cluster_label
 import execution_time
 import strong_scaling
@@ -28,10 +37,9 @@ import openmp_configs
 import memory
 import inspect_runs
 
-# names of the colors of the reference (latest release) and the compared version in the comparison
+# names of the colors of the reference (the folder compared with) and the compared version in the comparison
 # figures (execution_time, strong_scaling and weak_scaling with two folders)
 REF_COLOR, COMPARED_COLOR = 'dark blue', 'orange'
-OUTLIER_RULE = 'A repeat more than 15% slower than the fastest repeat is left out as an outlier.'
 
 
 ''' Has the runs OpenMP runs (hybrid build) '''
@@ -69,9 +77,15 @@ def section_time(d, runs, setup, resos, images, page_dir, openmp):
     return 'Execution time', intro + '\n\n' + reso_blocks(resos, block)
 
 
-''' Section 1, execution time and speedup, of a folder compared with the reference folder (the
-    latest release): (title, text) '''
-def section_time_compare(d, ref, labels, setup, resos, images, page_dir):
+''' The configuration shown for a folder in the comparison figures: the fastest one, MPI-only if
+    it has no OpenMP runs '''
+def shown_config(openmp):
+    return 'the fastest MPI×OpenMP configuration on every number of nodes' if openmp else 'MPI-only'
+
+
+''' Section 1, execution time and speedup, of a folder compared with the reference folder:
+    (title, text). openmp, ref_openmp: whether they have OpenMP runs '''
+def section_time_compare(d, ref, labels, setup, resos, images, page_dir, openmp, ref_openmp):
     v, vref = labels[d], labels[ref]
     args = dict(configs='best', show_mpi=False, resos=['all'])
     figs = by_reso(execution_time.plot([ref, d], outdir=images, **args), setup, resos)
@@ -88,14 +102,15 @@ def section_time_compare(d, ref, labels, setup, resos, images, page_dir):
         if reso in tables:
             columns, rows = tables[reso]
             columns = version_columns(columns, [ref, d], labels)
-            columns = [c.replace(f'{v} [s]', f'{v} [s] (MPI×OMP)') for c in columns]
+            if openmp:
+                columns = [c.replace(f'{v} [s]', f'{v} [s] (MPI×OMP)') for c in columns]
             speedup = {row[0]: row[1] for row in speedups.get(reso, ([], []))[1]}
             rows = [row + [f'×{speedup[row[0]]}' if row[0] in speedup else '-'] for row in rows]
             text += '\n' + md_table(columns + ['speedup'], rows)
         return text
-    intro = (f'Left: time of a run of {setup} as a function of the number of nodes, for the latest release '
-             f'{vref} ({REF_COLOR}, MPI-only) and {v} ({COMPARED_COLOR}, the fastest MPI×OpenMP configuration on every number '
-             'of nodes). The marker of every point shows its configuration (MPI processes per node × OpenMP '
+    intro = (f'Left: time of a run of {setup} as a function of the number of nodes, for '
+             f'{version_text(vref)} ({REF_COLOR}, {shown_config(ref_openmp)}) and {version_text(v)} '
+             f'({COMPARED_COLOR}, {shown_config(openmp)}). The marker of every point shows its configuration (MPI processes per node × OpenMP '
              'threads per process; a cross is MPI-only). The light line is ideal scaling from 1 node. '
              f'Right: speedup of {v} with respect to {vref} on the same number of nodes (time of {vref} / '
              f'time of {v}); above 1, {v} is faster.')
@@ -228,34 +243,38 @@ def section_memory(d, runs, setup, resos, images, page_dir, openmp, version):
 def section_about(d, ref, labels, runs, ref_runs, setup, resos, images, page_dir):
     v = labels[d]
     figs = by_reso(inspect_runs.plot(d, resos='all', outdir=images, runs=runs), setup, resos)
-    bullets = [f'Every point is the mean of the repeats of a run. {OUTLIER_RULE}']
+    # about the repeats
+    paragraphs = [
+        f'Every point is the mean of the repeats of a run. They are shown below in the '
+        f'[inspect runs figure]({repo_link("doc/analysis/inspect_runs.md")}), '
+        'with one split panel per MPI×OMP configuration. Each top half shows the execution time, with the line '
+        'indicating the mean of the kept repeats (the value used on this page). '
+        'The bottom half shows the difference of every repeat with the mean, with ±5% as dotted lines and '
+        'the rejection threshold as a red dashed line. '
+        'The numbers listed at the top, e.g. 3/3, give the number of kept versus total repeats per number of nodes. '
+        'If displayed in red, the data point rests on only one repeat.']
+    # about the cores used
     cores = f'All runs use all {cores_text(runs)} cores of the node.'
     if ref is not None:
         cores += (f' For {v}, the fastest MPI×OMP configuration is taken on every number of nodes, MPI-only '
                   'included; ' + (f'{labels[ref]} has MPI-only runs only.' if not has_openmp(ref_runs) else
                                   f'the same for {labels[ref]}.'))
-    bullets.append(cores)
-    bullets.append(
-        f'The repeats of every run of {v} are shown below, one block per resolution. One panel per MPI×OMP '
-        'configuration. Top: the time of every repeat; dots are kept, crosses rejected as outliers; the line '
-        'is the mean of the kept repeats, the value used on this page; the numbers at the top give the kept '
-        'and total repeats per number of nodes, in red when fewer than 2 are kept. Bottom: the difference of '
-        'every repeat with the mean, with ±5% as dotted lines and the rejection threshold as a red dashed '
-        f'line. See [Inspect runs]({repo_link("doc/analysis/inspect_runs.md")}).')
+    paragraphs.append(cores)
+    # about the scripts and the data
     folders = ', '.join(f'`{os.path.basename(p)}`' for p in ([ref] if ref else []) + [d])
-    bullets.append(f'The figures are made by the scripts of `analysis/` from the benchmark results folders '
-                   f'{folders}; see [Analysing benchmark results]'
-                   f'({repo_link("doc/analysis/README.md")}).')
+    paragraphs.append(f'The figures are made by the scripts of `analysis/` '
+                      f'(see [Analysing benchmark results]({repo_link("doc/analysis/README.md")})), '
+                      f'from the benchmark results folders {folders}.')
     def block(reso):
         if reso not in figs:
             return None
         return image(figs[reso], page_dir, WIDTH_REPEATS, f'Repeats of every run, {setup} {reso}')
-    return 'About these numbers', '\n'.join(f'- {b}' for b in bullets) + '\n\n' + reso_blocks(resos, block, closed=True)
+    return 'About these numbers', '\n\n'.join(paragraphs) + '\n\n' + reso_blocks(resos, block, closed=True)
 
 
-''' Page of one benchmark results folder (entry of scan_archive) of a version, compared with the
-    reference entry (the latest release on the same cluster) if given. Returns the page name. '''
-def result_page(outdir, version, versions, entry, ref_version=None, ref_entry=None):
+''' Page of one benchmark results folder (entry of scan_archive or folder_entry) of a version,
+    compared with the reference entry of ref_version if given. Returns the page name. '''
+def result_page(outdir, version, entry, ref_version=None, ref_entry=None):
     info = entry['info']
     setup, cluster = info['setup'], entry['info']['cluster'].split('-')[0]
     page_dir = os.path.join(outdir, f'version_{version}')
@@ -271,7 +290,8 @@ def result_page(outdir, version, versions, entry, ref_version=None, ref_entry=No
 
     sections = []
     if ref is not None:
-        sections.append(section_time_compare(d, ref, labels, setup, resos, images, page_dir))
+        sections.append(section_time_compare(d, ref, labels, setup, resos, images, page_dir, openmp,
+                                             has_openmp(ref_runs)))
     else:
         sections.append(section_time(d, runs, setup, resos, images, page_dir, openmp))
     sections.append(section_strong(d, ref, labels, runs, setup, resos, images, page_dir, openmp))
@@ -284,12 +304,19 @@ def result_page(outdir, version, versions, entry, ref_version=None, ref_entry=No
     plt.close('all')
 
     name = cluster_label(cluster)
-    kind = 'release ' if version not in DEVELOPMENT else ''
     lines = [f'[Results]({os.path.relpath(os.path.join(outdir, "README.md"), page_dir)}) › {version} › '
-             f'{setup} on {name}', '', f'# Benchmark: {setup} on {name}', '',
+             f'{setup} on {name}', '', f'# Benchmark: {setup} on {name}, {version}', '',
              f'* Benchmark description: [{setup}]({repo_link(f"setups/{setup}/description.md")})',
              f'* Cluster info: [{name}]({repo_link(f"clusters/{cluster}/description.md")})',
-             f'* Code version: {kind}{version} (commit `{info["commit"]}`, branch {info["branch"]}, {info["date"]})']
+             f'* Code version: {version_text(version)} (commit `{info["commit"]}`, branch {info["branch"]}, {info["date"]})']
+    if ref is not None:
+        ref_cluster = ref_entry['info']['cluster'].split('-')[0]
+        ref_page = os.path.join(outdir, f'version_{ref_version}', f'{setup}_{ref_cluster}.md')
+        ref_text = version_text(ref_version)
+        if os.path.exists(ref_page):
+            ref_text = f'[{ref_text}]({os.path.relpath(ref_page, page_dir)})'
+        where = '' if ref_cluster==cluster else f' on {cluster_label(ref_cluster)}'
+        lines.append(f'* Compared with: {ref_text}{where} (commit `{ref_entry["info"]["commit"]}`)')
     if entry['other_toolchain']:
         lines.append(f'* Toolchain: another one than the default of the cluster ({info["cluster"]})')
     lines += [f'* {DATA_LINE}', '']
@@ -318,11 +345,19 @@ def make_result_pages(versions, outdir, setups=None, clusters=None):
                 candidate = versions[latest]['entries'].get((cluster, setup))
                 if candidate and candidate['info']['cluster']==entry['info']['cluster']:
                     ref_version, ref_entry = latest, candidate
-            written.append(result_page(outdir, version, versions, entry, ref_version, ref_entry))
+            written.append(result_page(outdir, version, entry, ref_version, ref_entry))
     return written
 
 
 if __name__ == '__main__':
-    args = parse_arguments(__doc__, ['setups', 'clusters'])
-    written = make_result_pages(scan_archive(args.archive), args.outdir, args.setups, args.clusters)
-    print(f'{len(written)} pages written to {args.outdir}')
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('folder', help='the benchmark results folder of the page, in a RAMSES_bench_<version> folder')
+    parser.add_argument('--compare', metavar='FOLDER',
+                        help='benchmark results folder (same setup) to compare with, e.g. of the latest release')
+    parser.add_argument('-o', '--outdir', required=True, help='folder of the pages')
+    args = parser.parse_args()
+    version, entry = folder_entry(args.folder)
+    ref_version, ref_entry = folder_entry(args.compare) if args.compare else (None, None)
+    if ref_entry and ref_entry['info']['setup']!=entry['info']['setup']:
+        sys.exit(f'ERROR: cannot compare {entry["info"]["setup"]} with {ref_entry["info"]["setup"]}')
+    result_page(args.outdir, version, entry, ref_version, ref_entry)

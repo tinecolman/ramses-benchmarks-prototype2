@@ -52,7 +52,7 @@ import matplotlib.lines as mlines
 
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
-from results import (load_results, resolutions, choose_resolutions, results_title, figure_name,  # noqa: E402
+from results import (load_results, resolutions, reso_key, choose_resolutions, results_title, figure_name,  # noqa: E402
                      add_results_arguments, timer_arguments, parse_results_dir)
 from timings import config_times, is_mpi_only, timer_specs  # noqa: E402
 from style import (results_styles, config_colors, plot_config_markers, add_config_legend, config_handles,  # noqa: E402
@@ -280,7 +280,7 @@ def table(results_dirs, configs='best', resos=None, timer='total', runs=None, be
         results_dirs = [results_dirs]
     config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
     available = sorted({reso for results in data.values() for reso in results},
-                       key=lambda r: (not r.isdigit(), int(r) if r.isdigit() else r))
+                       key=reso_key)
     tables = {}
     for reso in choose_resolutions(available, resos):
         columns, rows = table_rows(data, reso, config, select, labels, with_configs)
@@ -331,7 +331,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
     point_markers = style_markers if markers=='config' else None
     kind = figure_kind(config, compare, True, 'own', prefix='openmp_speedup') + best_for_suffix(timers, config, best_for)
 
-    available = sorted({reso for results in data.values() for reso in results}, key=lambda r: (not r.isdigit(), int(r) if r.isdigit() else r))
+    available = sorted({reso for results in data.values() for reso in results}, key=reso_key)
     fig_names = []
     for reso in choose_resolutions(available, resos):
         if reso not in available:

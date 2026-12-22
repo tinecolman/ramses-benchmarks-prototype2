@@ -64,9 +64,7 @@ def scan_archive(archive):
                 continue
             if info['setup'] not in SETUPS or not os.path.isdir(path):
                 continue
-            base = info['cluster'].split('-')[0]
-            folders.setdefault((base, info['setup']), []).append(
-                {'path': path, 'info': info, 'other_toolchain': info['cluster']!=base})
+            folders.setdefault((info['cluster'].split('-')[0], info['setup']), []).append(make_entry(path, info))
         if not folders:
             continue
         # the default toolchain if there is one, otherwise the first other one
@@ -81,6 +79,34 @@ def scan_archive(archive):
         versions[version_dir[len(ARCHIVE_PREFIX):]] = {'commits': commits, 'date': commits[0][1],
                                                        'entries': entries}
     return versions
+
+
+''' Entry of a benchmark results folder (path), with its info (parse_results_dir) '''
+def make_entry(path, info):
+    return {'path': path, 'info': info, 'other_toolchain': info['cluster']!=info['cluster'].split('-')[0]}
+
+
+''' (version, entry) of one benchmark results folder of the archive, e.g.
+    $ARCHIVE/RAMSES_bench_2026.05/benchmark_dev_2026-05-20_7050a55b_lumi_sedov: the version is the
+    name of the folder it is in, without RAMSES_bench_ '''
+def folder_entry(path):
+    path = os.path.abspath(path.rstrip('/'))
+    version_dir = os.path.basename(os.path.dirname(path))
+    if not os.path.isdir(path):
+        sys.exit(f'ERROR: {path} is not a folder')
+    if not version_dir.startswith(ARCHIVE_PREFIX):
+        sys.exit(f'ERROR: {path} is not in a {ARCHIVE_PREFIX}<version> folder, so its version is unknown')
+    try:
+        info = parse_results_dir(os.path.basename(path))
+    except ValueError:
+        sys.exit(f'ERROR: {path} is not a benchmark results folder (benchmark_<branch>_<date>_<commit>_<cluster>_<setup>)')
+    return version_dir[len(ARCHIVE_PREFIX):], make_entry(path, info)
+
+
+''' The version as written on the pages: "release 2026.05" for a release, "SPACE-v1.0" for a
+    version in development '''
+def version_text(version):
+    return version if version in DEVELOPMENT else f'release {version}'
 
 
 ''' Is the version an official release (<year>.<month>, e.g. 2026.05), not a snapshot of the

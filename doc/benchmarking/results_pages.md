@@ -36,7 +36,9 @@ evolution/images/
   execution time, strong scaling, weak scaling (only with a standard weak scaling series),
   OpenMP configuration (only with OpenMP runs), memory, and the repeats of every run. A version in
   development is compared with the latest release on the same cluster, if the latest release has
-  results there. Otherwise its page shows its fastest configuration and MPI-only.
+  results there, and links to the release's page. Otherwise its page shows its fastest
+  configuration and MPI-only. Every section has one block per resolution, the largest one open
+  (for galaxy, highres).
 - **Evolution pages**: one section per cluster with at least two versions, benchmarked with the
   default toolchain. Each section has the time and speedup over the versions at the default
   resolution, and a table of the speedups relative to the first version.
@@ -55,17 +57,16 @@ The script reads the archive: one folder per code version, `RAMSES_bench_<versio
 benchmark results folders `benchmark_<branch>_<date>_<commit>_<cluster>_<setup>/` (see
 [data layout](result_data_layout.md)). It reads all logs, so all pages take about 5 minutes.
 
-`generate_all_pages.py` calls the following scripts, which can also be run on their own with the same
-arguments:
+`generate_all_pages.py` calls the following scripts, which can also be run on their own:
 
 | Script | Makes |
 |---|---|
-| `generate_result_page.py` | the result pages |
-| `generate_evolution_page.py` | the evolution pages |
-| `generate_overview_tables.py` | the tables of the main page and of the previous releases |
+| `generate_result_page.py` | one result page (see [One result page](#one-result-page)) |
+| `generate_evolution_page.py` | the evolution pages, with the archive, `-o`, `--setups` and `--force` |
+| `generate_overview_tables.py` | the tables of the main page and of the previous releases, with the archive and `-o` |
 
-The settings and the functions they share are in `page_utils.py`. To restrict the run further (not for
-the tables):
+The settings and the functions they share are in `page_utils.py`. To restrict a run of
+`generate_all_pages.py` or `generate_evolution_page.py`:
 
 | Option | Effect |
 |---|---|
@@ -76,6 +77,22 @@ An evolution page always has all its clusters and versions. Before replacing one
 all results shown on it are still in the archive. If not, it lists the missing ones and leaves the page
 as it is. Use `--force` to replace it anyway, e.g. when you have replaced the results of a version by
 those of a newer commit.
+
+### One result page
+
+`generate_result_page.py` makes the page of one benchmark results folder of the archive. The version
+is the name of the `RAMSES_bench_<version>` folder it is in. With `--compare`, the page compares it
+with another benchmark results folder of the same setup, as for a version in development:
+
+```bash
+python3 publish/generate_result_page.py \
+    $ARCHIVE/RAMSES_bench_SPACE-v1.0/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov \
+    --compare $ARCHIVE/RAMSES_bench_2026.05/benchmark_dev_2026-05-20_7050a55b_lumi_sedov \
+    -o ../ramses-benchmarks-results
+```
+
+Without `--compare`, the page shows the fastest configuration and MPI-only. Run
+`generate_overview_tables.py` afterwards to link a new page from the tables.
 
 Old figures are not deleted: when a figure name changes, remove the old images yourself.
 

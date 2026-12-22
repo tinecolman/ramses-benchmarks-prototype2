@@ -22,7 +22,7 @@ from matplotlib import pyplot as plt
 # page_utils first: it gives access to the scripts of analysis/, gather/ and validation/
 from page_utils import (SETUPS, WIDTH_REPEATS, scan_archive, chronological, cluster_order, repo_link, reso_text,
                           image, md_table, version_columns, fastest, contents_and_sections, parse_arguments)
-from results import parse_results_dir, choose_resolutions, cluster_label
+from results import parse_results_dir, reso_key, choose_resolutions, cluster_label
 import version_speedup
 import version_evolution
 
@@ -78,7 +78,7 @@ def evolution_page(outdir, setup, versions, force=False):
         vs = found[cluster]
         dirs = [versions[v]['entries'][(cluster, setup)]['path'] for v in vs]
         common = set.intersection(*[folder_resolutions(d) for d in dirs])
-        resos = choose_resolutions(sorted(common, key=lambda r: (not r.isdigit(), int(r) if r.isdigit() else r)))
+        resos = choose_resolutions(sorted(common, key=reso_key))
         if not resos:
             continue
         reso = resos[0]

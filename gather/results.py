@@ -99,11 +99,23 @@ def select_runs(runs, **fields):
     return [run for run in runs if all(run[key]==value for key, value in fields.items())]
 
 
-''' Resolutions present in the data: numbers from small to large, then names
-    in alphabetical order '''
+# order of the named resolutions (galaxy), from small to large
+NAMED_RESOLUTIONS = ['lowres', 'mediumres', 'highres']
+
+
+''' Sort key of the resolutions, from small to large: numbers in numerical order (256 before
+    1024), then the names of NAMED_RESOLUTIONS in that order, then other names alphabetically '''
+def reso_key(reso):
+    if reso.isdigit():
+        return (0, int(reso), '')
+    if reso in NAMED_RESOLUTIONS:
+        return (1, NAMED_RESOLUTIONS.index(reso), '')
+    return (2, 0, reso)
+
+
+''' Resolutions present in the data, from small to large (reso_key) '''
 def resolutions(data):
-    resos = {entry['resolution'] for entry in data}
-    return sorted(resos, key=lambda reso: (0, int(reso), '') if reso.isdigit() else (1, 0, reso))
+    return sorted({entry['resolution'] for entry in data}, key=reso_key)
 
 
 # resolution of the figures made per resolution, if none is asked for

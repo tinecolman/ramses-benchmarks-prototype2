@@ -67,7 +67,7 @@ import matplotlib.ticker as mticker
 
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
-from results import (load_results, resolutions, choose_resolutions, results_title, figure_name,  # noqa: E402
+from results import (load_results, resolutions, reso_key, choose_resolutions, results_title, figure_name,  # noqa: E402
                      parse_results_dir, add_results_arguments, timer_arguments, CLUSTER_LABELS)
 from timings import config_times, best_time, is_mpi_only, timer_specs, close_timer_names, Other, ModuleTimer, module_of  # noqa: E402
 from style import (results_styles, config_colors, add_config_legend, save_figure, set_nodes_axis,  # noqa: E402
@@ -243,11 +243,6 @@ def parse_config(configs):
     if match is None:
         raise ValueError(f'configuration {configs}: best, all, mpi or MPIxOMP, e.g. 16x7')
     return (int(match.group(1)), int(match.group(2)))
-
-
-''' Sort key of the resolutions: the numbers in increasing order, then the names (e.g. galaxy 'highres') '''
-def reso_key(reso):
-    return (not reso.isdigit(), int(reso) if reso.isdigit() else reso)
 
 
 ''' The configurations of a figure: one value of --configs as parse_config ('best', 'all', 'mpi' or
