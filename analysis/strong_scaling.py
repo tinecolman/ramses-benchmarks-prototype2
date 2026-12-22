@@ -902,9 +902,8 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
             ax.set_title(compare_title(list(data), reso, config, timer_title(timers)))
             fig_name = compare_figure_name(list(data), kind, reso, timer_title(timers), outdir)
         else:
-            extra = None if config_kind(config) in ('best', 'all') else config_name(config)
-            # several timers: in the legend, not in the title
-            ax.set_title(results_title(results_dir, reso, timer_title(timers), extra))
+            # the configurations are in the legend; several timers too, not in the title
+            ax.set_title(results_title(results_dir, reso, timer_title(timers)))
             fig_name = figure_name(results_dir, kind, reso, timers_name(timers), outdir)
         save_figure(fig, fig_name, legends)
         fig_names.append(fig_name)

@@ -70,8 +70,8 @@ from timings import config_times, timer_specs  # noqa: E402
 from style import (results_styles, config_colors, save_figure, set_nodes_axis, annotate_point,  # noqa: E402
                    place_legends_outside, hide_legends, set_legend_loc, LEGEND_PLACES)
 # the curves are chosen, styled and labelled as in the strong scaling figure
-from strong_scaling import (parse_config, parse_configs, config_kind, folder_curves, figure_curves, draw_curves, draw_legends,  # noqa: E402
-                            compare_title, compare_figure_name, figure_kind, config_name,
+from strong_scaling import (parse_config, parse_configs, folder_curves, figure_curves, draw_curves, draw_legends,  # noqa: E402
+                            compare_title, compare_figure_name, figure_kind,
                             check_timers, figure_data, folder_runs, all_runs, timers_name, timer_title, best_for_title, best_for_suffix,
                             BEST_FOR_HELP)
 import strong_scaling  # noqa: E402
@@ -365,12 +365,11 @@ def plot(results_dirs, configs='best', outdir='.', timer='total', runs=None,
         make_room_below(ax, legends, points)
     kind = figure_kind(config, compare, show_mpi, reference, prefix='weak') + best_for_suffix(timers, config, best_for)
     if compare:
-        ax.set_title(compare_title(list(data), None, config, timer_title(timers), extra='weak scaling'))
+        ax.set_title(compare_title(list(data), None, config, timer_title(timers)))
         fig_name = compare_figure_name(list(data), kind, None, timer_title(timers), outdir)
     else:
-        extra = 'weak scaling' + ('' if config_kind(config) in ('best', 'all') else f', {config_name(config)}')
-        # several timers: in the legend, not in the title
-        ax.set_title(results_title(results_dir, timer=timer_title(timers), extra=extra))
+        # weak scaling is in the y label, the configurations in the legend; several timers too
+        ax.set_title(results_title(results_dir, timer=timer_title(timers)))
         fig_name = figure_name(results_dir, kind, timer=timers_name(timers), outdir=outdir)
     save_figure(fig, fig_name, legends)
     return [fig_name]

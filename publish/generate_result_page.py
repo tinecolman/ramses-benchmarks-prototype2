@@ -236,6 +236,10 @@ def section_memory(d, runs, setup, resos, images, page_dir, openmp, version):
     else:
         intro = ('Memory per node used by the simulation as a function of the number of nodes; the dotted line '
                  'is the ideal decrease from 1 node.')
+    intro += (' RAMSES prints the memory of the MPI process that uses the most; the memory per node is that '
+              'value times the number of MPI processes per node, so it is an upper estimate. It is the largest '
+              'value over the run and over its repeats. See '
+              f'[Memory footprint]({repo_link("doc/analysis/memory.md")}).')
     return 'Memory', intro + '\n\n' + reso_blocks(resos, block)
 
 
@@ -243,8 +247,13 @@ def section_memory(d, runs, setup, resos, images, page_dir, openmp, version):
 def section_about(d, ref, labels, runs, ref_runs, setup, resos, images, page_dir):
     v = labels[d]
     figs = by_reso(inspect_runs.plot(d, resos='all', outdir=images, runs=runs), setup, resos)
+    # about the scripts and the data
+    folders = ', '.join(f'`{os.path.basename(p)}`' for p in ([ref] if ref else []) + [d])
+    paragraphs = [f'The figures are made by the scripts of `analysis/` '
+                  f'(see [Analysing benchmark results]({repo_link("doc/analysis/README.md")})), '
+                  f'from the benchmark results folders {folders}.']
     # about the repeats
-    paragraphs = [
+    paragraphs.append(
         f'Every point is the mean of the repeats of a run. They are shown below in the '
         f'[inspect runs figure]({repo_link("doc/analysis/inspect_runs.md")}), '
         'with one split panel per MPI×OMP configuration. Each top half shows the execution time, with the line '
@@ -252,7 +261,7 @@ def section_about(d, ref, labels, runs, ref_runs, setup, resos, images, page_dir
         'The bottom half shows the difference of every repeat with the mean, with ±5% as dotted lines and '
         'the rejection threshold as a red dashed line. '
         'The numbers listed at the top, e.g. 3/3, give the number of kept versus total repeats per number of nodes. '
-        'If displayed in red, the data point rests on only one repeat.']
+        'If displayed in red, the data point rests on only one repeat.')
     # about the cores used
     cores = f'All runs use all {cores_text(runs)} cores of the node.'
     if ref is not None:
@@ -260,11 +269,6 @@ def section_about(d, ref, labels, runs, ref_runs, setup, resos, images, page_dir
                   'included; ' + (f'{labels[ref]} has MPI-only runs only.' if not has_openmp(ref_runs) else
                                   f'the same for {labels[ref]}.'))
     paragraphs.append(cores)
-    # about the scripts and the data
-    folders = ', '.join(f'`{os.path.basename(p)}`' for p in ([ref] if ref else []) + [d])
-    paragraphs.append(f'The figures are made by the scripts of `analysis/` '
-                      f'(see [Analysing benchmark results]({repo_link("doc/analysis/README.md")})), '
-                      f'from the benchmark results folders {folders}.')
     def block(reso):
         if reso not in figs:
             return None
@@ -305,7 +309,7 @@ def result_page(outdir, version, entry, ref_version=None, ref_entry=None):
 
     name = cluster_label(cluster)
     lines = [f'[Results]({os.path.relpath(os.path.join(outdir, "README.md"), page_dir)}) › {version} › '
-             f'{setup} on {name}', '', f'# Benchmark: {setup} on {name}, {version}', '',
+             f'{setup} on {name}', '', f'# Version {version}: {setup} on {name}', '',
              f'* Benchmark description: [{setup}]({repo_link(f"setups/{setup}/description.md")})',
              f'* Cluster info: [{name}]({repo_link(f"clusters/{cluster}/description.md")})',
              f'* Code version: {version_text(version)} (commit `{info["commit"]}`, branch {info["branch"]}, {info["date"]})']

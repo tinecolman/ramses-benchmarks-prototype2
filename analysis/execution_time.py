@@ -62,7 +62,7 @@ from style import results_styles, config_colors, save_figure, set_nodes_axis, pa
 from tables import write_table, add_table_argument  # noqa: E402
 # the curves are chosen, styled and labelled as in the strong scaling figure
 from strong_scaling import (figure_inputs, figure_curves, folder_curves, draw_curves, draw_legends,  # noqa: E402
-                            table_rows, compare_title, compare_figure_name, figure_kind, config_name,
+                            table_rows, compare_title, compare_figure_name, figure_kind,
                             timer_title, timers_name, best_for_title, best_for_suffix, BEST_FOR_HELP)
 import strong_scaling  # noqa: E402
 from strong_scaling import reso_key  # noqa: E402
@@ -253,9 +253,8 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
             ax.set_title(compare_title(list(data), reso, config, timer_title(timers)))
             fig_name = compare_figure_name(list(data), kind, reso, timer_title(timers), outdir)
         else:
-            extra = None if strong_scaling.config_kind(config) in ('best', 'all') else config_name(config)
-            # several timers: in the legend, not in the title
-            ax.set_title(results_title(results_dir, reso, timer_title(timers), extra))
+            # the configurations are in the legend; several timers too, not in the title
+            ax.set_title(results_title(results_dir, reso, timer_title(timers)))
             fig_name = figure_name(results_dir, kind, reso, timers_name(timers), outdir)
         save_figure(fig, fig_name, legends)
         fig_names.append(fig_name)
