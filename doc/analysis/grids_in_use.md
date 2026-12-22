@@ -1,18 +1,19 @@
-[Home](../../README.md) › [Analysing benchmark results](README.md) › Grids and particles in use
+[Home](../../README.md) › [Analysing benchmark results](README.md) › Grids in use
 
-# Analysis: grids and particles in use
+# Analysis: grids in use
 
-This figure shows how many grids and particles the runs hold, compared with the mesh and the
-number of particles of the simulation. The difference is the overhead of the domain
-decomposition: the ghost grids and particles around the domain of every process, and the imbalance
-between the processes. It grows with the number of processes, so OpenMP, with fewer processes,
-reduces it. It explains part of the [memory](memory.md) per node.
+This figure shows an estimate of how many grids are in use, that is the usage percentage times ngridtot. This includes the ghost zones around the domain of every process, and
+the imbalance between the processes. It shows how fast the ghost zones and imbalance grow with the number of
+processes.
+This figure can be used to help to choose `ngridmax`. OpenMP, with fewer processes, can reduces it.
+
+The particles are shown by the same figure, made by `analysis/particles_in_use.py`: see
+[particles in use](particles_in_use.md).
 
 ## How to make it
 
 ```bash
-python analysis/grids_in_use.py <results folder>
-python analysis/grids_in_use.py <results folder> --configs best
+python analysis/grids_in_use.py <results folder> [options]
 ```
 
 This writes one figure per resolution, `grids_in_use_<configs>_<setup>_<resolution>_<cluster>_<commit>.png`,
@@ -22,8 +23,8 @@ Options:
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `--configs` | `all` | The curves, as in the other figures: `all`, one line per configuration; `best`, MPI-only and the fastest configuration on every number of nodes; `mpi`, MPI-only only; or configurations, e.g. `16x7`, or `4x28 28x4` (with MPI-only). |
-| `--legend` | `inside` | `inside`: the legends in the corner of the left panel where they cover the least data; `outside`: right of it; `none`. |
+| `--configs` | `best` | Which curves to plot: `best`, MPI-only and the fastest configuration on every number of nodes; `all`, one line per configuration; `mpi`, MPI-only only; or configurations, e.g. `16x7`, or `4x28 28x4` (with MPI-only). |
+| `--legend` | `inside` | `inside`: the legends in the corner of the axes where they cover the least data; `outside`: right of it; `none`. |
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
 | `-o` | current folder | Folder for the figures. |
 
@@ -31,31 +32,31 @@ From a Python script:
 
 ```python
 import grids_in_use
-grids_in_use.plot(results_dir, configs='all', resos='all', outdir='figures', legend='inside')
+grids_in_use.plot(results_dir, configs='best', resos='all', outdir='figures', legend='inside')
 ```
 
-## Example
+## Examples
 
-![Grids and particles in use, cosmo 1024 on Leonardo](images/grids_in_use_all_cosmo_1024_leonardo_f5b7b39b.png)
+Cosmo, a uniform grid: the mesh is the same in all runs, and the ghost zones grow steadily with
+the number of processes.
+
+![Grids in use, cosmo 1024 on Leonardo](images/grids_in_use_all_cosmo_1024_leonardo_f5b7b39b.png)
+
+Galaxy, a non-uniform grid (adaptive refinement): the dotted line is the mesh at the end of the run
+(of the first run), and the grids are concentrated in the disk. They are not spread evenly over
+the processes, so the fullest process holds many more grids than the average: MPI-only already
+needs twice the grids of the mesh on one node. As `ngridmax` is per process, the fullest process is
+what counts to choose it.
+
+![Grids in use, galaxy highres on Leonardo](images/grids_in_use_all_galaxy_highres_leonardo_f5b7b39b.png)
 
 ## What it shows
 
-- **Left, grids in use; right, particles in use [millions]:** read from the fill level of the
-  preallocated arrays, printed on the `Fine step` lines of the log (`mem= 75.0% 77.0%`), times the
-  size of the arrays (`ngridmax`, `npartmax` from the namelist, or `ngridtot`, `nparttot` divided by
-  the number of processes) and the number of processes. The fill level is that of the fullest
-  process, so this is an upper bound of the total. Peak over the run, mean over the repeats.
-- **Dotted lines:** the number of grids of the mesh (from the last `Mesh structure` in the log) and,
-  for cosmo, the number of particles (resolution³). The distance between a line and its reference
-  is the overhead: ghost grids and the imbalance between processes.
-- **Lines:** as in the [memory](memory.md) figure, MPI-only in black with crosses, the hybrid
+- **Grids in use [10⁶]:** in the power of ten (10³, 10⁶, 10⁹) that fits the numbers, read from the fill level of the preallocated arrays, printed on the
+  `Fine step` lines of the log (`mem= 75.0% 77.0%`, the first number), times the size of the arrays
+  (`ngridmax` from the namelist, or `ngridtot` divided by the number of processes) and the number of
+  processes. The fill level is that of the fullest process, so this is an upper bound of the total.
+  Peak over the run, mean over the repeats.
+- **Dotted line:** the number of grids of the mesh (from the last `Mesh structure` in the log). The difference indicates the overhead of ghost zones and load imbalance between processes.
+- **Lines:** MPI-only in shown black with crosses, the hybrid
   configurations with their marker and a color from dark to light with the number of threads.
-- A panel without particles (e.g. sedov) says "no particles".
-
-The figure is not meaningful for setups whose arrays are sized per process in the namelist, such as
-galaxy (`npartmax`).
-
-## How to read it
-
-- In the example, MPI-only needs about 50% more grids than the mesh on 128 nodes, 8×14 about 15%:
-  fewer processes have fewer domain boundaries.

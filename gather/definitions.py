@@ -1,15 +1,13 @@
 '''
-What the analysis knows about the setups and the clusters, read from their folders in this
-repository, so that adding a setup or a cluster needs no change to the Python code:
+What the analysis knows about the clusters, read from their folders in this repository, so that
+adding a cluster needs no change to the Python code:
 
   clusters/<cluster>/info.sh              CLUSTER_LABEL, the name of the cluster in the figures
-  setups/<setup>/scaling_config.sh        PARTICLES_PER_COARSE_CELL, for the number of particles
-                                          shown as a reference in the grids in use figures
 
 The benchmark results are matched by the setup and cluster fields of their folder name (see
-results.parse_results_dir). A setup or cluster without these settings (e.g. one that has been
-removed from the repository, or a cluster folder name with a toolchain suffix) gets the defaults:
-its folder name as label, no number of particles.
+results.parse_results_dir). A cluster without this setting (e.g. one that has been
+removed from the repository, or a cluster folder name with a toolchain suffix) gets its folder name
+as label.
 
 The timers and the modules of RAMSES are in timer_modules.md (see timings.py).
 '''
@@ -18,7 +16,6 @@ import os
 import re
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SETUPS_DIR = os.path.join(REPO, 'setups')
 CLUSTERS_DIR = os.path.join(REPO, 'clusters')
 
 
@@ -55,11 +52,3 @@ CLUSTER_LABELS = {cluster: label for cluster in _folders_with(CLUSTERS_DIR, 'inf
 def cluster_label(cluster):
     return CLUSTER_LABELS.get(cluster, cluster)
 
-
-''' Number of particles of a setup at a resolution: PARTICLES_PER_COARSE_CELL of
-    setups/<setup>/scaling_config.sh × resolution³, for a numerical resolution; None otherwise '''
-def particles_of(setup, reso):
-    per_cell = read_shell_variable(os.path.join(SETUPS_DIR, setup, 'scaling_config.sh'), 'PARTICLES_PER_COARSE_CELL')
-    if per_cell is None or not str(reso).isdigit():
-        return None
-    return int(float(per_cell)*int(reso)**3)

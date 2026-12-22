@@ -12,15 +12,15 @@ There are two versions:
 - `--kind reduction`: the reduction factor of the memory with respect to MPI-only (only for
   benchmark results with hybrid runs).
 
-The number of grids and particles in use, which explains part of the memory, is shown by the
-[grids in use](grids_in_use.md) figure.
+The number of grids and particles in use is shown by the [grids in use](grids_in_use.md) and
+[particles in use](particles_in_use.md) figures.
 
 ## How to make it
 
 ```bash
 python analysis/memory.py <results folder>
 python analysis/memory.py <results folder> --kind reduction
-python analysis/memory.py <results folder> --configs best
+python analysis/memory.py <results folder> --configs all
 ```
 
 This writes one figure per resolution, `memory_<configs>_<setup>_<resolution>_<cluster>_<commit>.png`
@@ -31,7 +31,7 @@ Options:
 | Option | Default | Meaning |
 |--------|---------|---------|
 | `--kind` | `memory` | `memory`: memory per node; `reduction`: reduction factor with respect to MPI-only. |
-| `--configs` | `all` | The curves, as in the other figures: `all`, one line per configuration; `best`, MPI-only and the fastest configuration on every number of nodes; `mpi`, MPI-only only; or configurations, e.g. `16x7`, or `4x28 28x4` (with MPI-only). |
+| `--configs` | `best` | The curves, as in the other figures: `best`, MPI-only and the fastest configuration on every number of nodes; `all`, one line per configuration; `mpi`, MPI-only only; or configurations, e.g. `16x7`, or `4x28 28x4` (with MPI-only). |
 | `--legend` | `inside` | `inside`: the legends in the corner of the axes where they cover the least data; `outside`: right of the axes; `none`. |
 | `--table` | none | Also write the numbers as a table next to the figure, `markdown`, `latex` or `csv`: one row per number of nodes, one column per curve (with the configuration of the fastest one). |
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
@@ -41,7 +41,7 @@ From a Python script:
 
 ```python
 import memory
-memory.plot(results_dir, kind='memory', configs='all', resos='all', outdir='figures', table=None, legend='inside')
+memory.plot(results_dir, kind='memory', configs='best', resos='all', outdir='figures', table=None, legend='inside')
 ```
 
 ## Example
@@ -68,8 +68,8 @@ shown.
   process that uses the most), times the number of MPI processes per node. It is the largest value
   over the run and over the repeats. There is no outlier filter here: a slow repeat uses the same
   memory.
-- **Dotted line, ideal:** the memory of the MPI-only run on the fewest nodes, divided by the number
-  of nodes.
+- **Dotted line, ideal:** from the lowest memory of the curves drawn on the fewest nodes, decreasing in
+  proportion to the number of nodes.
 
 **`--kind reduction`:**
 - **Memory reduction:** the factor M<sub>MPI-only</sub>/M<sub>hybrid</sub> on the same number
@@ -81,9 +81,11 @@ shown.
   configurations with 7 threads or more stay close to the ideal line. The memory that does not
   decrease with the number of nodes is per process, so it is divided by the number of threads in a
   hybrid run.
-- The [grids in use](grids_in_use.md) figure shows part of the reason: with more processes, more
-  grids and particles are needed for the ghost zones of the domains, while the mesh itself stays
-  the same.
+- The main reason is not the number of grids: `ngridmax` and `npartmax` are preallocated, so the
+  arrays of a process hardly change with the number of processes. The memory that grows comes from
+  the arrays whose size depends on the number of MPI processes. The [grids in use](grids_in_use.md)
+  and [particles in use](particles_in_use.md) figures show how fast the ghost zones grow, to choose
+  `ngridmax` and `npartmax`.
 - With `--configs best`, the fastest configuration is often MPI-only on a few nodes, and a hybrid
   configuration that needs much less memory on many nodes.
 - To check whether a problem fits on a number of nodes, compare the memory per node with the memory

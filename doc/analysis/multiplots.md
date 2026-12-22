@@ -72,7 +72,7 @@ The main functions of every figure script. Their docstrings in the scripts give 
 | `timer_breakdown` | `load(results_dir, runs)`: `{reso: config_module_times}` | `mpi_shares(times)` or `best_shares(times)`, then `draw(ax, nodes, shares, colors, configs, all_nodes)` |
 | `gain_decomposition` | `load(results_dir, runs, excluded_threads, timers)`: `{reso: (nodes, configs, net, gains)}` | `draw(ax, nodes, configs, net, gains, colors, markers, all_nodes)`, then `set_gain_axes` with the range of all panels |
 | `memory` | `load(results_dir, timer, runs)`: `{reso: {'memory', 'times'}}` | `draw(ax, value_curves(memory, times, config), colors, markers)`, with `memory_styles` for the colors and markers |
-| `grids_in_use` | `load(results_dir, timer, runs)`: `{reso: {'fill', 'mesh', 'times'}}` | `draw_panels(axes, results, particles, reso, config, colors, markers)`: two panels |
+| `grids_in_use`, `particles_in_use` | `grids_in_use.load(results_dir, timer, runs)`: `{reso: {'fill', 'mesh', 'times'}}` | `grids_in_use.draw_panel(ax, results, kind, reference, reference_label, config, colors, markers)`, kind `'grids'` or `'particles'` |
 
 Shared helpers in `analysis/style.py`: `results_styles` (markers of the configurations),
 `add_config_legend`, `plot_config_markers`, `set_nodes_axis` (log₂ axis of the number of nodes),

@@ -2,15 +2,15 @@
 Memory per node of the MPI×OMP configurations, for one set of benchmark results (code version ×
 cluster × setup), one figure per resolution:
 
---kind memory    : memory per node (default), with the ideal scaling of the MPI-only run on the
-                   fewest nodes.
+--kind memory    : memory per node (default), with the ideal scaling from the lowest memory on
+                   the fewest nodes, among the curves drawn.
 --kind reduction : reduction factor M_MPI/M with respect to MPI-only on the same number of nodes
                    (only if there are hybrid runs).
 
 --configs chooses the curves, as in the other figures (strong_scaling.py):
-  all (default) : one line per configuration, MPI-only included;
-  best          : MPI-only and the fastest configuration on every number of nodes (the
+  best (default): MPI-only and the fastest configuration on every number of nodes (the
                   configuration you would choose for the time), the marker showing which one;
+  all           : one line per configuration, MPI-only included;
   mpi           : MPI-only only;
   e.g. 16x7, or 4x28 28x4 : those configurations, with MPI-only.
 The markers of the configurations are those of the other figures of the benchmark results, the
@@ -28,7 +28,7 @@ config_times).
 --table markdown|latex|csv also writes the numbers of the curves as a table next to the figure
 (same name, .md, .tex or .csv): one row per number of nodes, one column per curve.
 
-The grids and particles in use are shown by grids_in_use.py. The paper figure
+The grids and particles in use are shown by grids_in_use.py and particles_in_use.py. The paper figure
 (studies/openmp-paper-2026/paper_memory.py) uses the data of both, with its own style.
 
 Examples (from any folder):
@@ -170,13 +170,17 @@ def draw(ax, curves, colors, markers, unit=1.):
     return all_nodes, all_values, config_handles(configs, markers, colors), 'MPI×OMP', shown
 
 
-''' Ideal scaling of the MPI-only memory, from its fewest nodes (dotted black line).
-    Returns the legend handle. '''
-def draw_ideal(ax, mpi_curve):
-    first, last = min(mpi_curve), max(mpi_curve)
-    ax.plot([first, last], [mpi_curve[first], mpi_curve[first]/(last/first)], color='black',
-            ls=':', lw=1.2, zorder=1)
-    return mlines.Line2D([], [], color='black', ls=':', lw=1.2, label='ideal (MPI-only)')
+''' Ideal scaling of the memory (dotted black line), from the lowest point of the curves
+    (value_curves) on the fewest nodes, to their largest number of nodes. Returns the legend handle,
+    None if the curves have only one number of nodes. '''
+def draw_ideal(ax, curves):
+    nodes = {n for kind, values, configs in curves for n in values}
+    first, last = min(nodes), max(nodes)
+    if first==last:
+        return None
+    start = min(values[first] for kind, values, configs in curves if first in values)
+    ax.plot([first, last], [start, start/(last/first)], color='black', ls=':', lw=1.2, zorder=1)
+    return mlines.Line2D([], [], color='black', ls=':', lw=1.2, label='ideal')
 
 
 ''' Axes of the memory figures: log2 nodes, log values with labelled ticks (prefix, e.g. ×), the
@@ -205,7 +209,7 @@ def table_rows(curves, kind):
 
 ''' Tables of the memory figures (see plot for the arguments), without drawing them:
     {reso: (columns, rows)} (table_rows), e.g. for tables.format_table '''
-def table(results_dir, kind='memory', configs='all', resos=None, timer='total', runs=None):
+def table(results_dir, kind='memory', configs='best', resos=None, timer='total', runs=None):
     config = parse_configs(configs)
     results = load(results_dir, timer, runs)
     tables = {}
@@ -229,7 +233,7 @@ def table(results_dir, kind='memory', configs='all', resos=None, timer='total', 
     the numbers of the curves as a table next to the figure, None: no table. legend: 'inside',
     'outside' or 'none' (style.arrange_legends). Returns the file names.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise the logs are read. '''
-def plot(results_dir, kind='memory', configs='all', resos=None, outdir='.', timer='total', runs=None,
+def plot(results_dir, kind='memory', configs='best', resos=None, outdir='.', timer='total', runs=None,
          table=None, legend='inside'):
     config = parse_configs(configs)
     results = load(results_dir, timer, runs)
@@ -260,16 +264,18 @@ def plot(results_dir, kind='memory', configs='all', resos=None, outdir='.', time
         fig, ax = plt.subplots(figsize=(4.5, 4.5))
         nodes, points, handles, title, shown = draw(ax, curves, colors, markers)
         if kind=='memory':
-            mpi = next((values for c, values in memory.items() if is_mpi_only(c)), None)
-            if any(k=='mpi' for k, v, c in curves) and len(mpi)>1:
-                handles = handles+[draw_ideal(ax, mpi)]
+            ideal = draw_ideal(ax, curves)
+            if ideal is not None:
+                handles = handles+[ideal]
             finish_axes(ax, nodes, points, 'memory per node [GB]')
         else:
             finish_axes(ax, nodes, points+[1.], 'memory reduction w.r.t. MPI-only', prefix='×')
         legends = add_legends(ax, handles, title, shown, markers, core_configs,
-                              configs_legend=config_kind(config)=='best', place=legend)
-        extra = None if config_kind(config) in ('best', 'all') else config_name(config)
-        ax.set_title(results_title(results_dir, reso, extra=extra))
+                              # the legend of the markers only with a fastest-configuration curve (title
+                              # None), not for benchmark results with MPI-only runs only
+                              configs_legend=config_kind(config)=='best' and title is None, place=legend)
+        # the configurations are in the legend
+        ax.set_title(results_title(results_dir, reso))
         name = figure_kind(config, False, True, 'own', prefix='memory' if kind=='memory' else 'memory_reduction')
         fig_name = figure_name(results_dir, name, reso, outdir=outdir)
         save_figure(fig, fig_name, legends)
@@ -290,8 +296,8 @@ if __name__ == '__main__':
     parser.add_argument('--kind', choices=['memory', 'reduction'], default='memory',
                         help='memory: memory per node (default); reduction: reduction factor w.r.t. MPI-only '
                              '(only with hybrid runs)')
-    parser.add_argument('--configs', nargs='+', default='all',
-                        help='curves: all (default), best (the fastest configuration), mpi, or one or more '
+    parser.add_argument('--configs', nargs='+', default='best',
+                        help='curves: best (default, the fastest configuration and MPI-only), all, mpi, or one or more '
                              'configurations MPIxOMP, e.g. 16x7, or 4x28 28x4')
     parser.add_argument('--legend', choices=LEGEND_PLACES, default='inside', help=LEGEND_HELP)
     add_table_argument(parser)

@@ -1,13 +1,15 @@
 '''
-Number of grids (left) and particles (right) in use in the MPI×OMP configurations, for one set of
-benchmark results (code version × cluster × setup), one figure per resolution, with the number of
-grids of the mesh and (for a setup that sets PARTICLES_PER_COARSE_CELL in its scaling_config.sh, e.g. cosmo)
-of particles as a reference. The difference with the reference is the
-overhead of the domain decomposition: ghost grids and the imbalance between processes.
+Number of grids in use in the MPI×OMP configurations, for one set of benchmark results (code version
+× cluster × setup), one figure per resolution, with the number of grids of the mesh as a reference
+(the mesh at the end of the run, for a setup with refinement).
+The difference with the mesh is the overhead of the domain decomposition: the ghost grids and the
+imbalance between processes. It shows how fast the ghost zones grow with the number of processes,
+and helps to choose ngridmax. The particles in use are the same figure, made by particles_in_use.py
+with the functions of this file.
 
---configs chooses the curves, as in the other figures (strong_scaling.py): all (default), best
-(MPI-only and the fastest configuration on every number of nodes, the marker showing which one),
-mpi, or one or more configurations, e.g. 16x7, or 4x28 28x4. The markers and colors are those of
+--configs chooses the curves, as in the other figures (strong_scaling.py): best (default: MPI-only
+and the fastest configuration on every number of nodes, the marker showing which one), all (one
+line per configuration), mpi, or one or more configurations, e.g. 16x7, or 4x28 28x4. The markers and colors are those of
 the memory figure (memory.py). --legend outside puts the legend right of the axes.
 
 The numbers come from the fill level of the preallocated arrays on the 'Fine step' lines
@@ -15,12 +17,11 @@ The numbers come from the fill level of the preallocated arrays on the 'Fine ste
 ngridmax × % × number of processes is an upper bound of the total. ngridmax (npartmax) is read from
 the namelist of the run, or is ngridtot (nparttot) divided by the number of processes if the
 namelist only sets the total (gather/namelist.py). Peak over the run, mean over the repeats. Only
-the runs filling the whole node are shown. Not meaningful for galaxy, whose npartmax is set per
-process.
+the runs filling the whole node are shown.
 
 Examples (from any folder):
     python analysis/grids_in_use.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo
-    python analysis/grids_in_use.py <results folder> -r all --configs best -o figures
+    python analysis/grids_in_use.py <results folder> -r all --configs all -o figures
 '''
 
 import os
@@ -31,11 +32,10 @@ from matplotlib import pyplot as plt
 
 # the general data reading is in ../gather
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'gather'))
-from results import (load_results, parse_results_dir, resolutions, choose_resolutions, results_title,  # noqa: E402
+from results import (load_results, resolutions, choose_resolutions, results_title,  # noqa: E402
                      figure_name, add_results_arguments)
 from timings import select_full_node_runs, config_times  # noqa: E402
 from namelist import read_namelist, allocation_per_process  # noqa: E402
-from definitions import particles_of  # noqa: E402
 from style import save_figure, set_nodes_axis, LEGEND_PLACES, LEGEND_HELP  # noqa: E402
 from strong_scaling import parse_configs, config_kind, config_name, figure_kind  # noqa: E402
 from openmp_speedup import add_legends  # noqa: E402
@@ -110,89 +110,103 @@ def draw_reference(ax, value, label, fontsize=7.5):
                 textcoords='offset points', ha='right', va='top', fontsize=fontsize, color='grey')
 
 
-''' Grids and particles in use, in millions, in two panels axes, the curves chosen by config
-    (memory.value_curves), with the grids of the mesh and the number of particles (None for none)
-    as references. Returns the legend handles of the curves (and their title) and the
-    configurations on the curves of the first panel. '''
-def draw_panels(axes, results, particles, reso, config, colors, markers):
-    first = None
-    for ax, kind, reference, name in zip(axes, ['grids', 'particles'], [results['mesh'], particles],
-                                         ['grids of the mesh', f'{reso}$^3$ particles']):
-        curves = value_curves(fill_curves(results['fill'], kind), results['times'], config)
-        if not curves:
-            # e.g. sedov, without particles
-            ax.text(0.5, 0.5, f'no {kind}', transform=ax.transAxes, ha='center', va='center', color='grey')
-            nodes, values = [], []
-        else:
-            nodes, values, handles, title, shown = draw(ax, curves, colors, markers, unit=1e6)
-            first = first or (handles, title, shown)
-        if reference:
-            draw_reference(ax, reference/1e6, name)
-            values = values+[reference/1e6]
-        set_nodes_axis(ax, set(nodes) or {n for v in results['fill'].values() for n in v})
-        if values:
-            low, high = min(values), max(values)
-            ax.set_ylim(low-0.06*(high-low)-0.05*low, high+0.06*(high-low))
-        ax.set_ylabel(f'{kind} in use [millions]')
-        ax.grid(axis='y', which='major', alpha=0.3)
-        ax.set_box_aspect(1)
-    return first
+# file name prefix of the figures per kind
+FILL_KINDS = {'grids': 'grids_in_use', 'particles': 'particles_in_use'}
 
 
-''' Figures of the grids and particles in use of the benchmark results, one per resolution (resos:
-    list, ['all'] for all of the benchmark results, None for the default one), written to outdir.
-    configs: the curves, see the module doc. legend: 'inside', 'outside' or 'none'. Returns the
-    file names. runs: the runs of the benchmark results (results.load_results) if already loaded,
-    otherwise the logs are read. '''
-def plot(results_dir, configs='all', resos=None, outdir='.', timer='total', runs=None, legend='inside'):
+''' Unit of the y axis for values up to largest: the power of ten 10^3, 10^6, 10^9... just below it '''
+def power_unit(largest):
+    return 10**max(0, 3*int(np.floor(np.log10(largest)/3))) if largest>0 else 1
+
+
+''' Grids or particles in use (kind) in ax, the curves chosen by config (memory.value_curves), in a
+    power of ten (power_unit) that fits the values, with the reference (the grids of the mesh, or None)
+    as a dotted line labelled reference_label. Returns the legend handles of the curves, their title
+    and the configurations on the curves, or None without curves (e.g. no particles in sedov). '''
+def draw_panel(ax, results, kind, reference, reference_label, config, colors, markers):
+    curves = value_curves(fill_curves(results['fill'], kind), results['times'], config)
+    if not curves:
+        return None
+    unit = power_unit(max([v for k, values, c in curves for v in values.values()] + [reference or 0]))
+    nodes, values, handles, title, shown = draw(ax, curves, colors, markers, unit=unit)
+    if reference:
+        draw_reference(ax, reference/unit, reference_label)
+        values = values+[reference/unit]
+    set_nodes_axis(ax, set(nodes))
+    low, high = min(values), max(values)
+    ax.set_ylim(low-0.06*(high-low)-0.05*low, high+0.06*(high-low))
+    ax.set_ylabel(f'{kind} in use' + (f' [$10^{{{int(round(np.log10(unit)))}}}$]' if unit>1 else ''))
+    ax.grid(axis='y', which='major', alpha=0.3)
+    return handles, title, shown
+
+
+''' Figures of the grids or particles in use (kind) of the benchmark results, one per resolution
+    (resos: list, ['all'] for all of the benchmark results, None for the default one), written to
+    outdir. configs: the curves, see the module doc. legend: 'inside', 'outside' or 'none'. Returns
+    the file names. runs: the runs of the benchmark results (results.load_results) if already
+    loaded, otherwise the logs are read. '''
+def plot_fill(kind, results_dir, configs='best', resos=None, outdir='.', timer='total', runs=None, legend='inside'):
     config = parse_configs(configs)
     results = load(results_dir, timer, runs)
     if len(results)==0:
-        print('[grids in use] no data in', results_dir)
+        print(f'[{kind} in use] no data in', results_dir)
         return []
-    setup = parse_results_dir(results_dir)['setup']
     markers, core_configs, colors = memory_styles([list(r['fill']) for r in results.values()])
+    prefix = FILL_KINDS[kind]
 
     fig_names = []
     for reso in choose_resolutions(list(results), resos):
         if reso not in results:
-            print(f'[grids in use] no data for resolution {reso}, available: {" ".join(results)}')
+            print(f'[{kind} in use] no data for resolution {reso}, available: {" ".join(results)}')
             continue
-        # square panels, the title close above them
-        fig, axes = plt.subplots(nrows=1, ncols=2, figsize=(9., 4.), layout='constrained')
-        # number of particles of the setup as a reference (PARTICLES_PER_COARSE_CELL of setups/<setup>/scaling_config.sh)
-        particles = particles_of(setup, reso)
-        first = draw_panels(axes, results[reso], particles, reso, config, colors, markers)
-        if first is None:
+        # reference: the grids of the mesh; none for the particles (their number is in the
+        # description of the setup)
+        reference = results[reso]['mesh'] if kind=='grids' else None
+        fig, ax = plt.subplots(figsize=(4.5, 4.5))
+        drawn = draw_panel(ax, results[reso], kind, reference, 'grids of the mesh', config, colors, markers)
+        if drawn is None:
             plt.close(fig)
-            print(f'[grids in use] no {config_name(config)} runs at resolution {reso}')
+            print(f'[{kind} in use] no {kind} at resolution {reso} ({config_name(config)})')
             continue
-        handles, title, shown = first
-        legends = add_legends(axes[0], handles, title, shown, markers, core_configs,
-                              configs_legend=config_kind(config)=='best', place=legend)
-        extra = None if config_kind(config) in ('best', 'all') else config_name(config)
-        suptitle = fig.suptitle(results_title(results_dir, reso, extra=extra), fontsize=10)
-        fig_name = figure_name(results_dir, figure_kind(config, False, True, 'own', prefix='grids_in_use'),
+        handles, title, shown = drawn
+        # the legend of the markers only with a fastest-configuration curve (title None), not for
+        # benchmark results with MPI-only runs only
+        legends = add_legends(ax, handles, title, shown, markers, core_configs,
+                              configs_legend=config_kind(config)=='best' and title is None, place=legend)
+        # the configurations are in the legend
+        ax.set_title(results_title(results_dir, reso))
+        fig_name = figure_name(results_dir, figure_kind(config, False, True, 'own', prefix=prefix),
                                reso, outdir=outdir)
-        save_figure(fig, fig_name, legends+[suptitle])
+        save_figure(fig, fig_name, legends)
         fig_names.append(fig_name)
     return fig_names
 
 
-if __name__ == '__main__':
+''' Figures of the grids in use, see plot_fill '''
+def plot(results_dir, configs='best', resos=None, outdir='.', timer='total', runs=None, legend='inside'):
+    return plot_fill('grids', results_dir, configs, resos, outdir, timer, runs, legend)
+
+
+''' Command line of grids_in_use.py and particles_in_use.py (kind 'grids' or 'particles'),
+    description: the docstring of the script '''
+def main(kind, description):
     import argparse
-    # the docstring at the top of this file is the description in --help,
-    # keeping its line breaks (RawDescriptionHelpFormatter)
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    # the docstring is the description in --help, keeping its line breaks (RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     # results_dir, -r/--resolutions and -o/--outdir (no -t/--timer)
     add_results_arguments(parser, timers=False)
-    parser.add_argument('--configs', nargs='+', default='all',
-                        help='curves: all (default), best (the fastest configuration), mpi, or one or more '
+    parser.add_argument('--configs', nargs='+', default='best',
+                        help='curves: best (default, the fastest configuration and MPI-only), all, mpi, or one or more '
                              'configurations MPIxOMP, e.g. 16x7, or 4x28 28x4')
     parser.add_argument('--legend', choices=LEGEND_PLACES, default='inside', help=LEGEND_HELP)
     args = parser.parse_args()
     try:
-        fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, legend=args.legend)
+        fig_names = plot_fill(kind, args.results_dir, args.configs, args.resolutions, args.outdir,
+                              legend=args.legend)
     except ValueError as error:
         parser.error(str(error))
     sys.exit(0 if fig_names else 1)
+
+
+if __name__ == '__main__':
+    main('grids', __doc__)

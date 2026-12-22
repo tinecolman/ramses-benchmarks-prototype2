@@ -56,7 +56,8 @@ Use these to verify what problem size to run on how many nodes for your producti
 | Figure | Script | What it shows |
 |---|---|---|
 | [Memory](memory.md) | `analysis/memory.py` | Memory per node and reduction with respect to MPI-only. Whether a problem fits in memory, and how much OpenMP saves. |
-| [Grids in use](grids_in_use.md) | `analysis/grids_in_use.py` | Grids and particles in use compared with the mesh: the overhead of the domain decomposition, which OpenMP reduces. |
+| [Grids in use](grids_in_use.md) | `analysis/grids_in_use.py` | Grids in use compared with the mesh: the overhead of the domain decomposition, which OpenMP reduces. Helps to choose `ngridmax`. |
+| [Particles in use](particles_in_use.md) | `analysis/particles_in_use.py` | The same for the particles. Helps to choose `npartmax`. |
 
 ## 4. Verifying the performance of a code change
 

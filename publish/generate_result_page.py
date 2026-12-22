@@ -35,6 +35,8 @@ import weak_scaling
 import version_speedup
 import openmp_configs
 import memory
+import grids_in_use
+import particles_in_use
 import inspect_runs
 
 # names of the colors of the reference (the folder compared with) and the compared version in the comparison
@@ -204,6 +206,10 @@ def section_memory(d, runs, setup, resos, images, page_dir, openmp, version):
     figs = by_reso(memory.plot(d, kind='memory', configs='all', resos=['all'], outdir=images, runs=runs),
                    setup, resos)
     tables = memory.table(d, kind='memory', configs='all', resos=['all'], runs=runs)
+    # grids and particles in use (no particle figure for a setup without particles)
+    figs_grids = by_reso(grids_in_use.plot(d, configs='all', resos=['all'], outdir=images, runs=runs), setup, resos)
+    figs_particles = by_reso(particles_in_use.plot(d, configs='all', resos=['all'], outdir=images, runs=runs),
+                             setup, resos)
     figs_reduction, reductions = {}, {}
     if openmp:
         figs_reduction = by_reso(memory.plot(d, kind='reduction', configs='all', resos=['all'], outdir=images,
@@ -216,6 +222,10 @@ def section_memory(d, runs, setup, resos, images, page_dir, openmp, version):
         if reso in figs_reduction:
             text += image(figs_reduction[reso], page_dir, WIDTH_PAIR,
                           f'Memory reduction w.r.t. MPI-only, {setup} {reso}') + '\n'
+        # the grids and particles in use, next to the memory
+        for fill_figs, name in [(figs_grids, 'Grids'), (figs_particles, 'Particles')]:
+            if reso in fill_figs:
+                text += image(fill_figs[reso], page_dir, WIDTH_PAIR, f'{name} in use, {setup} {reso}') + '\n'
         if reso in tables:
             columns, rows = tables[reso]
             text += '\nMemory per node [GB]:\n\n' + md_table([c.replace(' [GB]', '') for c in columns], rows)
@@ -229,17 +239,28 @@ def section_memory(d, runs, setup, resos, images, page_dir, openmp, version):
     if openmp:
         intro = (f'Left: memory per node used by the simulation of {version}, for MPI-only (black, crosses) and '
                  'every hybrid configuration (dark to light with the number of threads), as a function of the '
-                 'number of nodes; the dotted line is the ideal decrease of the MPI-only memory from 1 node. '
+                 'number of nodes; the dotted line is the ideal decrease from the lowest memory on the fewest nodes. '
                  'Right: reduction of the memory with respect to MPI-only on the same number of nodes; ×2 means '
                  'half the memory. With fewer MPI processes, fewer ghost cells are needed at the borders of the '
                  'MPI domains.')
     else:
         intro = ('Memory per node used by the simulation as a function of the number of nodes; the dotted line '
-                 'is the ideal decrease from 1 node.')
+                 'is the ideal decrease from the fewest nodes.')
     intro += (' RAMSES prints the memory of the MPI process that uses the most; the memory per node is that '
               'value times the number of MPI processes per node, so it is an upper estimate. It is the largest '
               'value over the run and over its repeats. See '
               f'[Memory footprint]({repo_link("doc/analysis/memory.md")}).')
+    intro += ('\n\nAfter the memory: the number of grids' + (' and particles' if figs_particles else '') + ' in use, '
+              'summed over the MPI processes, as a function of the number of nodes. The difference with the '
+              'grids of the mesh (dotted line)' + (' or with the number of particles given in the '
+              f'[description of the setup]({repo_link(f"setups/{setup}/description.md")})' if figs_particles else '')
+              + ' is the overhead of the domain decomposition: the ghost zones and the imbalance between '
+              'processes. It shows how fast the ghost zones grow with the number of MPI processes, and helps to '
+              'choose ngridmax' + (' and npartmax' if figs_particles else '') + '. It is the fill level of the '
+              'fullest process times the size of the arrays and the number of processes, so an upper estimate. '
+              f'See [Grids in use]({repo_link("doc/analysis/grids_in_use.md")})'
+              + (f' and [Particles in use]({repo_link("doc/analysis/particles_in_use.md")})' if figs_particles else '')
+              + '.')
     return 'Memory', intro + '\n\n' + reso_blocks(resos, block)
 
 

@@ -10,7 +10,3 @@ MEM_PER_GRID_KB=0.31
 MEM_PER_PARTICLE_B=124
 MEM_PER_RANK_GB=0.22
 MEM_PER_RANK_IN_RUN_KB=17
-
-# particles per cell of the coarse grid (one dark matter particle per cell): resolution³
-# particles, shown as a reference in the grids in use figures (analysis/grids_in_use.py)
-PARTICLES_PER_COARSE_CELL=1

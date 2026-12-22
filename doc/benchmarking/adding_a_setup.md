@@ -77,7 +77,6 @@ MEM_PER_RANK_IN_RUN_KB=12
 | `MEM_PER_PARTICLE_B` | no | Memory per allocated particle (bytes). |
 | `MEM_PER_RANK_GB` | no | Fixed memory per MPI rank (GB). |
 | `MEM_PER_RANK_IN_RUN_KB` | no | Memory per rank that grows with the total number of ranks in the run (kB per rank). |
-| `PARTICLES_PER_COARSE_CELL` | no | Particles per cell of the coarse grid, for a setup with numerical resolutions (e.g. `1` for cosmo): the number of particles, resolution³ × this, is shown as a reference in the [grids in use](../analysis/grids_in_use.md) figures. Not used by the launcher. |
 
 **Grid allocation.** RAMSES divides `ngridtot` over the MPI ranks. With many ranks, the ghost zones
 around each rank's domain take up a growing part of its grids, until the run stops with "Increase
