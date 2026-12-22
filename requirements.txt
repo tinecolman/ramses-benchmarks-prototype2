@@ -1,0 +1,4 @@
+# Python packages for validation/, analysis/, gather/, publish/ and tools/
+# (tested with numpy 1.24 and matplotlib 3.7 on Python 3.8)
+numpy
+matplotlib

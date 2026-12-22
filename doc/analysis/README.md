@@ -2,7 +2,9 @@
 
 # Analysing benchmark results
 
-This package provides a series of Python scripts to analyse and visualise the results of benchmark campaigns. Each script takes one or more benchmark results folders, as written by the benchmark launcher `launch_benchmark_suite.sh` (see [data layout](../benchmarking/result_data_layout.md)).
+This package provides a series of Python scripts to analyse and visualise the results of benchmark campaigns.
+They need only numpy and matplotlib.
+Each script takes one or more benchmark results folders, as written by the benchmark launcher `launch_benchmark_suite.sh` (see [data layout](../benchmarking/result_data_layout.md)).
 
 Each script can be used directly from the command line:
 
