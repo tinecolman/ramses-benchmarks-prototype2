@@ -77,8 +77,8 @@ to the run directories (see [Initial conditions](adding_a_setup.md#namelists) in
 stops with the missing paths otherwise.
 
 ### 2. Create results folder
-The benchmark results folder is created in `$CLUSTER_SCRATCH`, if it does not exist yet:
-`benchmark_<branch>_<commit date>_<commit>_<cluster>_<setup>/` (see
+The benchmark results folder is created in `$CLUSTER_SCRATCH`, if it does not exist yet. Its name
+is made of the branch, commit date and commit of RAMSES, the cluster and the setup (see
 [Results data layout](result_data_layout.md)). With `-v` (mini-ramses), the name starts with
 `mini-benchmark_`.
 

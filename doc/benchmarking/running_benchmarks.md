@@ -21,7 +21,7 @@ login ─> launch ─> retrieve ─> verify ─> analyse
 
 ## 1. Before you start
 
-Login to the cluster and git clone this benchmark package and RAMSES, if not already done so.
+Login to the cluster and git clone this benchmark package and [RAMSES](https://github.com/ramses-organisation/ramses), if not already done so.
 Set the path to the RAMSES source code with:
 ```bash
 export RAMSES_SOURCE_DIR=my_stuff/my_ramses
@@ -53,22 +53,19 @@ For more launch options, see [Launch script options](launch_script_details.md#op
 This script will compile the code, create run directories, write job scripts and launch the jobs. For more details, see [What the launcher does](launch_script_details.md#what-the-launcher-does).
 
 > [!WARNING]
-> Remark that some benchmark setups require **initial conditions** that are not included in this package. They can be downloaded from [Zenodo]() and should be placed into the folder `ICs/` of the scratch folder of the cluster 
-(see `clusters/<cluster>/info.sh`).
+> Some benchmark setups require **initial conditions** that are not included in this package. Download them from Zenodo
+> ([cosmo](https://zenodo.org/records/25393782), [galaxy](https://zenodo.org/records/25394744)) and place them in the folder `ICs/` of the scratch folder of the cluster
+> (`CLUSTER_SCRATCH` in `clusters/<cluster>/info.sh`).
 
 ## 3. Retrieve results
 
-The results can be found on the scratch of the cluster (`$CLUSTER_SCRATCH`, as set in `clusters/<cluster>/info.sh`). They are gathered in a folder specific to the code version, cluster and setup:
-```
-benchmark_<branch>_<commit date>_<commit_hash>_<cluster>_<setup>/
-```
+The results can be found on the scratch of the cluster (`$CLUSTER_SCRATCH`, as set in `clusters/<cluster>/info.sh`). They are gathered in one folder per code version, cluster and setup, the **benchmark results**
+folder (see [Results data layout](result_data_layout.md) for its name and content).
 
 Retrieve the results by copying the whole folder, keeping its name, for example:
 ```bash
 rsync -av lumi:<scratch>/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov ~/archive/
 ```
-
-For more info on what this folder contains, see [Results data layout](result_data_layout.md).
 
 ## 4. Verify and relaunch
 
@@ -76,7 +73,7 @@ A python script helps you check the results:
 ```bash
 python validation/validate.py ~/archive/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
 ```
-It need only numpy and matplotlib.
+It needs only numpy and matplotlib.
 It will print a report with whether some runs had abnormalities or crashed, as well as the binding and the physical results.
 For more info on how to read this report, see [Validating benchmark results](validation.md)
 
