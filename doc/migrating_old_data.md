@@ -144,7 +144,7 @@ r = read_log('$RUN/run_xxx.log'); print(r['meta'], r['total'], len(r['timers']),
 After copying, `python validation/inspect_runs.py <results folder> -o <scratch dir>` shows every
 repeat, the outliers (more than 15% slower than the fastest repeat) and the number of repeats
 kept. This is the quickest way to judge whether the data is usable (see
-`doc/analysis/inspect_runs.md`).
+`doc/benchmarking/inspect_runs.md`).
 
 **Report per old folder.** Collect this in a table for Tine:
 - old path;

@@ -276,7 +276,7 @@ def section_about(d, ref, labels, runs, ref_runs, setup, resos, images, page_dir
     # about the repeats
     paragraphs.append(
         f'Every point is the mean of the repeats of a run. They are shown below in the '
-        f'[inspect runs figure]({repo_link("doc/analysis/inspect_runs.md")}), '
+        f'[inspect runs figure]({repo_link("doc/benchmarking/inspect_runs.md")}), '
         'with one split panel per MPI×OMP configuration. Each top half shows the execution time, with the line '
         'indicating the mean of the kept repeats (the value used on this page). '
         'The bottom half shows the difference of every repeat with the mean, with ±5% as dotted lines and '

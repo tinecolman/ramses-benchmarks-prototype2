@@ -2,7 +2,7 @@
 
 # Validating benchmark results
 
-The [inspect runs figures](../analysis/inspect_runs.md) show which points of a benchmark results
+The [inspect runs figures](inspect_runs.md) show which points of a benchmark results
 folder need more repeats. The scripts of `validation/` go further. They check the following:
 1. [Completion](#completion): *Did all runs complete? If not, why not?*
 2. [Physics results](#checking-the-physics): *Is the result of the simulation the same across all runs?*
@@ -147,7 +147,7 @@ printed digit can be round-off in reductions over another number of processes (c
 ## Checking the binding
 
 Was every MPI process and OpenMP thread of a benchmark results folder placed on its own cores?
-Use it on a cluster you run on for the first time, or when the [inspect runs](../analysis/inspect_runs.md)
+Use it on a cluster you run on for the first time, or when the [inspect runs](inspect_runs.md)
 figures show a large scatter between repeats.
 
 ```bash
@@ -196,8 +196,8 @@ relaunch; the times of these runs are not representative.
 ## Checking slow runs
 
 Why are some repeats of a benchmark results folder slower than others, and is a bad node the
-cause? Use it when the [inspect runs](../analysis/inspect_runs.md) figures show many rejected repeats or a
-large scatter. It does the checks of [how to deal with outliers](../analysis/inspect_runs.md#how-to-deal-with-outliers)
+cause? Use it when the [inspect runs](inspect_runs.md) figures show many rejected repeats or a
+large scatter. It does the checks of [how to deal with outliers](inspect_runs.md#how-to-deal-with-outliers)
 for you.
 
 ```bash
@@ -284,4 +284,4 @@ their time in the exchange of ghost zones, i.e. in communication.
 **What to do.** Add the bad nodes to `clusters/<cluster>/bad_nodes.txt` (see [Bad nodes](bad_nodes.md)), so that the launcher keeps them out
 of the next jobs, and report them to the computing centre. Relaunch the runs they slowed down. For
 stalls and uniform slowdowns, relaunch at another time (see
-[how to deal with outliers](../analysis/inspect_runs.md#how-to-deal-with-outliers)).
+[how to deal with outliers](inspect_runs.md#how-to-deal-with-outliers)).

@@ -9,7 +9,7 @@ A curve below another one is faster. Use it to see how long a run takes, and whi
 ## Contents
 
 - [How to make it](#how-to-make-it)
-- [Example 1: best configuration versus MPI-only](#example-1-best-configuration-versus-mpi-only)
+- [Example 1: best hybrid configuration versus MPI-only](#example-1-best-hybrid-configuration-versus-mpi-only)
 - [Example 2: all MPI×OMP configurations](#example-2-all-mpiomp-configurations)
 - [Example 3: comparison of clusters, with a table](#example-3-comparison-of-clusters-with-a-table)
 - [Example 4: the modules](#example-4-the-modules)

@@ -10,7 +10,7 @@ keeps known bad nodes out of the benchmark jobs.
 ## Finding bad nodes
 
 A bad node is in (almost) no run without problem. Look for one when the
-[inspect runs](../analysis/inspect_runs.md) figures show many rejected repeats or a large scatter
+[inspect runs](inspect_runs.md) figures show many rejected repeats or a large scatter
 between repeats.
 
 [check_slow_runs.py](validation.md#checking-slow-runs) does the search for you: it classifies
@@ -26,7 +26,7 @@ By hand, in the RAMSES logs of the slow runs:
 
 A slowdown of the communication-heavy timers only, with similar compute timers, points at the
 network rather than at a node: relaunch at another time (see
-[how to deal with outliers](../analysis/inspect_runs.md#how-to-deal-with-outliers)).
+[how to deal with outliers](inspect_runs.md#how-to-deal-with-outliers)).
 
 ## Excluding bad nodes
 

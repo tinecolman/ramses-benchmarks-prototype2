@@ -31,7 +31,7 @@ import timer_breakdown
 timer_breakdown.plot(results_dir, configs='mpi', resos='all', outdir='./')
 ```
 
-## Example: breakdown for the best MPI x OPM config
+## Example: breakdown for the best MPI x OMP config
 
 ![Time per module, best configuration, cosmo 1024 on Leonardo](images/module_share_best_cosmo_1024_leonardo_f5b7b39b.png)
 
@@ -52,7 +52,7 @@ particles, yellows and browns for AMR and load balance.
 
 In this example, we see that the share of the multigrid solver increases for large number of nodes, hinting at bad strong scaling.
 
-## Multi-panel example: a multi-panel figure
+## In a multi-panel figure
 
 The functions of `timer_breakdown.py` can draw the module shares of several benchmark results, or
 of MPI-only and the best configuration, side by side. See

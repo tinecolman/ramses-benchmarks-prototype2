@@ -24,6 +24,6 @@ Adding your own:
 * [Results data layout](result_data_layout.md): what is in a benchmark results folder
 * [Grid allocation and memory](grids_and_memory.md): how the launcher adapts `ngridmax` and `npartmax` to the number of ranks, estimates the memory and picks a node type
 * [Bad nodes](bad_nodes.md): finding slow nodes of a cluster and keeping them out of the jobs
+* [Inspect runs](inspect_runs.md): the time of every repeat, the outliers and which points need more repeats; how to deal with outliers
 * [Validating benchmark results](validation.md): check if runs crashed, were not abnormally slow, had probably bound processes/threads and produced the correct physics results.
-* [Maintaining the results pages](results_pages.md): generate the results pages from the archive, add versions, setups and clusters
 

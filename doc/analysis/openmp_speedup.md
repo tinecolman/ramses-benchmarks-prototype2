@@ -305,7 +305,7 @@ figure. `save_figure` keeps the legend outside the axes in the saved image (`ext
   the differences between the top configurations are often small. Check the `all` version or the
   [heatmap](openmp_configs.md) before concluding that one is really better.
 - Differences of a few percent are within the spread between repeats (see
-  [inspect runs](inspect_runs.md)).
+  [inspect runs](../benchmarking/inspect_runs.md)).
 - The speedup says nothing about how well MPI-only itself scales: a large speedup on many nodes
   often means that MPI-only stops scaling there. Read it together with the
   [strong scaling figure](strong_scaling.md).

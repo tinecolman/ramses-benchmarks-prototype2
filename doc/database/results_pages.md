@@ -1,4 +1,4 @@
-[Home](../../README.md) › [Benchmarking](README.md) › Maintaining the results pages
+[Home](../../README.md) › Maintaining the results pages
 
 # Maintaining the results pages
 
@@ -55,7 +55,7 @@ them there. The links of the pages to this repository use the address `REPO_URL`
 
 The script reads the archive: one folder per code version, `RAMSES_bench_<version>/`, holding the
 benchmark results folders `benchmark_<branch>_<date>_<commit>_<cluster>_<setup>/` (see
-[data layout](result_data_layout.md)). It reads all logs, so all pages take about 5 minutes.
+[data layout](../benchmarking/result_data_layout.md)). It reads all logs, so all pages take about 5 minutes.
 
 `generate_all_pages.py` calls the following scripts, which can also be run on their own:
 
@@ -119,8 +119,8 @@ changed. The tables link to the result pages that exist, so update them last (`g
 
 ## After new benchmark results
 
-1. Run the benchmarks (see [running benchmarks](running_benchmarks.md)) and validate the
-   results (see [validation](validation.md)): the pages use all runs
+1. Run the benchmarks (see [running benchmarks](../benchmarking/running_benchmarks.md)) and validate the
+   results (see [validation](../benchmarking/validation.md)): the pages use all runs
    that completed, leaving out only repeats more than 15% slower than the fastest one.
 2. Copy the benchmark results folder into the folder of its version in the archive,
    `RAMSES_bench_<version>/`. Create that folder for a new version.

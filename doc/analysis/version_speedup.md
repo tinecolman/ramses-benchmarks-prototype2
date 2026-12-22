@@ -244,7 +244,7 @@ on most numbers of nodes for sedov.
   new version gains mostly from OpenMP at scale; a constant MPI-only speedup means a gain in the
   computation itself.
 - Differences of a few percent are within the spread between repeats (see
-  [inspect runs](inspect_runs.md)); a curve that goes up and down around a value shows no real
+  [inspect runs](../benchmarking/inspect_runs.md)); a curve that goes up and down around a value shows no real
   change.
 - Both versions must have been run on the same cluster with the same setup, otherwise the figure
   also shows the differences between clusters or setups. Check the title: it shows what is the

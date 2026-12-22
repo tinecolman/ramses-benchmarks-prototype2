@@ -188,5 +188,5 @@ Start without it; see [Bad nodes](bad_nodes.md) for how to find them and the for
 2. Check the run log (`run_<date>_<job id>.log`, it ends with the timer table and a `TOTAL` line)
    and the process binding in `slurm_<job id>.err`.
 3. For OpenMP, launch a hybrid configuration (e.g. `-m 4`) and check the thread binding.
-4. Launch a few nodes with 3 repeats and look at the [inspect runs figure](../analysis/inspect_runs.md):
+4. Launch a few nodes with 3 repeats and look at the [inspect runs figure](inspect_runs.md):
    the spread between repeats should be a few percent.

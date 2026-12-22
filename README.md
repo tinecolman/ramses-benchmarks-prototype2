@@ -12,7 +12,8 @@ This package has been developed in the context of the [SPACE CoE project](https:
 
 * [Benchmarking](doc/benchmarking/README.md): run any benchmark setup on a any cluster.
 * [Analysing benchmark results](doc/analysis/README.md): produce figures and tables from the results.
-* [Browsing results](https://github.com/ramses-organisation/ramses-benchmarks-results): performance database of the latest release and development versions.
+* [Browsing results](https://github.com/ramses-organisation/ramses-benchmarks-results): consult the database of existing benchmark results.
+* [Updating database](doc/database/results_pages.md): add new entries or update existing pages of the result database.
 
 ## Quick start
 

@@ -254,7 +254,7 @@ configuration is chosen among the hybrid configurations only, as always in that 
 
 | Figure | `-t` | Several timers | `--modules` | `--best-for` |
 |---|---|---|---|---|
-| [Inspect runs](inspect_runs.md) | one timer or sum | no | – | – |
+| [Inspect runs](../benchmarking/inspect_runs.md) | one timer or sum | no | – | – |
 | [Speedup](openmp_speedup.md) | yes | yes | yes | yes |
 | [OpenMP configurations](openmp_configs.md) | yes | yes (one panel per timer) | yes (one panel per module, then the total time) | – |
 | [Version speedup](version_speedup.md) | yes | yes (one folder compared with the reference) | yes | yes |
