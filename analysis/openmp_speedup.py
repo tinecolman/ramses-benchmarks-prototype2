@@ -59,7 +59,7 @@ from style import (results_styles, config_colors, plot_config_markers, add_confi
                    save_figure, set_nodes_axis, set_log_speedup_ticks, pad_limits, config_label,
                    BEST_COLOR)
 # the comparisons are labelled and named as in the strong scaling figure
-from strong_scaling import (parse_config, parse_configs, config_kind, is_several, differing_fields, compare_label, compare_title,  # noqa: E402
+from strong_scaling import (parse_configs, is_several, differing_fields, compare_label, compare_title,  # noqa: E402
                             compare_figure_name, figure_kind, config_name, check_timers,
                             figure_data, folder_runs, all_runs, timers_name, timer_title, best_for_title, best_for_suffix,
                             curves_table, entry_names,
@@ -236,8 +236,9 @@ def finish_axes(ax, nodes, values, ylabel='speedup w.r.t. MPI-only', reference_s
     speedups of load), the folders without data left out with a message:
     (config, timers, data, select, labels) '''
 def figure_inputs(results_dirs, configs, timer, runs, best_for):
-    config = parse_configs(configs)
-    if config=='mpi' or (is_several(config) and 'mpi' in config):
+    config, show_mpi = parse_configs(configs)
+    # mpi given (all draws the hybrid configurations only here)
+    if config=='mpi' or (is_several(config) and 'mpi' in config) or (config=='best' and show_mpi):
         raise ValueError('configuration mpi: MPI-only is the reference (speedup 1), use best, all or MPIxOMP')
     # the runs of every folder, also to select the modules of 'modules' from all of them
     runs_of = folder_runs(results_dirs, runs)
@@ -329,7 +330,7 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
         if style_markers is None and markers=='config':
             print('[openmp speedup] drawn with circles')
     point_markers = style_markers if markers=='config' else None
-    kind = figure_kind(config, compare, True, 'own', prefix='openmp_speedup') + best_for_suffix(timers, config, best_for)
+    kind = figure_kind(config, compare, False, 'own', prefix='openmp_speedup') + best_for_suffix(timers, config, best_for)
 
     available = sorted({reso for results in data.values() for reso in results}, key=reso_key)
     fig_names = []
@@ -356,9 +357,8 @@ def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', ru
             ax.set_title(compare_title(list(data), reso, config, timer_title(timers)))
             fig_name = compare_figure_name(list(data), kind, reso, timer_title(timers), outdir)
         else:
-            extra = None if config_kind(config) in ('best', 'all') else config_name(config)
-            # several timers: in the legend, not in the title
-            ax.set_title(results_title(results_dir, reso, timer_title(timers), extra))
+            # the configurations are in the legend; several timers too, not in the title
+            ax.set_title(results_title(results_dir, reso, timer_title(timers)))
             fig_name = figure_name(results_dir, kind, reso, timers_name(timers), outdir)
         save_figure(fig, fig_name, legends)
         fig_names.append(fig_name)

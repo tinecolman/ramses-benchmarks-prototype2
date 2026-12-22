@@ -6,12 +6,13 @@ The speedup on n nodes is S(n) = n0 t_ref / t(n), so that ideal scaling is S = n
 below shows the parallel efficiency n0 t(n0) / (n t(n)) of every curve, relative to its own
 smallest number of nodes n0 whatever --reference (with --reference own, it is S/n).
 
---configs chooses the curves of every benchmark results folder:
+--configs chooses the curves of every benchmark results folder, one or more of:
   best (default): the fastest configuration on every number of nodes (MPI-only included),
-                  the marker showing which configuration it is, and MPI-only for comparison
-                  as a dashed line (unless --no-mpi). Without OpenMP runs, only MPI-only.
-  all           : every MPI×OMP configuration, one line each (MPI-only unless --no-mpi).
-  mpi, or e.g. 16x7: that configuration only.
+                  the marker showing which configuration it is. Without OpenMP runs, MPI-only.
+  mpi           : MPI-only; with best, drawn dashed for comparison (--configs best mpi).
+  all           : every MPI×OMP configuration, MPI-only included, one line each.
+  e.g. 16x7     : that configuration; several, e.g. 4x28 28x4 mpi, one line each.
+Only the curves given are drawn. best and all go with mpi only.
 With several folders (e.g. two commits, or several clusters), every folder gets one color,
 and the legend shows what differs between the folder names (branch, date, commit, cluster,
 setup). Nothing checks that the comparison makes sense: any folders can be compared.
@@ -51,7 +52,7 @@ strong_scaling.plot([results_dir1, results_dir2], ...) for a comparison.
 
 Examples (from any folder):
     python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
-    python analysis/strong_scaling.py <results folder> --no-efficiency --annotate
+    python analysis/strong_scaling.py <results folder> --configs best mpi --no-efficiency --annotate
     python analysis/strong_scaling.py <results folder> -r 1024 --configs all --reference common -o figures
     python analysis/strong_scaling.py <results folder 1> <results folder 2> --reference common
 '''
@@ -245,21 +246,35 @@ def parse_config(configs):
     return (int(match.group(1)), int(match.group(2)))
 
 
-''' The configurations of a figure: one value of --configs as parse_config ('best', 'all', 'mpi' or
-    (MPI per node, threads)), or with several values (e.g. ['4x28', '28x4'], 'mpi' allowed) a list
-    of configurations, drawn as with 'all' but only those (see folder_curves). configs: a text,
-    a configuration (tuple), or a list of texts or configurations. '''
+''' The curves of a figure, from --configs: one or more of best (the fastest configuration on every
+    number of nodes), all (every configuration, MPI-only included), mpi (MPI-only) and configurations
+    MPIxOMP, e.g. ['best', 'mpi'] or ['4x28', '28x4']. Only the curves given are drawn; best and all
+    go with mpi only. configs: a text, a configuration (tuple), or a list of texts or configurations.
+    Returns (config, show_mpi) as used by folder_curves: config 'best', 'all', 'mpi', a configuration
+    or a list of configurations (several, drawn as with all), show_mpi whether MPI-only is drawn. '''
 def parse_configs(configs):
-    if isinstance(configs, str):
-        return parse_config(configs)
-    if isinstance(configs, tuple) and len(configs)==2 and all(isinstance(v, int) for v in configs):
-        return configs
-    values = [parse_config(c) if isinstance(c, str) else tuple(c) for c in configs]
-    if len(values)==1:
-        return values[0]
-    if any(v in ('best', 'all') for v in values):
-        raise ValueError('several configurations: give only MPIxOMP configurations (or mpi), e.g. 4x28 28x4')
-    return list(dict.fromkeys(values))
+    if isinstance(configs, str) or (isinstance(configs, tuple) and len(configs)==2
+                                    and all(isinstance(v, int) for v in configs)):
+        configs = [configs]
+    values = list(dict.fromkeys(parse_config(c) if isinstance(c, str) else tuple(c) for c in configs))
+    mpi = 'mpi' in values
+    others = [v for v in values if v!='mpi']
+    if not others:
+        return 'mpi', True
+    if 'best' in others or 'all' in others:
+        if len(others)>1:
+            raise ValueError('best and all go with mpi only, e.g. --configs best mpi; '
+                             'or give the configurations, e.g. 4x28 28x4 mpi')
+        return others[0], mpi or others[0]=='all'
+    if len(others)==1 and not mpi:
+        return others[0], False
+    return others + (['mpi'] if mpi else []), mpi
+
+
+# help of --configs, shared by the figures of the benchmark results
+CONFIGS_HELP = ('curves of every folder, one or more of: best (default, the fastest configuration), mpi '
+                '(MPI-only), all (every configuration), or configurations MPIxOMP, e.g. 16x7; '
+                'e.g. --configs best mpi, or 4x28 28x4 mpi')
 
 
 ''' Whether config gives several configurations (a list, see parse_configs) '''
@@ -428,8 +443,8 @@ def config_name(config, for_file=False):
     return {'best': 'best configuration', 'mpi': 'MPI-only', 'all': 'all configurations'}[config]
 
 
-''' Title of a comparison: the fields that are the same for all folders, the resolution
-    and the chosen curves '''
+''' Title of a comparison: the fields that are the same for all folders and the resolution (the
+    chosen curves are in the legend) '''
 def compare_title(results_dirs, reso, config, timer='total', extra=None):
     differ, same = differing_fields(results_dirs)
     info = parse_results_dir(results_dirs[0])
@@ -439,7 +454,6 @@ def compare_title(results_dirs, reso, config, timer='total', extra=None):
         title += f' – {CLUSTER_LABELS.get(info["cluster"], info["cluster"])}'
     if 'commit' in same:
         title += f' ({info["commit"]})'
-    title += f', {config_name(config)}'
     if extra:
         title += f', {extra}'
     if timer!='total':
@@ -447,11 +461,12 @@ def compare_title(results_dirs, reso, config, timer='total', extra=None):
     return title
 
 
-''' Kind of figure in the file name: <prefix>[_compare]_<config>[_nompi][_common] '''
+''' Kind of figure in the file name: <prefix>[_compare]_<curves>[_common], the curves as given to
+    --configs joined by '-', e.g. best, best-mpi, all or 4x28-28x4-mpi '''
 def figure_kind(config, compare, show_mpi, reference, prefix='strong'):
     kind = prefix + '_' + ('compare_' if compare else '') + config_name(config, for_file=True)
-    if not show_mpi and config_kind(config) in ('best', 'all'):
-        kind += '_nompi'
+    if show_mpi and config=='best':
+        kind += '-mpi'
     if reference=='common':
         kind += '_common'
     return kind
@@ -599,11 +614,11 @@ def figure_data(results_dirs, timers, config, best_for, runs, load):
     return data, select, timer_labels(timers)
 
 
-''' The configuration, timers (timer_specs) and data of a figure (see figure_data), the
+''' The curves (parse_configs), timers (timer_specs) and data of a figure (see figure_data), the
     folders (or with several timers, the timers) without data left out with a message:
-    (config, timers, data, select, labels) '''
+    (config, show_mpi, timers, data, select, labels) '''
 def figure_inputs(results_dirs, configs, timer, runs, best_for):
-    config = parse_configs(configs)
+    config, show_mpi = parse_configs(configs)
     # the runs of every folder, also to select the modules of 'modules' from all of them
     runs_of = folder_runs(results_dirs, runs)
     timers = timer_specs(timer, all_runs(runs_of))
@@ -623,7 +638,7 @@ def figure_inputs(results_dirs, configs, timer, runs, best_for):
         for other in (select, labels):
             if other is not None:
                 other.pop(d, None)
-    return config, timers, data, select, labels
+    return config, show_mpi, timers, data, select, labels
 
 
 #--------- Table ----------------------------------------------------------------------------
@@ -691,11 +706,11 @@ def table_rows(data, reso, config, show_mpi=True, select=None, labels=None, cell
 
 ''' Tables of the strong scaling figures (see plot for the arguments), without drawing them:
     {reso: (columns, rows)} (table_rows), e.g. for tables.format_table '''
-def table(results_dirs, configs='best', resos=None, timer='total', runs=None, show_mpi=True, best_for='total',
+def table(results_dirs, configs='best', resos=None, timer='total', runs=None, best_for='total',
           with_configs=True):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
-    config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
+    config, show_mpi, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
     available = sorted({reso for results in data.values() for reso in results}, key=reso_key)
     tables = {}
     for reso in choose_resolutions(available, resos):
@@ -793,17 +808,17 @@ def finish_axes(ax, ax_eff, nodes, values, efficiencies, annotate=False):
 ''' Draw the strong scaling curves of one benchmark results folder at one resolution in ax
     (times: config_times, e.g. load(results_dir)['1024']), and their efficiency in ax_eff if
     given. Returns the curves (for finish_panel).
-    config: 'best', 'all', 'mpi' or a configuration, e.g. '16x7' or (16, 7) (see folder_curves);
-      show_mpi: with best and all, also MPI-only.
+    configs: the curves, see parse_configs: e.g. 'best', ['best', 'mpi'], 'all', 'mpi', '16x7' or
+      (16, 7).
     color, label: one color (and label) for all curves, e.g. one per cluster, MPI-only dashed
       with best; None: the colors of the configurations (MPI-only black, best blue).
     markers: None, circles; 'config', the marker of every point shows its configuration (the
       markers of the configurations of times); or {config: marker}.
     reference: 'own' or 'common' (see plot). select: config_times choosing the best
     configuration (e.g. load(results_dir) of the total time when times are those of a timer). '''
-def draw(ax, times, config='best', ax_eff=None, show_mpi=True, color=None, label=None, markers=None,
+def draw(ax, times, configs='best', ax_eff=None, color=None, label=None, markers=None,
          reference='own', select=None, values_of=speedups_of):
-    config = parse_configs(config)
+    config, show_mpi = parse_configs(configs)
     entries = folder_curves(times, config, show_mpi, select)
     ref_curve = None if reference=='own' else reference_curve(times)
     if markers=='config':
@@ -831,9 +846,8 @@ def finish_panel(ax, curves, ax_eff=None, annotate=False):
     list, ['all'] for all resolutions, None for the default one, see
     results.choose_resolutions), written to outdir. Returns the file names.
     results_dirs: a folder, or a list of folders (a comparison, one color per folder).
-    configs: the curves of every folder, see folder_curves: 'best', 'all', 'mpi' or a
-      configuration, e.g. '16x7' or (16, 7).
-    show_mpi: with best and all, also draw MPI-only.
+    configs: the curves of every folder, see parse_configs: e.g. 'best', ['best', 'mpi'], 'all',
+      'mpi', '16x7' or (16, 7), or several configurations, e.g. ['4x28', '28x4', 'mpi'].
     reference: 'own', every curve relative to its own smallest number of nodes, or 'common',
       all relative to MPI-only of the first folder on its smallest number of nodes (to its
       fastest configuration if it has no MPI-only run).
@@ -854,11 +868,11 @@ def finish_panel(ax, curves, ax_eff=None, annotate=False):
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read (one folder only). '''
 def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None,
-         show_mpi=True, reference='own', efficiency=True, annotate=False, markers='config',
+         reference='own', efficiency=True, annotate=False, markers='config',
          best_for='total', table=None, table_configs=True, legend='inside'):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
-    config, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
+    config, show_mpi, timers, data, select, labels = figure_inputs(results_dirs, configs, timer, runs, best_for)
     if not data:
         return []
     compare = len(data)>1 and labels is None
@@ -921,11 +935,7 @@ if __name__ == '__main__':
     # results_dir (one or more), -r/--resolutions, -o/--outdir and -t/--timer, shared by the
     # figures of the benchmark results
     add_results_arguments(parser, several=True, several_timers=True)
-    parser.add_argument('--configs', nargs='+', default='best',
-                        help='curves of every folder: best (default), all, mpi or one or more configurations '
-                             'MPIxOMP, e.g. 16x7, or 4x28 28x4')
-    parser.add_argument('--no-mpi', action='store_true',
-                        help='best and all: do not draw MPI-only')
+    parser.add_argument('--configs', nargs='+', default='best', help=CONFIGS_HELP)
     parser.add_argument('--reference', choices=['own', 'common'], default='own',
                         help='own: every curve relative to its own smallest number of nodes (default); '
                              'common: all relative to MPI-only of the first folder')
@@ -941,7 +951,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, timer_arguments(args),
-                         show_mpi=not args.no_mpi, reference=args.reference,
+                         reference=args.reference,
                          efficiency=not args.no_efficiency, annotate=args.annotate,
                          markers=args.markers, best_for=args.best_for, table=args.table,
                          table_configs=not args.no_table_configs, legend=args.legend)

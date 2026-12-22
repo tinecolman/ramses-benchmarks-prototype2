@@ -65,8 +65,7 @@ uses several resolutions, and no efficiency panel, since the figure itself shows
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `--configs` | `best` | The curves of every folder: `best` (the fastest MPI x OMP configuration on every number of nodes, MPI-only included), `all` (every configuration, one line each), `mpi` (MPI-only), one configuration, e.g. `16x7`, or several, e.g. `--configs 4x28 28x4` (one line each, as with `all`; MPI-only too unless `--no-mpi`). |
-| `--no-mpi` | MPI-only drawn | With `best` and `all`: leave out the MPI-only comparison curve. Without OpenMP runs, `best` still draws MPI-only, as it is the fastest. |
+| `--configs` | `best` | The curves of every folder, one or more of: `best` (the fastest configuration on every number of nodes, MPI-only included; MPI-only for benchmark results without OpenMP runs), `mpi` (MPI-only, drawn dashed with `best`: `--configs best mpi`), `all` (every configuration, MPI-only included, one line each), or configurations, e.g. `16x7`, or `4x28 28x4 mpi` (one line each). Only the curves given are drawn; `best` and `all` go with `mpi` only. |
 | `--reference` | `own` | `own`: every curve relative to its own start, so that it starts at 100%, which shows pure scaling; `common`: all curves relative to the same reference time (MPI-only of the first folder at the start of its series), so that a curve above another one is faster. |
 | `--annotate` | no | Write the efficiency at the end of every curve. |
 | `--markers` | `config` | `config`: the marker of every point shows its MPI×OMP configuration (a cross for MPI-only); `circle`: simple circles. |
@@ -82,7 +81,7 @@ From a Python script, with the same options (one folder, or a list of folders):
 import weak_scaling
 weak_scaling.plot(results_dirs, configs='best',
                   outdir='.', timer='total',
-                  show_mpi=True, reference='own',
+                  reference='own',
                   annotate=False, markers='config', best_for='total')
 ```
 
@@ -92,23 +91,23 @@ weak_scaling.plot(results_dirs, configs='best',
 ## Example 1: best scaling for MPI+OpenMP versus MPI-only
 
 ```bash
-python analysis/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --annotate
+python analysis/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --configs best mpi --annotate
 ```
 
 ```python
 import weak_scaling
-weak_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo', annotate=True)
+weak_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo', configs=['best', 'mpi'], annotate=True)
 ```
 
-![Weak scaling, MPI-only and best configuration, cosmo on LUMI](images/weak_best_cosmo_lumi_f5b7b39b.png)
+![Weak scaling, MPI-only and best configuration, cosmo on LUMI](images/weak_best-mpi_cosmo_lumi_f5b7b39b.png)
 
 Elements in the figure:
 - **Horizontal axis:** number of nodes, with the resolution below in brackets.
 - **Vertical axis:** weak scaling efficiency in %, on a linear scale adapted to the data.
 - **Blue line:** the fastest configuration on every number of nodes, MPI-only included. The marker
   shape shows which configuration it is.
-- **Dashed black line, small crosses:** MPI-only, for comparison. Can be removed with `--no-mpi`
-  or `show_mpi=False`. For benchmark results without OpenMP runs, it is the only curve, detected
+- **Dashed black line, small crosses:** MPI-only, for comparison. Drawn because of `--configs best mpi`
+  (`configs=['best', 'mpi']`). For benchmark results without OpenMP runs, `best` alone gives this curve, detected
   automatically.
 - **Grey line:** ideal weak scaling, E = 100%.
 - **Markers:** every point has a marker whose shape shows the MPI×OMP configuration of the point,
@@ -174,25 +173,23 @@ configurations; MPI-only and 128×1 drop to 42% and 44%.
 ```bash
 python analysis/weak_scaling.py \
     $ARCHIVE_DEV2024/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov \
-    $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov \
-    --no-mpi
+    $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov
 ```
 
 ```python
 weak_scaling.plot([f'{ARCHIVE_DEV2024}/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov',
-                   f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov'],
-                  show_mpi=False)
+                   f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov'])
 ```
 
-![Weak scaling, comparison of two commits, best configuration, sedov on MareNostrum 5](images/weak_compare_best_nompi_sedov_marenostrum_7308417b-f5b7b39b.png)
+![Weak scaling, comparison of two commits, best configuration, sedov on MareNostrum 5](images/weak_compare_best_sedov_marenostrum_7308417b-f5b7b39b.png)
 
 Elements in the figure:
 * One color per folder, in the order given on the command line (dark to light). The legend shows
   the parts of the folder names that differ (here branch, date and commit); the title shows those
   that are the same (sedov setup on MareNostrum).
 * With the default `--configs best`, every folder has its fastest configuration, the markers
-  showing which one. dev2024-10 has no OpenMP runs, so its curve is MPI-only. `--no-mpi` leaves
-  out the MPI-only comparison curve of SPACE-v1.0 (without it, it is drawn as a dashed line).
+  showing which one. dev2024-10 has no OpenMP runs, so its curve is MPI-only. `--configs best mpi`
+  adds the MPI-only comparison curve of SPACE-v1.0, as a dashed line.
 * With the default `--reference own`, each curve starts at 100%: the figure compares how well the
   two commits scale. `--reference common` shows which one is faster.
 
@@ -201,16 +198,15 @@ In the example, the vertical axis only spans about 85–100%: both versions weak
 ## Example 5: comparison of clusters
 
 ```bash
-python analysis/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi
+python analysis/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo
 ```
 
 ```python
 import glob
-weak_scaling.plot(sorted(glob.glob(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo')),
-                  show_mpi=False)
+weak_scaling.plot(sorted(glob.glob(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo')))
 ```
 
-![Weak scaling, comparison of clusters, best configuration, cosmo](images/weak_compare_best_nompi_cosmo_leonardo-lumi-marenostrum_f5b7b39b.png)
+![Weak scaling, comparison of clusters, best configuration, cosmo](images/weak_compare_best_cosmo_leonardo-lumi-marenostrum_f5b7b39b.png)
 
 The same commit on three clusters, the best configuration of each, relative to itself. The
 
@@ -222,25 +218,23 @@ there are still too many, circles are drawn.
 
 ```bash
 python analysis/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
-    -t total 'poisson - phi multigrid' 'poisson - rho' 'particles - update' 'particles - book keeping' \
-    --no-mpi
+    -t total 'poisson - phi multigrid' 'poisson - rho' 'particles - update' 'particles - book keeping'
 ```
 
 ```python
 weak_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
                   timer=['total', 'poisson - phi multigrid', 'poisson - rho',
-                         'particles - update', 'particles - book keeping'],
-                  show_mpi=False)
+                         'particles - update', 'particles - book keeping'])
 ```
 
-![Weak scaling of the total time and four timers, best configuration for the total time, cosmo on LUMI](images/weak_best_nompi_total+poisson-phi-multigrid+poisson-rho+particles-update+particles-book-keeping_cosmo_lumi_f5b7b39b.png)
+![Weak scaling of the total time and four timers, best configuration for the total time, cosmo on LUMI](images/weak_best_total+poisson-phi-multigrid+poisson-rho+particles-update+particles-book-keeping_cosmo_lumi_f5b7b39b.png)
 
 This example is similar to example 1, but shows several timers, one curve each: two timers of the
 gravity solver and two modules of the particles (sums of timers). See
 [working with timers](timers.md) for the names, the sums of timers, the colors and the
 restrictions, and [the timers of a module](timers.md#example-the-timers-of-a-module) for timers
-that are not modules. `--no-mpi` leaves out the MPI-only curve of every timer, which would double the
-number of curves.
+that are not modules. With the default `--configs best`, there is one curve per timer; `--configs best mpi` would add the MPI-only
+curve of every timer, doubling the number of curves.
 
 By default (`--best-for total`), every timer is shown on the configuration that is the fastest for
 the total time: the run you would choose. In the example, the multigrid solver follows the total
@@ -250,17 +244,16 @@ time: it sets the weak scaling of the whole code since it takes most of the tota
 
 ```bash
 python analysis/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
-    --modules --no-mpi --best-for timer
+    --modules --best-for timer
 ```
 
 ```python
 weak_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
                   timer=['total', 'modules'],
-                  show_mpi=False,
                   best_for='timer')
 ```
 
-![Weak scaling of the total time and the modules, best configuration per timer, cosmo on LUMI](images/weak_best_nompi_besttimer_total+modules_cosmo_lumi_f5b7b39b.png)
+![Weak scaling of the total time and the modules, best configuration per timer, cosmo on LUMI](images/weak_best_besttimer_total+modules_cosmo_lumi_f5b7b39b.png)
 
 `--modules` adds the modules and `other` to the total time, a shortcut for listing
 them with `-t` (see [working with timers](timers.md#the-modules-shown---modules)): the timers
@@ -295,7 +288,7 @@ for ax, setup in zip(axes, setups):
     for cluster, color in clusters.items():
         loaded = weak_scaling.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_{cluster}_{setup}')
         # MPI-only (dashed) and the best configuration along the standard series, in the color of the cluster
-        curves += weak_scaling.draw(ax, loaded, 'best', color=color)
+        curves += weak_scaling.draw(ax, loaded, ['best', 'mpi'], color=color)
     # 100% line, the resolution under the number of nodes
     weak_scaling.finish_panel(ax, curves)
     ax.set_title(setup)

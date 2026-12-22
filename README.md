@@ -22,8 +22,8 @@ On the login node of the cluster, execute the benchmark launcher, for example th
 ```
 Once the runs are done, copy the results folder to your computer and to make figures. For example, the strong scaling comparing three clusters, with the fastest MPI×OpenMP configuration on every number of nodes:
 ```bash
-python analysis/strong_scaling.py benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi
+python analysis/strong_scaling.py benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo
 ```
 <p align="center">
-  <img src="doc/analysis/images/strong_compare_best_nompi_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.png" width="420" alt="Strong scaling of cosmo 1024 on Leonardo, LUMI and MareNostrum 5, best configuration">
+  <img src="doc/analysis/images/strong_compare_best_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.png" width="420" alt="Strong scaling of cosmo 1024 on Leonardo, LUMI and MareNostrum 5, best configuration">
 </p>

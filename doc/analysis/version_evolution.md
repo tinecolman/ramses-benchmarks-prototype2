@@ -31,8 +31,7 @@ chosen options.
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `--configs` | `best` | The curves of every number of nodes: `best` (the fastest configuration of every version, MPI-only included), `mpi` (MPI-only) or one configuration, e.g. `16x7`. `all` is not accepted: there is already one line per number of nodes. |
-| `--no-mpi` | MPI-only drawn | With `best`: leave out the MPI-only lines. |
+| `--configs` | `best` | The curves of every number of nodes: `best` (the fastest configuration of every version, MPI-only included), `mpi` (MPI-only), `best mpi` (both, MPI-only dashed) or one configuration, e.g. `16x7`. `all` and several configurations are not accepted: there is already one line per number of nodes. |
 | `--labels` | tag, or archive folder | Labels of the versions, one per folder, e.g. `--labels dev2024-10 SPACE-v1.0`. By default the tag of the version in the logs (`RAMSES version`, e.g. `SPACE-v1.0`), written by the launcher in new campaigns; without a tag, the version of the archive folder holding the results (`RAMSES_bench_<version>`); otherwise the branch, date and commit of the folder name. |
 | `--markers` | `config` | `config`: the marker of every point shows its MPI×OMP configuration (a cross for MPI-only); `circle`: simple circles. |
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
@@ -47,7 +46,7 @@ From a Python script, with the same options (a list of folders, in order):
 import version_evolution
 version_evolution.plot(results_dirs, configs='best', resos=None,
                        outdir='.', timer='total',
-                       show_mpi=True, labels=None,
+                       labels=None,
                        markers='config', best_for='total')
 ```
 
@@ -68,7 +67,7 @@ python analysis/version_evolution.py \
     $BENCH_ARCHIVE/RAMSES_bench_dev2025-10/benchmark_dev_2025-10-03_456b33e2_meluxina_sedov \
     $BENCH_ARCHIVE/RAMSES_bench_2026.05/benchmark_dev_2026-05-20_7050a55b_meluxina_sedov \
     $BENCH_ARCHIVE/RAMSES_bench_SPACE-v1.0/benchmark_openmp_2026-05-20_e9846974_meluxina_sedov \
-    --markers circle
+    --configs best mpi --markers circle
 ```
 
 ```python
@@ -78,16 +77,15 @@ version_evolution.plot([f'{BENCH_ARCHIVE}/RAMSES_bench_dev2024-10/benchmark_dev_
                         f'{BENCH_ARCHIVE}/RAMSES_bench_dev2025-10/benchmark_dev_2025-10-03_456b33e2_meluxina_sedov',
                         f'{BENCH_ARCHIVE}/RAMSES_bench_2026.05/benchmark_dev_2026-05-20_7050a55b_meluxina_sedov',
                         f'{BENCH_ARCHIVE}/RAMSES_bench_SPACE-v1.0/benchmark_openmp_2026-05-20_e9846974_meluxina_sedov'],
-                       markers='circle')
+                       configs=['best', 'mpi'], markers='circle')
 ```
 
-![Evolution of sedov 1024 on MeluXina over five versions](images/evolution_best_sedov_1024_meluxina_7308417b-2d87442e-456b33e2-7050a55b-e9846974.png)
+![Evolution of sedov 1024 on MeluXina over five versions](images/evolution_best-mpi_sedov_1024_meluxina_7308417b-2d87442e-456b33e2-7050a55b-e9846974.png)
 
 
 Elements in the figure:
-- **Solid lines**: With the default `--configs best`, they shows the fastest configuration for every version. 
-- **Dashed lines**: The performance of MPI-only runs. For a version without OpenMP runs, its best is MPI-only and the two lines coinide. The versions before SPACE-v1.0 have no OpenMP.
-Leave it out with `--no-mpi`.
+- **Solid lines**: with `--configs best` (the default), the fastest configuration for every version.
+- **Dashed lines**: with `--configs best mpi`, the performance of the MPI-only runs. For a version without OpenMP runs, its best is MPI-only and the two lines coincide. The versions before SPACE-v1.0 have no OpenMP.
 - **Colors:** one per number of nodes.
 - **Markers:** simple circles, smaller for MPI-only. Without `--markers circle`, they show the
   configuration of every point (see example 2).
@@ -102,17 +100,17 @@ python analysis/version_evolution.py \
     $BENCH_ARCHIVE/RAMSES_bench_dev2024-10/benchmark_dev_2024-10-17_7308417b_marenostrum_cosmo \
     $BENCH_ARCHIVE/RAMSES_bench_2026.05/benchmark_dev_2026-05-20_7050a55b_marenostrum_cosmo \
     $BENCH_ARCHIVE/RAMSES_bench_SPACE-v1.0/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_cosmo \
-    --no-mpi --labels SPACE-init 'release 26.05' SPACE-final
+    --labels SPACE-init 'release 26.05' SPACE-final
 ```
 
 ```python
 version_evolution.plot([f'{BENCH_ARCHIVE}/RAMSES_bench_dev2024-10/benchmark_dev_2024-10-17_7308417b_marenostrum_cosmo',
                         f'{BENCH_ARCHIVE}/RAMSES_bench_2026.05/benchmark_dev_2026-05-20_7050a55b_marenostrum_cosmo',
                         f'{BENCH_ARCHIVE}/RAMSES_bench_SPACE-v1.0/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_cosmo'],
-                       show_mpi=False, labels=['SPACE-init', 'release 26.05', 'SPACE-final'])
+                       labels=['SPACE-init', 'release 26.05', 'SPACE-final'])
 ```
 
-![Evolution of cosmo 1024 on MareNostrum 5 over three versions](images/evolution_best_nompi_cosmo_1024_marenostrum_7308417b-7050a55b-f5b7b39b.png)
+![Evolution of cosmo 1024 on MareNostrum 5 over three versions](images/evolution_best_cosmo_1024_marenostrum_7308417b-7050a55b-f5b7b39b.png)
 
 This example shows the cosmo benchmark setup on MareNostrum 5 at the start of SPACE (dev2024-10), at release 2026.05 and at the end of
 SPACE (SPACE-v1.0), with custom labels (`--labels`). The markers show the MPI x OMP configuration of every point. We removed the MPI-only lines to make the figure less crowded.
@@ -149,8 +147,7 @@ def load_versions(cluster, setup):
         data.append(strong_scaling.load(found[0]) if found else {})
     return data
 
-lines = {(setup, cluster): version_evolution.evolution_lines(load_versions(cluster, setup), None, '1024', 'best',
-                                                             show_mpi=False)
+lines = {(setup, cluster): version_evolution.evolution_lines(load_versions(cluster, setup), None, '1024', 'best')
          for setup in setups for cluster in clusters}
 # the same color for a number of nodes in all panels
 nodes = sorted({n for panel in lines.values() for n, kind in panel})
@@ -185,5 +182,5 @@ the version after. Here MareNostrum 5 and MeluXina have no cosmo results of dev2
 another toolchain), and MareNostrum 5 has no sedov run on 64 nodes in dev2025-10.
 
 The colors of the numbers of nodes are chosen once for all panels, so one legend is enough.
-The MPI-only lines are left out (`show_mpi=False`) and the points are circles (`markers=None`) to
+The MPI-only lines are left out (`'best'` without `'mpi'`) and the points are circles (`markers=None`) to
 keep the panels readable. The speedup is with respect to dev2024-10, the first version.

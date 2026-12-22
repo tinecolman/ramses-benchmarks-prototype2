@@ -56,7 +56,7 @@ def cores_text(runs):
 
 ''' Section 1, execution time, of one folder: (title, text) '''
 def section_time(d, runs, setup, resos, images, page_dir, openmp):
-    configs = 'best' if openmp else 'mpi'
+    configs = ['best', 'mpi'] if openmp else 'mpi'
     figs = by_reso(execution_time.plot(d, configs=configs, resos=['all'], outdir=images, runs=runs), setup, resos)
     tables = execution_time.table(d, configs=configs, resos=['all'], runs=runs)
     def block(reso):
@@ -89,7 +89,7 @@ def shown_config(openmp):
     (title, text). openmp, ref_openmp: whether they have OpenMP runs '''
 def section_time_compare(d, ref, labels, setup, resos, images, page_dir, openmp, ref_openmp):
     v, vref = labels[d], labels[ref]
-    args = dict(configs='best', show_mpi=False, resos=['all'])
+    args = dict(configs='best', resos=['all'])
     figs = by_reso(execution_time.plot([ref, d], outdir=images, **args), setup, resos)
     figs_speedup = by_reso(version_speedup.plot([ref, d], outdir=images, **args), setup, resos)
     tables = execution_time.table([ref, d], **args)
@@ -122,11 +122,11 @@ def section_time_compare(d, ref, labels, setup, resos, images, page_dir, openmp,
 ''' Section 2, strong scaling: (title, text). ref: the reference folder of a comparison, or None. '''
 def section_strong(d, ref, labels, runs, setup, resos, images, page_dir, openmp):
     if ref is not None:
-        args = dict(configs='best', show_mpi=False, resos=['all'])
+        args = dict(configs='best', resos=['all'])
         figs = by_reso(strong_scaling.plot([ref, d], outdir=images, **args), setup, resos)
         tables = strong_scaling.table([ref, d], **args)
     else:
-        args = dict(configs='best' if openmp else 'mpi', resos=['all'], runs=runs)
+        args = dict(configs=['best', 'mpi'] if openmp else 'mpi', resos=['all'], runs=runs)
         figs = by_reso(strong_scaling.plot(d, outdir=images, **args), setup, resos)
         tables = strong_scaling.table(d, **args)
     def block(reso):
@@ -159,11 +159,11 @@ def section_strong(d, ref, labels, runs, setup, resos, images, page_dir, openmp)
 ''' Section 3, weak scaling (standard series): (title, text), None without a series '''
 def section_weak(d, ref, labels, runs, setup, images, page_dir, openmp):
     if ref is not None:
-        args = dict(configs='best', show_mpi=False)
+        args = dict(configs='best')
         table = weak_scaling.table([ref, d], **args)
         figs = weak_scaling.plot([ref, d], outdir=images, **args) if table else []
     else:
-        args = dict(configs='best' if openmp else 'mpi', runs=runs)
+        args = dict(configs=['best', 'mpi'] if openmp else 'mpi', runs=runs)
         table = weak_scaling.table(d, **args)
         figs = weak_scaling.plot(d, outdir=images, **args) if table else []
     if not table or not figs:

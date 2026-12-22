@@ -55,7 +55,7 @@ def module_speedups(archive, cluster, setup, reso, config):
     if missing:
         print('[D2.9] missing, left out:', ' '.join(missing))
         return None
-    tables = version_speedup.table(dirs, config, [reso], setup_timers(setup), show_mpi=False, with_configs=False)
+    tables = version_speedup.table(dirs, config, [reso], setup_timers(setup), with_configs=False)
     if reso not in tables:
         print(f'[D2.9] no runs to compare: {setup} {reso} on {cluster}')
         return None

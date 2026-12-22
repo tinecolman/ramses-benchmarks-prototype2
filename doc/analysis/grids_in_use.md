@@ -23,7 +23,7 @@ Options:
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `--configs` | `best` | Which curves to plot: `best`, MPI-only and the fastest configuration on every number of nodes; `all`, one line per configuration; `mpi`, MPI-only only; or configurations, e.g. `16x7`, or `4x28 28x4` (with MPI-only). |
+| `--configs` | `best` | The curves, as in the other figures, one or more of: `best`, the fastest configuration on every number of nodes (MPI-only without OpenMP runs); `mpi`, MPI-only (e.g. `--configs best mpi`); `all`, one line per configuration, MPI-only included; or configurations, e.g. `16x7`, or `4x28 28x4 mpi`. Only the curves given are drawn. |
 | `--legend` | `inside` | `inside`: the legends in the corner of the axes where they cover the least data; `outside`: right of it; `none`. |
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
 | `-o` | current folder | Folder for the figures. |

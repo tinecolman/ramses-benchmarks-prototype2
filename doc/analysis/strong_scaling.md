@@ -55,8 +55,7 @@ that are useful.
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `--configs` | `best` | The curves of every folder: `best` (the fastest configuration on every number of nodes, MPI-only included), `all` (every configuration, one line each), `mpi` (MPI-only), one configuration, e.g. `16x7`, or several, e.g. `--configs 4x28 28x4` (one line each, as with `all`; MPI-only too unless `--no-mpi`). |
-| `--no-mpi` | MPI-only drawn | With `best` and `all`: leave out the MPI-only comparison curve. Without OpenMP runs, `best` still draws MPI-only, as it is the fastest. |
+| `--configs` | `best` | The curves of every folder, one or more of: `best` (the fastest configuration on every number of nodes, MPI-only included; MPI-only for benchmark results without OpenMP runs), `mpi` (MPI-only, drawn dashed with `best`: `--configs best mpi`), `all` (every configuration, MPI-only included, one line each), or configurations, e.g. `16x7`, or `4x28 28x4 mpi` (one line each). Only the curves given are drawn; `best` and `all` go with `mpi` only. |
 | `--reference` | `own` | `own`: every curve relative to its own smallest number of nodes so that it starts at 1, which shows pure scaling; `common`: all curves relative to the same reference time so that the figure also encodes speedup. |
 | `--no-efficiency` | panel drawn | Leave out the efficiency panel. The efficiency is always relative to each curve's own smallest number of nodes, whatever `--reference`. |
 | `--annotate` | no | Write the efficiency at the largest number of nodes next to every curve. |
@@ -75,7 +74,7 @@ From a Python script, with the same options (one folder, or a list of folders):
 import strong_scaling
 strong_scaling.plot(results_dirs, configs='best', resos=None, 
                     outdir='.', timer='total',
-                    show_mpi=True, reference='own', 
+                    reference='own', 
                     efficiency=True, annotate=False,
                     markers='config', best_for='total', table=None)
 ```
@@ -90,21 +89,21 @@ gives the tables without drawing the figures (see [example 8](#example-8-table-o
 ## Example 1: best scaling for MPI+OpenMP versus MPI-only
 ```bash
 $ python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
-    --no-efficiency --annotate
+    --configs best mpi --no-efficiency --annotate
 ```
 
 ```python
 import strong_scaling
 strong_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
-                    efficiency=False, annotate=True)
+                    configs=['best', 'mpi'], efficiency=False, annotate=True)
 ```
 
 
-![Strong scaling, MPI-only and best configuration, cosmo 1024 on LUMI](images/strong_best_cosmo_1024_lumi_f5b7b39b.png)
+![Strong scaling, MPI-only and best configuration, cosmo 1024 on LUMI](images/strong_best-mpi_cosmo_1024_lumi_f5b7b39b.png)
 
 Elements in the figure:
 - **Blue line:** the fastest configuration on every number of nodes, MPI-only included. The marker shape shows which configuration it is.
-- **Dashed black line, small crosses:** MPI-only, for comparison. Can be removed with `--no-mpi` or `show_mpi=False`. For benchmark results without OpenMP runs, it is the only curve, detected
+- **Dashed black line, small crosses:** MPI-only, for comparison. Drawn because of `--configs best mpi` (`configs=['best', 'mpi']`). For benchmark results without OpenMP runs, `best` alone gives this curve, detected
   automatically.
 - **Grey line:** ideal scaling, S = n.
 - **Markers:** every point has a marker whose shape shows the
@@ -162,24 +161,22 @@ configuration scales, not how fast it is: in the example, 4×32 keeps about 100%
 ```bash
 python analysis/strong_scaling.py \
     $ARCHIVE_DEV2024/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov \
-    $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov \
-    --no-mpi
+    $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov
 ```
 
 ```python
 strong_scaling.plot([f'{ARCHIVE_DEV2024}/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov',
-                     f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov'],
-                    show_mpi=False)
+                     f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov'])
 ```
 
-![Strong scaling, comparison of two commits, best configuration, sedov 1024 on MareNostrum 5](images/strong_compare_best_nompi_sedov_1024_marenostrum_7308417b-f5b7b39b.png)
+![Strong scaling, comparison of two commits, best configuration, sedov 1024 on MareNostrum 5](images/strong_compare_best_sedov_1024_marenostrum_7308417b-f5b7b39b.png)
 
 This example, compares two commits using the MPI x OMP configuration with the best performance for each data point. Since the code did not have OpenMP in 2024, the best (and only) config for this line is MPI-only.
 
 Elements in the figure:
 * One color per folder, in the order given on the command line (dark to light). The legend shows
   the parts of the folder names that differ (here branch, date and commit); the title shows those that are the same (here the setup, sedov 1024, and cluster, MareNostrum).
-* With `--no-mpi`, the MPI-only comparison curve of the 2026 version is not shown.
+* With the default `--configs best`, only the fastest configuration of every folder is drawn; `--configs best mpi` adds the MPI-only curve of the 2026 version, dashed.
 * With the default `--reference own`, each curve starts at 1 on its own smallest number of
   nodes: the figure compares how well the two commits scale but says nothing about a possible speedup. To see which version is faster, and not only which scales better, use `--reference common`.
 * In this example, both curves are close to ideal and almost overlap in the speedup panel. The
@@ -189,16 +186,15 @@ efficiency panel makes the difference apparent.
 ## Example 5: comparison of clusters
 
 ```bash
-python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi
+python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo
 ```
 
 ```python
 import glob
-strong_scaling.plot(sorted(glob.glob(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo')),
-                    show_mpi=False)
+strong_scaling.plot(sorted(glob.glob(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo')))
 ```
 
-![Strong scaling, comparison of clusters, best configuration, cosmo 1024](images/strong_compare_best_nompi_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.png)
+![Strong scaling, comparison of clusters, best configuration, cosmo 1024](images/strong_compare_best_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.png)
 
 This example compares the same commit on three clusters (the best configuration of each, relative to itself). The legend
 shows the cluster, the only part of the folder names that differs.
@@ -211,25 +207,23 @@ shape; if there are still too many, circles are drawn.
 
 ```bash
 python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
-    -t total 'poisson - phi multigrid' 'poisson - rho' 'particles - update' 'particles - book keeping' \
-    --no-mpi
+    -t total 'poisson - phi multigrid' 'poisson - rho' 'particles - update' 'particles - book keeping'
 ```
 
 ```python
 strong_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
                     timer=['total', 'poisson - phi multigrid', 'poisson - rho',
-                           'particles - update', 'particles - book keeping'],
-                    show_mpi=False)
+                           'particles - update', 'particles - book keeping'])
 ```
 
-![Strong scaling of the total time and four timers, best configuration for the total time, cosmo on LUMI](images/strong_best_nompi_total+poisson-phi-multigrid+poisson-rho+particles-update+particles-book-keeping_cosmo_1024_lumi_f5b7b39b.png)
+![Strong scaling of the total time and four timers, best configuration for the total time, cosmo on LUMI](images/strong_best_total+poisson-phi-multigrid+poisson-rho+particles-update+particles-book-keeping_cosmo_1024_lumi_f5b7b39b.png)
 
 This example is similar to example 1, but shows several timers, one curve each: two timers of the
 gravity solver and two modules of the particles (sums of timers). See
 [working with timers](timers.md) for the names, the sums of timers, the colors and the
 restrictions. For timers that are not modules, see
-[the timers of a module](timers.md#example-the-timers-of-a-module). `--no-mpi` leaves out the MPI-only curve of every timer, which would double the
-number of curves.
+[the timers of a module](timers.md#example-the-timers-of-a-module). With the default `--configs best`, there is one curve per timer; `--configs best mpi` would add the MPI-only
+curve of every timer, doubling the number of curves.
 
 By default (`--best-for total`), every timer is shown on the configuration that is the fastest for
 the total time: the run you would choose. In this example, the multigrid solver takes the majority of time and thus follows the total time. The particle update scales better than ideal, while the
@@ -241,17 +235,16 @@ from 1 to 2 nodes, where the best configuration changes from MPI-only to 32×4. 
 
 ```bash
 python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
-    --modules --no-mpi --best-for timer
+    --modules --best-for timer
 ```
 
 ```python
 strong_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
                     timer=['total', 'modules'],
-                    show_mpi=False,
                     best_for='timer')
 ```
 
-![Strong scaling of the total time and the modules, best configuration per timer, cosmo on LUMI](images/strong_best_nompi_besttimer_total+modules_cosmo_1024_lumi_f5b7b39b.png)
+![Strong scaling of the total time and the modules, best configuration per timer, cosmo on LUMI](images/strong_best_besttimer_total+modules_cosmo_1024_lumi_f5b7b39b.png)
 
 `--modules` adds the modules to the total time: the modules (those taking at least 5% of the time) of the
 [time per module](timer_breakdown.md) figure, and `other` for the rest of the time. It is a shortcut
@@ -267,17 +260,17 @@ In the example, `gravity - rho (CIC)` (`poisson - rho`) and the particle book ke
 ## Example 8: table of the efficiencies
 
 ```bash
-python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi --table markdown
+python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --table markdown
 ```
 
 ```python
 import glob
 strong_scaling.plot(sorted(glob.glob(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo')),
-                    show_mpi=False, table='markdown')
+                    table='markdown')
 ```
 
 This makes the figure of [example 5](#example-5-comparison-of-clusters), and writes next to it
-`strong_compare_best_nompi_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.md`:
+`strong_compare_best_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.md`:
 
 | nodes | Leonardo | LUMI | MareNostrum 5 |
 |---|---|---|---|
@@ -335,7 +328,7 @@ for ax, (setup, reso) in zip(axes, setups):
     for cluster, color in clusters.items():
         times = strong_scaling.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_{cluster}_{setup}')[reso]
         # MPI-only (dashed) and the best configuration on every number of nodes, in the color of the cluster
-        curves += strong_scaling.draw(ax, times, 'best', color=color)
+        curves += strong_scaling.draw(ax, times, ['best', 'mpi'], color=color)
     # ideal scaling, log axes
     strong_scaling.finish_panel(ax, curves)
     ax.set_title(f'{setup} {reso}')

@@ -83,8 +83,8 @@ def evolution_page(outdir, setup, versions, force=False):
             continue
         reso = resos[0]
         page_reso = page_reso or reso
-        figs = version_evolution.plot(dirs, configs='best', resos=[reso], outdir=images, labels=vs)
-        tables = version_speedup.table(dirs, configs='best', resos=[reso])
+        figs = version_evolution.plot(dirs, configs=['best', 'mpi'], resos=[reso], outdir=images, labels=vs)
+        tables = version_speedup.table(dirs, configs=['best', 'mpi'], resos=[reso])
         plt.close('all')
         labels = dict(zip(dirs, vs))
         text = ''

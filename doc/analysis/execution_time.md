@@ -33,8 +33,7 @@ several timers, only the total time gets the line (none without `total`).
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `--configs` | `best` | The curves of every folder: `best` (the fastest configuration on every number of nodes, MPI-only included), `all` (every configuration, one line each), `mpi` (MPI-only), one configuration, e.g. `16x7`, or several, e.g. `--configs 4x28 28x4` (one line each, as with `all`; MPI-only too unless `--no-mpi`). |
-| `--no-mpi` | MPI-only drawn | With `best` and `all`: leave out the MPI-only comparison curve. |
+| `--configs` | `best` | The curves of every folder, one or more of: `best` (the fastest configuration on every number of nodes, MPI-only included; MPI-only for benchmark results without OpenMP runs), `mpi` (MPI-only, drawn dashed with `best`: `--configs best mpi`), `all` (every configuration, MPI-only included, one line each), or configurations, e.g. `16x7`, or `4x28 28x4 mpi` (one line each). Only the curves given are drawn; `best` and `all` go with `mpi` only. |
 | `--markers` | `config` | `config`: the marker of every point shows its MPI×OMP configuration (a cross for MPI-only); `circle`: simple circles. |
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
 | `-o` | current folder | Folder for the figures. |
@@ -49,7 +48,7 @@ From a Python script, with the same options (one folder, or a list of folders):
 ```python
 import execution_time
 execution_time.plot(results_dirs, configs='best', resos=None, outdir='.', timer='total',
-                    show_mpi=True, markers='config', best_for='total', table=None)
+                    markers='config', best_for='total', table=None)
 ```
 
 The function returns the names of the figures. `execution_time.table(...)` gives the tables
@@ -59,14 +58,14 @@ without drawing the figures.
 ## Example 1: best hybrid configuration versus MPI-only
 
 ```bash
-python analysis/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo
+python analysis/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --configs best mpi
 ```
 
 ```python
-execution_time.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo')
+execution_time.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo', configs=['best', 'mpi'])
 ```
 
-![Execution time, best configuration and MPI-only, cosmo 1024 on LUMI](images/time_best_cosmo_1024_lumi_f5b7b39b.png)
+![Execution time, best configuration and MPI-only, cosmo 1024 on LUMI](images/time_best-mpi_cosmo_1024_lumi_f5b7b39b.png)
 
 The best configuration on every number of nodes (blue, the marker giving the configuration) and
 MPI-only (black, dashed). Up to 16 nodes the two are close, and close to the ideal line. Beyond, MPI-only stops getting faster
@@ -96,19 +95,19 @@ to MPI-only.
 ## Example 3: comparison of clusters, with a table
 
 ```bash
-python analysis/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --no-mpi --table markdown
+python analysis/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo --table markdown
 ```
 
 ```python
 import glob
 execution_time.plot(sorted(glob.glob(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_*_cosmo')),
-                    show_mpi=False, table='markdown')
+                    table='markdown')
 ```
 
-![Execution time, comparison of clusters, best configuration, cosmo 1024](images/time_compare_best_nompi_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.png)
+![Execution time, comparison of clusters, best configuration, cosmo 1024](images/time_compare_best_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.png)
 
 The best configuration of every cluster. Next to the figure, the table
-`time_compare_best_nompi_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.md`:
+`time_compare_best_cosmo_1024_leonardo-lumi-marenostrum_f5b7b39b.md`:
 
 | nodes | Leonardo [s] | LUMI [s] | MareNostrum 5 [s] |
 |---|---|---|---|
@@ -140,15 +139,15 @@ print(tables.format_table(*results['1024'], 'latex'))
 ## Example 4: the modules
 
 ```bash
-python analysis/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --modules --no-mpi
+python analysis/execution_time.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo --modules
 ```
 
 ```python
 execution_time.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
-                    timer=['total', 'modules'], show_mpi=False)
+                    timer=['total', 'modules'])
 ```
 
-![Execution time of the total and the modules, best configuration for the total time, cosmo 1024 on LUMI](images/time_best_nompi_total+modules_cosmo_1024_lumi_f5b7b39b.png)
+![Execution time of the total and the modules, best configuration for the total time, cosmo 1024 on LUMI](images/time_best_total+modules_cosmo_1024_lumi_f5b7b39b.png)
 
 The total time (thick line) and the time of every module of the setup, on the configuration
 fastest for the total time. Whenever the total time is drawn with other timers, it is a thick line.
@@ -174,7 +173,7 @@ for ax, setup in zip(axes, ['sedov', 'cosmo']):
     curves = []
     for cluster, color in {'marenostrum': 'tab:blue', 'lumi': 'tab:orange', 'leonardo': 'tab:green'}.items():
         times = strong_scaling.load(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_{cluster}_{setup}')['1024']
-        curves += execution_time.draw(ax, times, 'best', color=color)
+        curves += execution_time.draw(ax, times, ['best', 'mpi'], color=color)
     execution_time.finish_panel(ax, curves, ideal='per_color')
     ax.set_title(f'{setup} 1024')
 ```

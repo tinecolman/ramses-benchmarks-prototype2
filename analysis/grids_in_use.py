@@ -7,10 +7,10 @@ imbalance between processes. It shows how fast the ghost zones grow with the num
 and helps to choose ngridmax. The particles in use are the same figure, made by particles_in_use.py
 with the functions of this file.
 
---configs chooses the curves, as in the other figures (strong_scaling.py): best (default: MPI-only
-and the fastest configuration on every number of nodes, the marker showing which one), all (one
-line per configuration), mpi, or one or more configurations, e.g. 16x7, or 4x28 28x4. The markers and colors are those of
-the memory figure (memory.py). --legend outside puts the legend right of the axes.
+--configs chooses the curves, as in the other figures (strong_scaling.py), one or more of: best
+(default: the fastest configuration on every number of nodes, the marker showing which one), mpi
+(MPI-only, e.g. --configs best mpi), all (one line per configuration), or configurations, e.g.
+16x7, or 4x28 28x4 mpi. The markers and colors are those of the memory figure (memory.py). --legend outside puts the legend right of the axes.
 
 The numbers come from the fill level of the preallocated arrays on the 'Fine step' lines
 ('mem= 75.0% 77.0%', see gather/logs.py). These are the percentages of the fullest process, so
@@ -37,7 +37,7 @@ from results import (load_results, resolutions, choose_resolutions, results_titl
 from timings import select_full_node_runs, config_times  # noqa: E402
 from namelist import read_namelist, allocation_per_process  # noqa: E402
 from style import save_figure, set_nodes_axis, LEGEND_PLACES, LEGEND_HELP  # noqa: E402
-from strong_scaling import parse_configs, config_kind, config_name, figure_kind  # noqa: E402
+from strong_scaling import parse_configs, CONFIGS_HELP, config_kind, config_name, figure_kind  # noqa: E402
 from openmp_speedup import add_legends  # noqa: E402
 from memory import memory_styles, value_curves, draw  # noqa: E402
 
@@ -123,8 +123,8 @@ def power_unit(largest):
     power of ten (power_unit) that fits the values, with the reference (the grids of the mesh, or None)
     as a dotted line labelled reference_label. Returns the legend handles of the curves, their title
     and the configurations on the curves, or None without curves (e.g. no particles in sedov). '''
-def draw_panel(ax, results, kind, reference, reference_label, config, colors, markers):
-    curves = value_curves(fill_curves(results['fill'], kind), results['times'], config)
+def draw_panel(ax, results, kind, reference, reference_label, config, colors, markers, show_mpi=True):
+    curves = value_curves(fill_curves(results['fill'], kind), results['times'], config, show_mpi)
     if not curves:
         return None
     unit = power_unit(max([v for k, values, c in curves for v in values.values()] + [reference or 0]))
@@ -146,7 +146,7 @@ def draw_panel(ax, results, kind, reference, reference_label, config, colors, ma
     the file names. runs: the runs of the benchmark results (results.load_results) if already
     loaded, otherwise the logs are read. '''
 def plot_fill(kind, results_dir, configs='best', resos=None, outdir='.', timer='total', runs=None, legend='inside'):
-    config = parse_configs(configs)
+    config, show_mpi = parse_configs(configs)
     results = load(results_dir, timer, runs)
     if len(results)==0:
         print(f'[{kind} in use] no data in', results_dir)
@@ -163,7 +163,7 @@ def plot_fill(kind, results_dir, configs='best', resos=None, outdir='.', timer='
         # description of the setup)
         reference = results[reso]['mesh'] if kind=='grids' else None
         fig, ax = plt.subplots(figsize=(4.5, 4.5))
-        drawn = draw_panel(ax, results[reso], kind, reference, 'grids of the mesh', config, colors, markers)
+        drawn = draw_panel(ax, results[reso], kind, reference, 'grids of the mesh', config, colors, markers, show_mpi)
         if drawn is None:
             plt.close(fig)
             print(f'[{kind} in use] no {kind} at resolution {reso} ({config_name(config)})')
@@ -175,7 +175,7 @@ def plot_fill(kind, results_dir, configs='best', resos=None, outdir='.', timer='
                               configs_legend=config_kind(config)=='best' and title is None, place=legend)
         # the configurations are in the legend
         ax.set_title(results_title(results_dir, reso))
-        fig_name = figure_name(results_dir, figure_kind(config, False, True, 'own', prefix=prefix),
+        fig_name = figure_name(results_dir, figure_kind(config, False, show_mpi, 'own', prefix=prefix),
                                reso, outdir=outdir)
         save_figure(fig, fig_name, legends)
         fig_names.append(fig_name)
@@ -195,9 +195,7 @@ def main(kind, description):
     parser = argparse.ArgumentParser(description=description, formatter_class=argparse.RawDescriptionHelpFormatter)
     # results_dir, -r/--resolutions and -o/--outdir (no -t/--timer)
     add_results_arguments(parser, timers=False)
-    parser.add_argument('--configs', nargs='+', default='best',
-                        help='curves: best (default, the fastest configuration and MPI-only), all, mpi, or one or more '
-                             'configurations MPIxOMP, e.g. 16x7, or 4x28 28x4')
+    parser.add_argument('--configs', nargs='+', default='best', help=CONFIGS_HELP)
     parser.add_argument('--legend', choices=LEGEND_PLACES, default='inside', help=LEGEND_HELP)
     args = parser.parse_args()
     try:

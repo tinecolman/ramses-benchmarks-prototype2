@@ -158,7 +158,7 @@ can be timer names or modules:
 ```bash
 python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
     -t total 'gravity=poisson - phi multigrid+poisson - rho+poisson - force' \
-       'particles=particles - update+particles - book keeping'
+       'particles=particles - update+particles - book keeping' --configs best mpi
 ```
 
 `'label=timer'` gives one timer another label, e.g. `'multigrid=poisson - phi multigrid'`.
@@ -169,12 +169,13 @@ From Python, give a dict {label: timer name or list of timer names}, a list bein
 strong_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
                     timer={'total': 'total',
                            'gravity': ['poisson - phi multigrid', 'poisson - rho', 'poisson - force'],
-                           'particles': ['particles - update', 'particles - book keeping']})
+                           'particles': ['particles - update', 'particles - book keeping']},
+                    configs=['best', 'mpi'])
 ```
 
 The text form also works from Python, e.g. `timer=['total', 'gravity=poisson - phi multigrid+poisson - rho']`.
 
-![Strong scaling of the total time, gravity and particles, cosmo 1024 on LUMI](images/strong_best_total+gravity+particles_cosmo_1024_lumi_f5b7b39b.png)
+![Strong scaling of the total time, gravity and particles, cosmo 1024 on LUMI](images/strong_best-mpi_total+gravity+particles_cosmo_1024_lumi_f5b7b39b.png)
 
 In the example, the gravity solver scales like the total time, with MPI-only (dashed) and with the
 best configuration; the particles scale well even with MPI-only, so OpenMP helps the scaling of
@@ -200,8 +201,8 @@ timers, one curve each: give several timers after `-t` (or a list or a dict in P
   other timers get the remaining colors.
 - The legend shows the labels; the file name lists them, joined by `+`. With one timer, the title
   shows it instead.
-- With `--configs best`, strong scaling, weak scaling and version speedup also draw the MPI-only
-  curve of every timer: with more than two or three timers, leave it out with `--no-mpi`.
+- With `--configs best mpi`, strong scaling, weak scaling and version speedup also draw the MPI-only
+  curve of every timer: with more than two or three timers, use the default `--configs best`.
 
 ### Example: the timers of a module
 
@@ -210,18 +211,16 @@ cosmo and the three timers it sums, with strong scaling:
 
 ```bash
 python analysis/strong_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo \
-    -t 'particles - book keeping' 'particles - make tree' 'particles - merge tree' 'particles - kill tree' \
-    --no-mpi
+    -t 'particles - book keeping' 'particles - make tree' 'particles - merge tree' 'particles - kill tree'
 ```
 
 ```python
 strong_scaling.plot(f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_lumi_cosmo',
                     timer=['particles - book keeping', 'particles - make tree',
-                           'particles - merge tree', 'particles - kill tree'],
-                    show_mpi=False)
+                           'particles - merge tree', 'particles - kill tree'])
 ```
 
-![Strong scaling of the particle book keeping and its timers, cosmo 1024 on LUMI](images/strong_best_nompi_particles-book-keeping+particles-make-tree+particles-merge-tree+particles-kill-tree_cosmo_1024_lumi_f5b7b39b.png)
+![Strong scaling of the particle book keeping and its timers, cosmo 1024 on LUMI](images/strong_best_particles-book-keeping+particles-make-tree+particles-merge-tree+particles-kill-tree_cosmo_1024_lumi_f5b7b39b.png)
 
 The module has the color of the time per module figure; its timers get the remaining colors.
 `particles - make tree` takes most of the time of the module and scales like it, while

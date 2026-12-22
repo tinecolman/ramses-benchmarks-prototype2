@@ -9,7 +9,7 @@ The speedup is S = t<sub>reference</sub> / t, on the same number of nodes and in
 configuration: S > 1 means the new version is faster, S < 1 slower. The first benchmark results
 folder given is the reference.
 
-With the default `--configs best`, the figure separates the two sources of the gain:
+With `--configs best mpi`, the figure separates the two sources of the gain:
 - **MPI-only compared with MPI-only** (dashed): the gain from changes in the code alone;
 - **best compared with best** (solid): the gain a user sees when running each version in its
   fastest MPI x OpenMP configuration. For a reference code version without OpenMP runs, its best is
@@ -47,8 +47,7 @@ that are useful.
 
 | Option | Default | Meaning |
 |--------|---------|---------|
-| `--configs` | `best` | The curves, every one compared with the same curve of the reference: `best` (the fastest configuration of every folder on every number of nodes, MPI-only included), `all` (every configuration that both folders have, one line each), `mpi` (MPI-only), one configuration, e.g. `16x7`, or several, e.g. `--configs 4x28 28x4` (one line each, as with `all`; MPI-only too unless `--no-mpi`). |
-| `--no-mpi` | MPI-only drawn | With `best` and `all`: leave out the MPI-only curve. |
+| `--configs` | `best` | The curves, every one compared with the same curve of the reference, one or more of: `best` (the fastest configuration of every folder on every number of nodes, MPI-only included), `mpi` (MPI-only compared with MPI-only, dashed with `best`: `--configs best mpi`), `all` (every configuration that both folders have, MPI-only included, one line each), or configurations, e.g. `16x7`, or `4x28 28x4 mpi` (one line each). Only the curves given are drawn. |
 | `--markers` | `config` | `config`: the marker of every point shows the MPI×OMP configuration of the compared folder (a cross for MPI-only); `circle`: simple circles. |
 | `-r` | 1024, or the largest resolution | Resolutions to plot, e.g. `-r 512 1024`, or `-r all`. |
 | `-o` | current folder | Folder for the figures. |
@@ -64,7 +63,7 @@ From a Python script, with the same options (a list of folders, the reference fi
 import version_speedup
 version_speedup.plot(results_dirs, configs='best', resos=None,
                      outdir='.', timer='total',
-                     show_mpi=True, markers='config',
+                     markers='config',
                      best_for='total', table=None)
 ```
 
@@ -80,16 +79,18 @@ they apply, gives the tables without drawing the figures (see
 ```bash
 python analysis/version_speedup.py \
     $ARCHIVE_DEV2024/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov \
-    $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov
+    $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov \
+    --configs best mpi
 ```
 
 ```python
 import version_speedup
 version_speedup.plot([f'{ARCHIVE_DEV2024}/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov',
-                      f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov'])
+                      f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov'],
+                     configs=['best', 'mpi'])
 ```
 
-![Speedup of f5b7b39b with respect to 7308417b, MPI-only and best configuration, sedov 1024 on MareNostrum 5](images/version_speedup_best_sedov_1024_marenostrum_7308417b-f5b7b39b.png)
+![Speedup of f5b7b39b with respect to 7308417b, MPI-only and best configuration, sedov 1024 on MareNostrum 5](images/version_speedup_best-mpi_sedov_1024_marenostrum_7308417b-f5b7b39b.png)
 
 In this, we compare the version of October 2024 with the OpenMP version of October 2026. This correspond to the commits before and after the SPACE project.
 
@@ -97,7 +98,7 @@ Elements in the figure:
 - **Blue line:** the best configuration of the new version compared with the best of the reference. The marker shape shows the MPI x OpenMP configuration of the new version. The reference has no
   OpenMP runs, so its best is MPI-only.
 - **Dashed black line, small crosses:** MPI-only of the new version compared with MPI-only of the
-  reference. Can be removed with `--no-mpi` or `show_mpi=False`.
+  reference, drawn because of `--configs best mpi` (`configs=['best', 'mpi']`).
 
 In the example, the 2026 version is faster than the 2024 version even with MPI-only. This is due low level optimisations in the hydro solver. The gain is similar on all number of nodes. With OpenMP, we gain even more and the gain is larger on more nodes (improved strong scaling).
 
@@ -107,16 +108,16 @@ In the example, the 2026 version is faster than the 2024 version even with MPI-o
 python analysis/version_speedup.py \
     $ARCHIVE_DEV2024/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov \
     $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov \
-    --modules
+    --modules --configs best mpi
 ```
 
 ```python
 version_speedup.plot([f'{ARCHIVE_DEV2024}/benchmark_dev_2024-10-17_7308417b_marenostrum_sedov',
                       f'{ARCHIVE}/benchmark_openmp_2026-10-14_f5b7b39b_marenostrum_sedov'],
-                     timer=['total', 'modules'])
+                     timer=['total', 'modules'], configs=['best', 'mpi'])
 ```
 
-![Speedup of f5b7b39b with respect to 7308417b of the total time and the modules, sedov 1024 on MareNostrum 5](images/version_speedup_best_total+modules_sedov_1024_marenostrum_7308417b-f5b7b39b.png)
+![Speedup of f5b7b39b with respect to 7308417b of the total time and the modules, sedov 1024 on MareNostrum 5](images/version_speedup_best-mpi_total+modules_sedov_1024_marenostrum_7308417b-f5b7b39b.png)
 
 The same comparison as example 1, for the modules of the code as well as the total time: one
 color per timer, best (solid) and MPI-only (dashed) as in example 1. `--modules` adds the modules of
@@ -210,7 +211,7 @@ for ax, setup in zip(axes, setups):
     curves = []
     for cluster, color in clusters.items():
         # best compared with best (solid), MPI-only with MPI-only (dashed), in the color of the cluster
-        curves += version_speedup.draw(ax, *times[(setup, cluster)], 'best', color=color, markers=markers)
+        curves += version_speedup.draw(ax, *times[(setup, cluster)], ['best', 'mpi'], color=color, markers=markers)
     # line at 1, log axes
     version_speedup.finish_panel(ax, curves, ylabel='speedup SPACE-v1.0 w.r.t. dev2024-10')
     ax.set_title(f'{setup} 1024')

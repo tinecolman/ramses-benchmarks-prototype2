@@ -7,11 +7,12 @@ the numbers of nodes the first version was not run on).
 
 --configs chooses the curves of every number of nodes:
   best (default): the fastest configuration of every version (MPI-only included; for a version
-                  without OpenMP runs, MPI-only), the marker showing which configuration it is;
-                  and MPI-only, dashed (unless --no-mpi). MPI-only shows the gain from the code
-                  alone, best the gain a user sees when choosing the fastest configuration.
-  mpi, or e.g. 16x7: that configuration only.
-(all is refused: one line per number of nodes.)
+                  without OpenMP runs, MPI-only), the marker showing which configuration it is.
+                  It shows the gain a user sees when choosing the fastest configuration.
+  mpi           : MPI-only, dashed with best (--configs best mpi). It shows the gain from the
+                  code alone.
+  e.g. 16x7     : that configuration only.
+(all and several configurations are refused: one line per number of nodes.)
 
 The versions are labelled by their tag (the RAMSES version in the logs, e.g. SPACE-v1.0) if the
 logs have one, otherwise by the version of the archive folder holding them (RAMSES_bench_<version>),
@@ -50,7 +51,7 @@ from timings import timer_specs  # noqa: E402
 from style import (results_styles, add_config_legend, plot_config_markers, save_figure,  # noqa: E402
                    set_log_speedup_ticks, pad_limits, arrange_legends, LEGEND_PLACES, LEGEND_HELP)
 # the curves are chosen, labelled and named as in the strong scaling figure
-from strong_scaling import (load, parse_config, folder_curves, compare_title, compare_figure_name,  # noqa: E402
+from strong_scaling import (load, parse_configs, is_several, folder_curves, compare_title, compare_figure_name,  # noqa: E402
                             figure_kind, config_name, best_for_total, best_for_suffix, best_for_title,
                             timer_title, timers_name, folder_runs, CIRCLE_SIZE, MPI_MARKER_SCALE, BEST_FOR_HELP)
 
@@ -108,7 +109,7 @@ def version_curves(times, config, show_mpi, select=None):
 ''' Lines of the figure at one resolution: {(nodes, kind): [(version index, time, config)]},
     data: [{reso: config_times}] in the order of the versions, select: the same choosing the
     best configuration, or None '''
-def evolution_lines(data, select, reso, config, show_mpi):
+def evolution_lines(data, select, reso, config, show_mpi=False):
     lines = {}
     for i, times in enumerate(data):
         if reso not in times:
@@ -195,8 +196,8 @@ def finish_axes(ax, ax_s, labels, times, speedups, ylabel_speedup):
 ''' Evolution figures, one per resolution (resos: list, ['all'] for all resolutions, None for the
     default one, see results.choose_resolutions), written to outdir. Returns the file names.
     results_dirs: the folders of the versions, in the order of the horizontal axis.
-    configs: 'best', 'mpi' or a configuration, e.g. '16x7' or (16, 7).
-    show_mpi: with best, also draw MPI-only (dashed).
+    configs: 'best', ['best', 'mpi'] (MPI-only dashed), 'mpi' or a configuration, e.g. '16x7' or
+      (16, 7) (see strong_scaling.parse_configs).
     labels: the labels of the versions, None for their tag, archive or folder name (version_label).
     markers: 'config', the marker of every point shows its configuration, or 'circle', simple
       circles.
@@ -208,16 +209,15 @@ def finish_axes(ax, ax_s, labels, times, speedups, ylabel_speedup):
       'none', no legend.
     runs: not used (several folders: the logs are always read), for the same call as the other
     figures. '''
-def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None,
-         show_mpi=True, labels=None, markers='config', best_for='total', legend='outside'):
+def plot(results_dirs, configs='best', resos=None, outdir='.', timer='total', runs=None, labels=None, markers='config', best_for='total', legend='outside'):
     results_dirs = list(dict.fromkeys(results_dirs))
     if len(results_dirs)<2:
         raise ValueError('give the folders of at least two versions')
     if labels is not None and len(labels)!=len(results_dirs):
         raise ValueError(f'{len(labels)} labels for {len(results_dirs)} folders')
-    config = parse_config(configs) if isinstance(configs, str) else tuple(configs)
-    if config=='all':
-        raise ValueError('configuration all: one line per number of nodes, use best, mpi or MPIxOMP, e.g. 16x7')
+    config, show_mpi = parse_configs(configs)
+    if config=='all' or is_several(config):
+        raise ValueError('one line per number of nodes: use best, best mpi, mpi or one configuration MPIxOMP, e.g. 16x7')
     timers = timer_specs(timer)
     if len(timers)>1:
         raise ValueError('several timers: give one timer (it can be a sum of timers, label=a+b)')
@@ -279,9 +279,9 @@ if __name__ == '__main__':
     # results_dir (the versions, in order), -r/--resolutions, -o/--outdir and -t/--timer, shared by
     # the figures of the benchmark results
     add_results_arguments(parser, several=True)
-    parser.add_argument('--configs', default='best',
-                        help='curves: best (default), mpi or a configuration MPIxOMP, e.g. 16x7')
-    parser.add_argument('--no-mpi', action='store_true', help='best: do not draw MPI-only')
+    parser.add_argument('--configs', nargs='+', default='best',
+                        help='curves: best (default, the fastest configuration), mpi (MPI-only), best mpi, '
+                             'or one configuration MPIxOMP, e.g. 16x7')
     parser.add_argument('--labels', nargs='+', default=None,
                         help='labels of the versions, one per folder (default: the tag in the logs, '
                              'the version of the archive folder RAMSES_bench_<version>, or branch, '
@@ -296,7 +296,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.resolutions, args.outdir, args.timer,
-                         show_mpi=not args.no_mpi, labels=args.labels, markers=args.markers,
+                         labels=args.labels, markers=args.markers,
                          best_for=args.best_for, legend=args.legend)
     except ValueError as error:
         parser.error(str(error))

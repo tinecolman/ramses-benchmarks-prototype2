@@ -12,12 +12,13 @@ The efficiency is E = t_ref / t, so that ideal weak scaling is E = 100%.
 
 The options are those of strong_scaling.py (the curves are chosen in the same way), without
 the efficiency panel (the figure shows the efficiency) and without -r:
---configs chooses the curves of every benchmark results folder:
+--configs chooses the curves of every benchmark results folder, one or more of:
   best (default): the fastest configuration on every number of nodes (MPI-only included),
-                  the marker showing which configuration it is, and MPI-only for comparison
-                  as a dashed line (unless --no-mpi). Without OpenMP runs, only MPI-only.
-  all           : every MPI×OMP configuration, one line each (MPI-only unless --no-mpi).
-  mpi, or e.g. 16x7: that configuration only.
+                  the marker showing which configuration it is. Without OpenMP runs, MPI-only.
+  mpi           : MPI-only; with best, drawn dashed for comparison (--configs best mpi).
+  all           : every MPI×OMP configuration, MPI-only included, one line each.
+  e.g. 16x7     : that configuration; several, e.g. 4x28 28x4 mpi, one line each.
+Only the curves given are drawn. best and all go with mpi only.
 With several folders (e.g. two commits, or several clusters), every folder gets one color,
 and the legend shows what differs between the folder names. Nothing checks that the
 comparison makes sense: any folders can be compared.
@@ -53,7 +54,7 @@ Examples (from any folder):
     python analysis/weak_scaling.py $ARCHIVE/benchmark_openmp_2026-10-14_f5b7b39b_lumi_sedov
     python analysis/weak_scaling.py <results folder> --annotate
     python analysis/weak_scaling.py <results folder> --configs all --reference common -o figures
-    python analysis/weak_scaling.py <results folder 1> <results folder 2> --no-mpi
+    python analysis/weak_scaling.py <results folder 1> <results folder 2> --configs best mpi
 '''
 
 import os
@@ -70,10 +71,10 @@ from timings import config_times, timer_specs  # noqa: E402
 from style import (results_styles, config_colors, save_figure, set_nodes_axis, annotate_point,  # noqa: E402
                    place_legends_outside, hide_legends, set_legend_loc, LEGEND_PLACES)
 # the curves are chosen, styled and labelled as in the strong scaling figure
-from strong_scaling import (parse_config, parse_configs, folder_curves, figure_curves, draw_curves, draw_legends,  # noqa: E402
+from strong_scaling import (parse_configs, folder_curves, figure_curves, draw_curves, draw_legends,  # noqa: E402
                             compare_title, compare_figure_name, figure_kind,
                             check_timers, figure_data, folder_runs, all_runs, timers_name, timer_title, best_for_title, best_for_suffix,
-                            BEST_FOR_HELP)
+                            BEST_FOR_HELP, CONFIGS_HELP)
 import strong_scaling  # noqa: E402
 
 IDEAL_COLOR = 'lightgrey'
@@ -217,15 +218,15 @@ def finish_axes(ax, series, values, annotate=False):
 ''' Draw the weak scaling efficiencies of one benchmark results folder along its standard series
     in ax (loaded: load(results_dir), or load(results_dir, timer)). Returns the curves (for
     finish_panel), none if the folder has no standard series.
-    config, show_mpi, color, label, markers, reference: as in strong_scaling.draw.
+    configs, color, label, markers, reference: as in strong_scaling.draw.
     select: load(results_dir) of the total time, choosing the best configuration when loaded
     holds the times of a timer. '''
-def draw(ax, loaded, config='best', show_mpi=True, color=None, label=None, markers=None, reference='own',
+def draw(ax, loaded, configs='best', color=None, label=None, markers=None, reference='own',
          select=None):
     times, chain = loaded
     if len(chain)<2:
         return []
-    curves = strong_scaling.draw(ax, series_times(times, chain), config, None, show_mpi, color, label, markers,
+    curves = strong_scaling.draw(ax, series_times(times, chain), configs, None, color, label, markers,
                                  reference, None if select is None else series_times(select[0], chain),
                                  values_of=efficiencies_of)
     # the resolution of every point, for the node labels (finish_panel)
@@ -248,12 +249,12 @@ def finish_panel(ax, curves, annotate=False):
     finish_axes(ax, series, [v for curve in curves for v in curve['speedups'].values()], annotate)
 
 
-''' Data of the weak scaling figure (see plot for the arguments): (config, timers, data, select,
-    labels) as strong_scaling.figure_data, data holding the times along the standard series of
+''' Data of the weak scaling figure (see plot for the arguments): (config, show_mpi, timers, data,
+    select, labels) as strong_scaling.figure_data, data holding the times along the standard series of
     every folder under the key SERIES_KEY, and the series {nodes: set of resolutions}. The folders
     without a standard series are left out (with a message). '''
 def series_data(results_dirs, configs, timer, runs, best_for):
-    config = parse_configs(configs)
+    config, show_mpi = parse_configs(configs)
     # the runs of every folder, also to select the modules of 'modules' from all of them
     runs = folder_runs(results_dirs, runs)
     timers = timer_specs(timer, all_runs(runs))
@@ -271,7 +272,7 @@ def series_data(results_dirs, configs, timer, runs, best_for):
         print('[weak scaling] no standard weak scaling series (smallest resolution on 1 node, '
               'then 2x resolution on 8x nodes) in', d)
         del data[d]
-    return config, timers, data, select, labels, series
+    return config, show_mpi, timers, data, select, labels, series
 
 
 ''' Table of the weak scaling figure (see plot for the arguments), without drawing it: (columns,
@@ -279,11 +280,11 @@ def series_data(results_dirs, configs, timer, runs, best_for):
     '64 (1024³)', one column per curve with the efficiency relative to its own start, e.g. '89%'
     (with the configuration of the best curve, e.g. '89% (8×14)'). None without a standard
     series. '''
-def table(results_dirs, configs='best', timer='total', runs=None, show_mpi=True, best_for='total',
+def table(results_dirs, configs='best', timer='total', runs=None, best_for='total',
           with_configs=True):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
-    config, timers, data, select, labels, series = series_data(results_dirs, configs, timer, runs, best_for)
+    config, show_mpi, timers, data, select, labels, series = series_data(results_dirs, configs, timer, runs, best_for)
     if not data:
         return None
     columns, rows = strong_scaling.table_rows(
@@ -301,7 +302,6 @@ def table(results_dirs, configs='best', timer='total', runs=None, show_mpi=True,
     results_dirs: a folder, or a list of folders (a comparison, one color per folder).
     configs: the curves of every folder, see strong_scaling.folder_curves: 'best', 'all', 'mpi'
       or a configuration, e.g. '16x7' or (16, 7).
-    show_mpi: with best and all, also draw MPI-only.
     reference: 'own', every curve relative to its own start, or 'common', all relative to
       MPI-only of the first folder at the start of its series (to its fastest configuration if
       it has no MPI-only run there).
@@ -317,12 +317,11 @@ def table(results_dirs, configs='best', timer='total', runs=None, show_mpi=True,
     All other combinations are allowed, even those that make little sense.
     runs: the runs of the benchmark results (results.load_results) if already loaded, otherwise
     the logs are read (one folder only). '''
-def plot(results_dirs, configs='best', outdir='.', timer='total', runs=None,
-         show_mpi=True, reference='own', annotate=False, markers='config', best_for='total', legend='inside'):
+def plot(results_dirs, configs='best', outdir='.', timer='total', runs=None, reference='own', annotate=False, markers='config', best_for='total', legend='inside'):
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     # the times of every configuration along the standard series of every folder (and timer)
-    config, timers, data, select, labels, series = series_data(results_dirs, configs, timer, runs, best_for)
+    config, show_mpi, timers, data, select, labels, series = series_data(results_dirs, configs, timer, runs, best_for)
     key = SERIES_KEY
     if not data:
         return []
@@ -383,10 +382,7 @@ if __name__ == '__main__':
     # results_dir (one or more), -o/--outdir and -t/--timer, shared by the figures of the
     # benchmark results
     add_results_arguments(parser, resolutions=False, several=True, several_timers=True)
-    parser.add_argument('--configs', nargs='+', default='best',
-                        help='curves of every folder: best (default), all, mpi or one or more configurations '
-                             'MPIxOMP, e.g. 16x7, or 4x28 28x4')
-    parser.add_argument('--no-mpi', action='store_true', help='best and all: do not draw MPI-only')
+    parser.add_argument('--configs', nargs='+', default='best', help=CONFIGS_HELP)
     parser.add_argument('--reference', choices=['own', 'common'], default='own',
                         help='own: every curve relative to its own start (default); '
                              'common: all relative to MPI-only of the first folder')
@@ -401,7 +397,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     try:
         fig_names = plot(args.results_dir, args.configs, args.outdir, timer_arguments(args),
-                         show_mpi=not args.no_mpi, reference=args.reference, annotate=args.annotate,
+                         reference=args.reference, annotate=args.annotate,
                          markers=args.markers, best_for=args.best_for, legend=args.legend)
     except ValueError as error:
         parser.error(str(error))
