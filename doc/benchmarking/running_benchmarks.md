@@ -81,7 +81,7 @@ These figures visualize the time of every repeat, the repeats rejected as outlie
 
 - **Red numbers** (fewer than 2 repeats kept): these indicate data points that rests on a single run. Relaunch this configuration to verify outliers.
 - **Missing points:** these indicate configurations that crashed or did not finish. Check the validation report, or the end of the log and the `slurm_*.err` file before relaunching.
-- **Many rejected repeats or large scatter**: this may hint at bad nodes or network issues. Investigate using the guidelines in [inspect runs](../analysis/inspect_runs.md#how-to-deal-with-outliers).
+- **Many rejected repeats or large scatter**: this may hint at [bad nodes](bad_nodes.md) or network issues. Investigate using the guidelines in [inspect runs](../analysis/inspect_runs.md#how-to-deal-with-outliers).
 
 
 To **relaunch**, run the launcher again for the same version, with only the missing

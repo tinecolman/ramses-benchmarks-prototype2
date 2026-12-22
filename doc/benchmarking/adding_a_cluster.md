@@ -12,7 +12,7 @@ A cluster folder contains:
 - `modules.sh`: commands to load the modules, used to compile and to run RAMSES.
 - `job_script_params.sh`: template of the `#SBATCH` block of the job scripts.
 - `openmp.sh`: (only for OpenMP runs) OpenMP environment setting for the job scripts.
-- `bad_nodes.txt`: (optional) Nodes to keep out of the jobs.
+- `bad_nodes.txt`: (optional) Nodes to keep out of the jobs, see [Bad nodes](bad_nodes.md).
 
 Below we provide more details for each of these files. For examples, look at the existing clusters in this repository. The easiest way to start is to copy the folder of a similar cluster and adapt it. For example LUMI (AMD, Cray compiler), Leonardo (Intel) or MeluXina (AMD, GNU).
 
@@ -60,13 +60,11 @@ MPI_MEMORY_PER_PROCESS_GB=0
 | `MPIF90` | Compiler command, passed to the Makefile as `MPIF90=`. It can include flags, e.g. `"mpiifort -march=native"`. |
 | `RUN_COMMAND` | Parallel launcher in the job script, e.g. `srun` or `mpirun`. Adding `--cpu-bind=verbose` to `srun` writes the binding of every process to `slurm_<job id>.err`. Serial and OpenMP-only runs are started without it. |
 | **Memory settings** | **(optional)** |
-| `NODE_TYPES` | (optional) Names of the node types with different memory, smallest memory first. The chosen name is available as `NODE_TYPE` in `job_script_params.sh`. |
-| `NODE_MEMORY_GB` | Usable memory per node of each node type (GiB), as given by Slurm: `sinfo -o "%m"` (MiB) / 1024. |
-| `NODE_MAX_NODES` | Maximum number of nodes per job for each node type (0: no limit). |
+| `NODE_TYPES`, `NODE_MEMORY_GB`, `NODE_MAX_NODES` | Node types with different memory (e.g. standard and large-memory nodes): names, usable memory per node and maximum number of nodes per job. |
 | `MPI_MEMORY_PER_PROCESS_GB` | Memory used by the MPI library per process (GB), added to the memory estimate of the setup. |
 
-The memory setting are used to choose, for every configuration, the node types with enough memory
-(see [What the launcher does](launch_script_details.md#6-memory-and-node-type)). Without them,
+The memory settings are used to choose, for every configuration, the node type with enough memory
+(see [Grid allocation and memory](grids_and_memory.md#node-types)). Without them,
 all jobs use the nodes requested by `job_script_params.sh`.
 
 The launcher also passes `MACHINE=<cluster>` to the Makefile, which selects the cluster-specific
@@ -175,17 +173,8 @@ launched on the cluster.
 
 ## bad_nodes.txt
 
-Nodes to exclude from all jobs (`sbatch --exclude`). One node per line: name, date found and
-reason. Lines starting with `#` and empty lines are ignored; comment a node out to use it again.
-
-Example:
-```
-# Nodes kept out of the benchmark jobs on LUMI (sbatch --exclude).
-nid002654   2026-10-20   in all 7 sedov 512 runs that were 1.31-1.68x slower, and in no normal run
-```
-
-See [How to deal with outliers](../analysis/inspect_runs.md#how-to-deal-with-outliers) for how to
-find bad nodes.
+Nodes to keep out of all jobs (`sbatch --exclude`), one per line with the date found and the reason.
+Start without it; see [Bad nodes](bad_nodes.md) for how to find them and the format.
 
 
 ## Testing the new cluster

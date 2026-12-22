@@ -35,7 +35,7 @@ relaunching. Some examples of possible issues:
   ```
   One MPI process needed more grids (or particles, 'Increase npartmax') than allocated. This can happen with many MPI processes when ghostzones become large, or when the grids are not spread evenly over the processes. 
   Either increase `ngridtot`/`nparttot` manually for the affected configurations or recalibrate the parameters `ALLOC_GHOST_COEF`,  `NGRIDMAX_BY_RANKS_<reso>`, `NPARTMAX_BY_RANKS_<reso>`, in the `scaling_config.sh` of the setup (see
-  [Adding a setup](adding_a_setup.md#scaling_configsh)).
+  [Grid allocation and memory](grids_and_memory.md)).
 
 - **Time limit**
   ```
@@ -49,7 +49,7 @@ relaunching. Some examples of possible issues:
   NOT COMPLETED resohighres_nodes2_cores112_mpi112_omp0 job ...: log ends with 'Init particles : rotated/shifted/kicked galaxies', slurm: 'slurmstepd: error: Detected 7 oom_kill events in StepId=43990745.0. Some of the step tasks have been OOM Killed.'
   ```
   The processes of a node needed more memory than the node has, typically while reading the initial
-  conditions. Decrease `ngridtot`/`nparttot` if possible or use large-memory nodes (see [memory and node type](launch_script_details.md#6-memory-and-node-type)).
+  conditions. Decrease `ngridtot`/`nparttot` if possible or use large-memory nodes (see [Grid allocation and memory](grids_and_memory.md#node-types)).
 
 - **Namelist not matching the code version**
   ```
@@ -66,7 +66,7 @@ relaunching. Some examples of possible issues:
   ```
   Slurm could not start all processes, so RAMSES did not start (the log stops at the launcher
   header). A problem of the cluster, not of the run: relaunch. If it happens again on the same node,
-  add it to `clusters/<cluster>/bad_nodes.txt`.
+  add it to `clusters/<cluster>/bad_nodes.txt` (see [Bad nodes](bad_nodes.md)).
 
 ## Checking the physics
 
@@ -281,7 +281,7 @@ lrdn4473 is less clear, as it is also in 8 runs without problem. The stalls of 1
 all started between 14h12 and 15h25: a problem of the cluster at that time. The uniform runs lost
 their time in the exchange of ghost zones, i.e. in communication.
 
-**What to do.** Add the bad nodes to `clusters/<cluster>/bad_nodes.txt`, so that the launcher keeps them out
+**What to do.** Add the bad nodes to `clusters/<cluster>/bad_nodes.txt` (see [Bad nodes](bad_nodes.md)), so that the launcher keeps them out
 of the next jobs, and report them to the computing centre. Relaunch the runs they slowed down. For
 stalls and uniform slowdowns, relaunch at another time (see
 [how to deal with outliers](../analysis/inspect_runs.md#how-to-deal-with-outliers)).

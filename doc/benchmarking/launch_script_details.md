@@ -115,29 +115,20 @@ For every combination of resolution, number of nodes, OpenMP threads and MPI pro
 launcher creates a run directory `reso<R>_nodes<N>_cores<C>_mpi<P>_omp<M>/` and copies the
 namelist of the setup into it. The executable is not copied: the job runs it from `../builds/`.
 
-RAMSES divides `ngridtot` (and `nparttot`) of the namelist over the MPI
-ranks. With many ranks, the ghost zones take up a growing part of each rank's grids, until the run
-stops with "Increase ngridmax". For setups that set `ALLOC_GHOST_COEF` in their
-`scaling_config.sh`, the launcher replaces `ngridtot` by a per-rank `ngridmax` with room for the
-ghost zones, when needed. The replaced line is marked with a comment in the namelist of the run
-directory. Namelists that set `ngridmax` themselves are not changed.
-
-Setups with concentrated particles and refinement (galaxy) can set tables
-`NPARTMAX_BY_RANKS_<reso>` and `NGRIDMAX_BY_RANKS_<reso>` in their `scaling_config.sh`: the
-launcher then replaces `npartmax` and `ngridmax` (or `ngridtot`) of the namelist by the values of
-the tables for the number of MPI ranks of the run (see
-[Adding a setup](adding_a_setup.md#scaling_configsh)).
+The launcher then adapts the grid and particle allocation of the namelist to the number of MPI
+ranks of the run, for setups that ask for it in their `scaling_config.sh`: a larger per-rank
+`ngridmax` with room for the ghost zones (`ALLOC_GHOST_COEF`), or per-rank `npartmax` and
+`ngridmax` from tables (`NPARTMAX_BY_RANKS_<reso>`, `NGRIDMAX_BY_RANKS_<reso>`). The changed lines
+are marked with a comment in the namelist of the run directory. See
+[Grid allocation and memory](grids_and_memory.md).
 
 ### 6. Memory and node type
-The memory needed per node is estimated for every configuration, from the grids (and particles)
-allocated per rank in the namelist of the run directory, so after the adaptation above. The
-constants of the estimate are set in `setups/<setup>/scaling_config.sh`, and the memory of the MPI
-library in `clusters/<cluster>/info.sh`. A safety factor of 1.1 is applied.
-
-The smallest node type of the cluster with enough memory is selected (node types in
-`clusters/<cluster>/info.sh`, e.g. standard and large-memory nodes). A configuration
-that fits on no node type is skipped with a warning. Setups without memory constants are run on
-the first node type of the cluster.
+The memory needed per node is estimated for every configuration, from the grids and particles
+allocated per rank in the namelist of the run directory (so after the adaptation above) and the
+memory constants of the setup. The smallest node type of the cluster with enough memory is
+selected; a configuration that fits on no node type is skipped with a warning. Setups without
+memory constants are run on the first node type of the cluster. See
+[Grid allocation and memory](grids_and_memory.md#memory-estimate).
 
 ### 7. Write and submit job scripts
 One job script `job.sh` is written per configuration. It combines, in following order:
@@ -148,9 +139,8 @@ One job script `job.sh` is written per configuration. It combines, in following 
 - the run command for RAMSES
 - the recording the Slurm accounting of the job to `slurm_<job id>.out`.
 
-Nodes listed in `clusters/<cluster>/bad_nodes.txt` are excluded from all
-jobs, including the compile job (`sbatch --exclude`). The file has one node per line, with the
-date and the reason; lines starting with `#` are ignored.
+Nodes listed in `clusters/<cluster>/bad_nodes.txt` are excluded from all jobs, including the
+compile job (see [Bad nodes](bad_nodes.md)).
 
 Each job script is submitted `-i` times. Each submission is a separate job, which writes its own
 log `run_<date>_<job id>.log` in the same run directory. Repeating the runs helps to detect

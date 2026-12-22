@@ -91,7 +91,7 @@ If there are many outliers or the spread between points is often larger than 5%,
 - If the timers for communication-heavy regions show a slowdown while the times for compute-bound regions remain similar, this points to an issue with **MPI** or the **network**.
 
 
-**To exclude suspected bad nodes**, add them to `clusters/<cluster>/bad_nodes.txt`. It is encouraged to also report these to the computing center. 
+**To exclude suspected bad nodes**, add them to `clusters/<cluster>/bad_nodes.txt` (see [Bad nodes](../benchmarking/bad_nodes.md)). It is encouraged to also report these to the computing center.
 
 **Network issues** are more tricky to handle. You can try resubmitting at a different time of the day. If the problem persists, you may try changing the MPI configuration. Best is simply to contact the cluster support.
 
